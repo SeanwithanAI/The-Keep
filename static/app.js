@@ -402,7 +402,7 @@
   $("tiles").addEventListener("pointercancel", endDrag);
 
   // ---------- date, time and today's weather (bottom of My apps)
-  var clockTimer = null, wxTimer = null;
+  var clockTimer = null, wxTimer = null, wxBusy = "";
   var WX = { 0: ["Clear", "☀️", "🌙"], 1: ["Mostly clear", "🌤️", "🌙"], 2: ["Partly cloudy", "⛅", "☁️"], 3: ["Cloudy", "☁️", "☁️"],
     45: ["Fog", "🌫️"], 48: ["Freezing fog", "🌫️"], 51: ["Light drizzle", "🌦️"], 53: ["Drizzle", "🌦️"], 55: ["Heavy drizzle", "🌧️"],
     56: ["Freezing drizzle", "🌧️"], 57: ["Freezing drizzle", "🌧️"], 61: ["Light rain", "🌦️"], 63: ["Rain", "🌧️"], 65: ["Heavy rain", "🌧️"],
@@ -425,15 +425,21 @@
     var box = $("wx");
     if (prefs.weather === false) { box.innerHTML = '<button type="button" class="linkish" data-wxset>Show weather</button>'; wxData = null; drawDash(); return; }
     if (!prefs.loc) { box.innerHTML = '<button type="button" class="linkish" data-wxset>Add weather</button>'; return; }
-    if (wxData && !force && wxData.key === prefs.loc.lat + "," + prefs.loc.lon + prefs.units && Date.now() / 1000 - wxData.at < 900) return drawWeather();
-    box.innerHTML = '';
+    if (wxData && !force && wxData.key === prefs.loc.lat + "," + prefs.loc.lon + prefs.units && Date.now() / 1000 - wxData.at < 600) return drawWeather();
+    var wxKey = prefs.loc.lat + "," + prefs.loc.lon + prefs.units;
+    clearTimeout(wxTimer); wxTimer = setTimeout(function () { loadWeather(true); }, 10 * 60 * 1000);   // keeps going even if one check fails
+    if (wxBusy === wxKey) return; wxBusy = wxKey;
+    if (!wxData || wxData.key !== wxKey) box.innerHTML = '';
     api("/api/weather?lat=" + prefs.loc.lat + "&lon=" + prefs.loc.lon + "&units=" + prefs.units).then(function (w) {
-      w.key = prefs.loc.lat + "," + prefs.loc.lon + prefs.units; wxData = w; drawWeather();
-      clearTimeout(wxTimer); wxTimer = setTimeout(function () { loadWeather(true); }, 15 * 60 * 1000);
+      if (wxBusy !== wxKey) return; wxBusy = ""; w.key = wxKey; wxData = w; drawWeather();
     }).catch(function () {
-      box.innerHTML = '<button type="button" class="linkish" data-wxset>Weather isn’t available right now</button>';
+      if (wxBusy !== wxKey) return; wxBusy = "";
+      if (wxData && wxData.key === wxKey && Date.now() / 1000 - wxData.at < 3600) return;   // under an hour old is better than nothing
+      wxData = null; drawDash(); box.innerHTML = '<button type="button" class="linkish" data-wxset>Weather isn’t available right now</button>';
     });
   }
+  // phones pause timers in the background, so look again when you come back
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && me && !me.must_change && prefs.loc) loadWeather(); });
   function drawWeather() {
     var w = wxData, c = (WX[w.code] || [""])[0];
     $("wx").innerHTML = '<button type="button" class="linkish" data-wxset title="Weather settings">' + round(w.temp) + "°" + (c ? " and " + esc(c.toLowerCase()) : "") + "</button>";
@@ -449,7 +455,8 @@
       '<div class="grid" style="grid-template-columns:1fr 1fr"><div><label for="wxU">Temperature</label><select id="wxU"><option value="f">°F</option><option value="c">°C</option></select></div>' +
       '<div><label for="wxC">Clock</label><select id="wxC"><option value="auto">Automatic</option><option value="12">12-hour</option><option value="24">24-hour</option></select></div></div>' +
       '<label class="chk"><input type="checkbox" id="wxOn"' + (prefs.weather !== false ? " checked" : "") + "> Show the weather</label>" +
-      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Weather from Open-Meteo, fetched by your own server. Your location is saved only to your account.</p>',
+      (wxData && prefs.loc ? '<p style="margin:10px 0 0">' + (wxData.station ? round(wxData.temp) + "° measured at " + esc(wxData.station) + ", " + esc(new Date(wxData.seen * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: hour12() })) : "There’s no recent reading near you, so " + round(wxData.temp) + "° is an estimate") + ".</p>" : "") +
+      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">In the US, the temperature now comes from the nearest National Weather Service station. The forecast is from Open-Meteo. Your server looks both up using only your rounded location.</p>',
       "Save", function () {
         prefs.units = $("wxU").value; prefs.clock = $("wxC").value; prefs.weather = $("wxOn").checked;
         if (pick) prefs.loc = pick;

@@ -19,6 +19,7 @@ import errno
 import hashlib
 import hmac
 import json
+import math
 import mimetypes
 import os
 import re
@@ -39,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-27 mk7"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-27 mk8"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1519,12 +1520,73 @@ def fetch_json(url, timeout=12):
         return json.loads(r.read(1 << 20).decode("utf-8"))
 
 
+NWS_STATIONS = {}       # {place: (looked up at, [(station id, name)])}
+NWS_FAR = 40            # km. Farther away than this, a thermometer says little about here
+
+
+def nws_stations(lat, lon):
+    """The closest US weather stations, nearest first. Remembered for a day; none outside the US."""
+    key = (lat, lon)
+    with WEATHER_LOCK:
+        hit = NWS_STATIONS.get(key)
+    if hit and time.time() - hit[0] < (86400 if hit[1] else 3600):
+        return hit[1]
+    out = []
+    try:
+        url = str(fetch_json("https://api.weather.gov/points/%s,%s" % (lat, lon), 6)["properties"]["observationStations"])
+        if url.startswith("https://api.weather.gov/"):
+            for f in fetch_json(url, 6)["features"][:20]:
+                x, y = f["geometry"]["coordinates"][:2]
+                km = math.hypot((y - lat) * 111.2, (x - lon) * 111.2 * math.cos(math.radians(lat)))
+                sid = str(f["properties"]["stationIdentifier"])
+                if km <= NWS_FAR and re.fullmatch(r"[A-Z0-9]{3,8}", sid):
+                    out.append((km, sid, str(f["properties"].get("name") or sid)[:80]))
+    except Exception:
+        out = []                # not in the US, or the service is down: the estimate is used
+    out = [x[1:] for x in sorted(out)[:4]]
+    with WEATHER_LOCK:
+        if len(NWS_STATIONS) > 500:
+            NWS_STATIONS.clear()
+        NWS_STATIONS[key] = (time.time(), out)
+    return out
+
+
+def nws_reading(st):
+    """What one station measured, in Celsius and km/h, or None if it's old, missing or marked as bad."""
+    try:
+        p = fetch_json("https://api.weather.gov/stations/%s/observations/latest" % st[0], 6)["properties"]
+        at = datetime.datetime.fromisoformat(p["timestamp"].replace("Z", "+00:00")).timestamp()
+
+        def val(k):
+            x = p.get(k) or {}
+            v = x.get("value")
+            return float(v) if isinstance(v, (int, float)) and x.get("qualityControl") not in ("X", "Q", "B") else None
+        t = val("temperature")
+        if t is None or not -70 < t < 60 or not -600 < time.time() - at < 75 * 60:
+            return None
+        feels = val("windChill") if val("windChill") is not None else val("heatIndex")
+        return {"temp": t, "feels": t if feels is None else feels, "wind": val("windSpeed"), "humidity": val("relativeHumidity"),
+                "station": st[1], "seen": int(at)}
+    except Exception:
+        return None
+
+
+def nws_now(lat, lon):
+    L = nws_stations(lat, lon)
+    if not L:
+        return None
+    with ThreadPoolExecutor(max_workers=len(L)) as pool:
+        return next((r for r in pool.map(nws_reading, L) if r), None)      # the nearest one with a good, recent reading
+
+
 def weather_for(lat, lon, units):
-    """Today's weather from Open-Meteo (free, no key). Cached 15 minutes per place."""
+    """Today's weather. The temperature now is what the nearest US weather station measured, since a model's estimate can be
+    many degrees off. The forecast, and everything outside the US, is from Open-Meteo. Both are free and need no key.
+    Cached 10 minutes per place."""
     key = (round(lat, 2), round(lon, 2), units)
     with WEATHER_LOCK:
         hit = WEATHER_CACHE.get(key)
-        if hit and time.time() - hit[0] < 900:
+        if hit and time.time() - hit[0] < 600:
             return hit[1]
     q = urllib.parse.urlencode({
         "latitude": key[0], "longitude": key[1], "timezone": "auto", "forecast_days": 1,
@@ -1532,7 +1594,10 @@ def weather_for(lat, lon, units):
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
         "temperature_unit": "fahrenheit" if units == "f" else "celsius",
         "wind_speed_unit": "mph" if units == "f" else "kmh"})
-    d = fetch_json("https://api.open-meteo.com/v1/forecast?" + q)
+    with ThreadPoolExecutor(max_workers=1) as pool:         # both at once, so this takes as long as the slower one
+        near = pool.submit(nws_now, key[0], key[1])
+        d = fetch_json("https://api.open-meteo.com/v1/forecast?" + q)
+        m = near.result()
     cur, day = d.get("current") or {}, d.get("daily") or {}
     first = lambda k: (day.get(k) or [None])[0]
     out = {"temp": cur.get("temperature_2m"), "feels": cur.get("apparent_temperature"),
@@ -1541,6 +1606,17 @@ def weather_for(lat, lon, units):
            "hi": first("temperature_2m_max"), "lo": first("temperature_2m_min"),
            "rain": first("precipitation_probability_max"), "sunrise": first("sunrise"), "sunset": first("sunset"),
            "units": units, "tz": d.get("timezone"), "at": int(time.time())}
+    if m:
+        deg = (lambda c: round(c * 1.8 + 32, 1)) if units == "f" else (lambda c: round(c, 1))
+        out.update(temp=deg(m["temp"]), feels=deg(m["feels"]), station=m["station"], seen=m["seen"])
+        if m["wind"] is not None:
+            out["wind"] = round(m["wind"] / 1.609344 if units == "f" else m["wind"], 1)
+        if m["humidity"] is not None:
+            out["humidity"] = round(m["humidity"])
+        if out["hi"] is not None:           # it can't be warmer now than the day's high, or colder than its low
+            out["hi"] = max(out["hi"], out["temp"])
+        if out["lo"] is not None:
+            out["lo"] = min(out["lo"], out["temp"])
     with WEATHER_LOCK:
         if len(WEATHER_CACHE) > 500:
             WEATHER_CACHE.clear()

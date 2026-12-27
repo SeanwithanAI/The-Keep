@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk7-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27--mk8-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -279,7 +279,7 @@ By default there's **no limit** on how much people save: the only limit is the f
 - The GitHub token is stored only in the `data` dataset and is never sent to browsers.
 - Bank sync keys are encrypted with `secret.key` (so losing that file means connecting the bank again), are only sent to SimpleFIN, and are never sent to browsers.
 - Shared spaces only let in people who were invited and accepted, and only through the app the space belongs to.
-- Weather lookups go from the server to Open-Meteo with only the rounded coordinates of the place a person picked. A person's location is saved only in their own launcher settings, and browsers never contact the weather service directly.
+- Weather lookups go from the server to Open-Meteo and, for the temperature now in the US, the National Weather Service, with only the rounded coordinates of the place a person picked. A person's location is saved only in their own launcher settings, and browsers never contact the weather service directly.
 
 ## Backups
 
@@ -311,6 +311,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-27 mk8** | **The right temperature.** In the US, the temperature now is what the nearest weather station measured, not a model's estimate, which could be many degrees off. The weather settings show which station and when. It also refreshes when you come back to the page. |
 | **2026-12-27 mk7** | **Snap a meal goes to Hermes.** With Hermes connected, Snap meal and label photos in Health go straight to it, and the foods come back ready to check and add. No more copying and pasting. The first time, you see the photo and text before they're sent. |
 | **2026-12-27 mk6** | **Lifelike 3D, and walk through your house.** House has sun and shadows, real siding, roofing and floors, and modeled furniture and fixtures. Materials come from your notes and Costs list, or choose them under Edit → Outside. **Walk** goes through the rooms at eye level: drag to look, tap the floor to move, tap an outlet or appliance for its details. Anything can be marked confirmed in a picture, measured, or a best guess, and the drill check looks wider around a guess. Porches have ceilings, and their steps line up with the door. Nothing you've saved has changed. |
 | **2026-12-27 mk5** | **Menu fix.** The ⋯ menu in House and Cars opens under its button instead of at the edge of the page. |
