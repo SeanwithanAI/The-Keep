@@ -389,6 +389,16 @@
     window.addEventListener("message", function (e) { if (e.source === window.parent && e.data && (e.data.keepTheme === "dark" || e.data.keepTheme === "light")) { mode = e.data.keepTheme; wear(); } });
     document.write('<link rel="stylesheet" href="/static/skin.css">');
     if (cfg.agent) de.setAttribute("data-agent", "");
+    (function () {   // a section's ⋯ menu opens under its button, wherever the button is
+      var place = function () {
+        var b = document.getElementById("menuBtn"), m = document.getElementById("menu"); if (!b || !m || !m.offsetWidth) return;
+        var r = b.getBoundingClientRect(), o = (m.offsetParent || de).getBoundingClientRect(), w = m.offsetWidth, W = de.clientWidth;
+        var x = r.right - w >= 8 ? r.right - w : Math.max(8, Math.min(r.left, W - w - 8));   // to the left of the button's right edge if it fits
+        m.style.right = "auto"; m.style.left = Math.round(x - o.left) + "px"; m.style.top = Math.round(r.bottom + 6 - o.top) + "px";
+      };
+      document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#menuBtn")) requestAnimationFrame(place); }, true);
+      window.addEventListener("resize", place);
+    })();
 
     (function () {   // its own scope: names like timer are also used by the saving code above
     // The Keep's Settings opens a section's own settings by itself (keepSet: true) and puts the section back afterwards.
