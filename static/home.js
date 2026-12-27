@@ -172,7 +172,7 @@ async function doIn(id, msg){
   F.delete(id); F.set(id, f); for(const k of [...F.keys()]) if(F.size > 3 && k !== id && !(sec && sec.id === k)) dropFrame(k);
   const n = 'k' + (++askNo) + Math.random().toString(36).slice(2), out = await new Promise((done, no) => { const t = setTimeout(() => { asked.delete(n); no(new Error('That section didn’t answer. Open it once, then try again.')); }, 30000); asked.set(n, {f, t, done}); f.up.then(() => f.el.contentWindow && f.el.contentWindow.postMessage({keepDo:Object.assign({}, msg, {id:n})}, '*')); });
   if(out.error){ if(/couldn’t save/.test(out.error)) dropFrame(id); throw new Error(out.error); }
-  if(msg.mode !== 'check') setTimeout(load, 1200); return out;
+  if(msg.mode === 'apply' || msg.mode === 'undo') setTimeout(load, 1200); return out;
 }
 function showSection(){
   const isSet = view === 'settings'; $('secBack').classList.toggle('hidden', !isSet);

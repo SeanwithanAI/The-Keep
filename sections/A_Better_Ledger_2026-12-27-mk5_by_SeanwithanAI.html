@@ -7646,7 +7646,7 @@ const KeepAsk = (() => {
   function build(){
     const rd = !!A.rounds, out = {}; for (const h of [1, 0]) for (const r of rd ? [1, 0] : [0]) out['' + h + r] = one(!!h, !!r);
     return {kind:'ask-summary', v:1, app:A.app, rules:A.rules || [], codes:A.codes || '', rounds:A.rounds || '', never:A.never || '',
-      can:typeof KeepDo === 'undefined' ? [] : KeepDo.can, examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
+      can:typeof KeepDo === 'undefined' ? [] : KeepDo.can, plans:typeof KeepDo === 'undefined' ? [] : KeepDo.plans(), examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
   }
   return {build};
 })();
@@ -7682,30 +7682,32 @@ const KeepDo = (() => {
     find(v, list, name, what){ const s = T.text(v, what).toLowerCase(), all = list.filter(x => name(x).toLowerCase().trim() === s), part = all.length ? all : s.length > 2 ? list.filter(x => name(x).toLowerCase().includes(s)) : [];
       if (!part.length) bad(`Couldn't find “${String(v).slice(0, 60)}”.`); if (part.length > 1) bad(`More than one match for “${String(v).slice(0, 60)}”: ${part.slice(0, 4).map(name).join(', ')}.`); return part[0]; }
   };
-  const acts = A.actions(T);
+  const acts = A.actions(T), guide = () => Object.entries(acts).map(([k, a]) => `${k}: ${a.say.replace('%SPECS%', () => S.specs.map(s => `${s.id} (${String(s.name).slice(0, 40)})`).join(', '))}`);
   function look(x){ if (!x || typeof x !== 'object' || Array.isArray(x)) bad('That change couldn’t be read.'); const a = Object.prototype.hasOwnProperty.call(acts, x.do) ? acts[x.do] : null; if (!a) bad('That kind of change isn’t allowed.'); return a.check(x); }
   const row = r => ({title:String(r.title), from:String(r.from), to:String(r.to)}), same = (a, b) => !!b && a.title === b.title && a.from === b.from && a.to === b.to;
   const one = x => { try { return row(look(x)); } catch(e) { return {error:e.message || 'That change couldn’t be read.'}; } };
-  let undo = null;
+  /* a section with fork() can work on a copy, so later changes in a list can build on earlier ones */
+  const rows = items => { if (!A.fork) return items.map(one); const back = A.fork(); try { return items.map(x => { try { const r = look(x); r.run(); return row(r); } catch(e) { return {error:e.message || 'That change couldn’t be read.'}; } }); } finally { back(); } };
+  let undo = null, mark = null;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function store(){ A.save(); await wait(60); const P = window.PageStore; await P.flush(); for (let i = 0; i < 40 && P.pending && !P.conflicted; i++) await wait(250); if (P.conflicted || P.pending) bad('The Keep couldn’t save it. Reload the page and look before trying again.'); if (window.HomeShare && HomeShare.now) HomeShare.now(); }
   /* seen: the rows the person was shown. If the data moved since, nothing is saved */
   async function apply(items, seen){
-    items.forEach((x, i) => { if (!same(row(look(x)), seen[i])) bad('Something changed since you looked, so nothing was saved. Check it again.'); });
-    const back = [];
+    rows(items).forEach((r, i) => { if (r.error || !same(r, seen[i])) bad('Something changed since you looked, so nothing was saved. Check it again.'); });
+    const back = []; if (A.begin) A.begin(); if (A.before) A.before();
     try { for (const x of items) back.unshift(look(x).run()); } catch(e) { for (const f of back) f(); A.save(); throw e; }
-    A.draw(); undo = back; await store(); return true;
+    A.draw(); undo = back; mark = A.print ? A.print() : null; await store(); return true;
   }
-  async function revert(){ if (!undo) bad('There’s nothing to undo any more.'); const u = undo; undo = null; for (const f of u) f(); A.draw(); await store(); return true; }
+  async function revert(){ if (!undo) bad('There’s nothing to undo any more.'); if (mark && mark !== A.print()) bad('It was changed again since then, so this can’t undo it safely. Open the section to change it back.'); const u = undo; undo = null; for (const f of u) f(); A.draw(); await store(); return true; }
   let turn = Promise.resolve();
   if (window.PageStore && window.PageStore.persistent && window.parent !== window) addEventListener('message', e => {
     const d = e.source === window.parent && e.data && e.data.keepDo; if (!d || typeof d !== 'object') return;
-    const items = Array.isArray(d.items) ? d.items.slice(0, 12) : [], say = o => e.source.postMessage({keepDid:Object.assign({id:d.id}, o)}, '*');
+    const items = Array.isArray(d.items) ? d.items.slice(0, 40) : [], say = o => e.source.postMessage({keepDid:Object.assign({id:d.id}, o)}, '*');
     turn = turn.then(async () => { try { for (let i = 0; i < 60 && !A.ready(); i++) await wait(100); if (!A.ready()) bad('That section didn’t finish loading.');
-      if (d.mode === 'check') say({rows:items.map(one)}); else if (d.mode === 'apply') say({ok:await apply(items, Array.isArray(d.seen) ? d.seen : [])}); else if (d.mode === 'undo') say({ok:await revert()}); }
+      if (d.mode === 'check') say({rows:rows(items), chain:!!A.fork}); else if (d.mode === 'read' && A.read) say({plan:A.read(d.plan), rules:A.rules || [], guide:guide()}); else if (d.mode === 'apply') say({ok:await apply(items, Array.isArray(d.seen) ? d.seen : []), made:A.made ? A.made() : []}); else if (d.mode === 'undo') say({ok:await revert()}); }
       catch(err) { say({error:err.message || 'That didn’t work.'}); } });
   });
-  return {can:Object.entries(acts).map(([k, a]) => `${k}: ${a.say}`), one, apply, revert};
+  return {can:A.brief || Object.entries(acts).map(([k, a]) => `${k}: ${a.say}`), plans:() => { try { return A.plans && A.ready() ? A.plans() : []; } catch(e) { return []; } }, one, rows, apply, revert, read:A.read, guide};
 })();
 /* ==== CHANGES FROM ASK AI: end ==== */
 
