@@ -1,7 +1,7 @@
-# Builds the PageVault image and publishes it to GitHub's container registry
-# every time PageVault itself changes on main:
-#   ghcr.io/seanwithanai/pagevault:latest           (always the newest)
-#   ghcr.io/seanwithanai/pagevault:<version>        (e.g. 2026-11-16-mk1, to pin or roll back)
+# Builds The Keep's image and publishes it to GitHub's container registry
+# every time The Keep itself changes on main:
+#   ghcr.io/seanwithanai/the-keep:latest           (always the newest)
+#   ghcr.io/seanwithanai/the-keep:<version>        (e.g. 2026-11-16-mk1, to pin or roll back)
 # TrueNAS and Docker see the new "latest" and offer the update.
 name: Publish image
 
@@ -47,19 +47,19 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/seanwithanai/pagevault:latest
-            ghcr.io/seanwithanai/pagevault:${{ steps.v.outputs.version }}
+            ghcr.io/seanwithanai/the-keep:latest
+            ghcr.io/seanwithanai/the-keep:${{ steps.v.outputs.version }}
           labels: |
             org.opencontainers.image.version=${{ steps.v.outputs.version }}
 
       - name: Check the image can be downloaded without signing in
         run: |
-          t=$(curl -fsS "https://ghcr.io/token?scope=repository:seanwithanai/pagevault:pull" | jq -r .token)
+          t=$(curl -fsS "https://ghcr.io/token?scope=repository:seanwithanai/the-keep:pull" | jq -r .token)
           code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $t" \
             -H "Accept: application/vnd.oci.image.index.v1+json" \
-            https://ghcr.io/v2/seanwithanai/pagevault/manifests/latest)
+            https://ghcr.io/v2/seanwithanai/the-keep/manifests/latest)
           echo "Anonymous download check: HTTP $code"
           if [ "$code" != "200" ]; then
-            echo "::error::The image is private. On GitHub: your profile > Packages > pagevault > Package settings > Change visibility > Public."
+            echo "::error::The image is private. On GitHub: your profile > Packages > the-keep > Package settings > Change visibility > Public."
             exit 1
           fi

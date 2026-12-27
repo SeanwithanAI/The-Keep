@@ -14,6 +14,7 @@ Pure Python standard library. No pip installs needed.
 """
 import base64
 import calendar
+import datetime
 import errno
 import hashlib
 import hmac
@@ -33,10 +34,12 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
+import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-19-mk2"   # bump with every update: the date; a second release that day is "mk1", then mk2, mk3...
+VERSION = "2026-12-27"   # bump with every update: the date; a second release that day is "mk1", then mk2, mk3...
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -69,6 +72,10 @@ VIEW_TOKEN_HOURS = int(os.environ.get("VIEW_TOKEN_HOURS", "24"))
 
 APP_DIR = os.path.dirname(os.path.realpath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
+# The name people see. Only the wording changes: folders, the image and saved data keep their own names.
+APP_NAME = os.environ.get("APP_NAME", "").strip()
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,23}", APP_NAME):
+    APP_NAME = "The Keep"
 # Apps (uploaded HTML) and user data can live on different datasets if you like.
 PAGES_DIR = os.environ.get("APPS_DIR") or os.path.join(DATA_DIR, "pages")
 TMP_DIR = os.path.join(PAGES_DIR, ".tmp")  # same filesystem as PAGES_DIR so swaps are atomic
@@ -82,7 +89,7 @@ DB_PATH = os.path.join(DATA_DIR, "pagevault.db")
 
 GITHUB_API = os.environ.get("GITHUB_API", "https://api.github.com").rstrip("/")
 
-COOKIE = "pv_session"
+COOKIE = os.environ.get("COOKIE_NAME", "pv_session")   # a second copy on the same address needs its own name
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{1,31}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 VISIBILITIES = ("private", "selected", "users", "public")
@@ -158,6 +165,15 @@ CREATE TABLE IF NOT EXISTS user_links(
   name TEXT NOT NULL, v TEXT NOT NULL, updated INTEGER NOT NULL,
   from_page INTEGER REFERENCES pages(id) ON DELETE SET NULL,
   PRIMARY KEY(user_id, name));
+CREATE TABLE IF NOT EXISTS hermes_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  key_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, updated INTEGER NOT NULL DEFAULT 0, v TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS cal_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS ha_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '{}');
 CREATE TABLE IF NOT EXISTS bank_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, calls TEXT NOT NULL DEFAULT '[]');
@@ -812,18 +828,25 @@ LOGIN_LOCK = threading.Lock()
 
 
 # ---------------------------------------------------------------- launcher: per-person prefs + weather
-SORTS = ("custom", "name", "recent", "most")
+SORTS = ("category", "custom", "name", "recent", "most")
 
 
 def clean_prefs(d):
     """Only the launcher settings we know about, with sane types and sizes."""
     d = d if isinstance(d, dict) else {}
     ids = lambda v: [int(x) for x in (v if isinstance(v, list) else []) if str(x).isdigit()][:500]
-    out = {"sort": d.get("sort") if d.get("sort") in SORTS else "custom",
+    out = {"sort": d.get("sort") if d.get("sort") in SORTS else "category",
            "order": ids(d.get("order")), "fav": ids(d.get("fav")), "hidden": ids(d.get("hidden")),
            "units": "c" if d.get("units") == "c" else "f",
            "clock": d.get("clock") if d.get("clock") in ("12", "24") else "auto",
-           "weather": d.get("weather") is not False}
+           "weather": d.get("weather") is not False,
+           "theme": d.get("theme") if d.get("theme") in ("dark", "day", "auto") else "dark"}
+    if isinstance(d.get("cards"), list):   # Home cards, in order
+        out["cards"] = list(dict.fromkeys(x for x in d["cards"] if isinstance(x, str) and re.fullmatch(r"[a-z0-9:._-]{1,140}", x)))[:24]
+    if isinstance(d.get("cats"), dict):    # apps this person moved to another category: {app id: name}
+        cats = {str(int(k)): " ".join(v.split())[:30].strip() for k, v in list(d["cats"].items())[:500]
+                if re.fullmatch(r"[0-9]{1,12}", str(k), re.A) and isinstance(v, str)}
+        out["cats"] = {k: v for k, v in cats.items() if v}
     nav = d.get("nav")
     if isinstance(nav, dict):
         try:
@@ -852,7 +875,7 @@ def nav_apps(conn, viewer, current, token):
     apps = [p for p in rows if can_view(conn, viewer, p) and (p["id"] not in hidden or p["id"] == current["id"])]
     def key(p):
         o, last = use.get(p["id"], (0, 0))
-        k = {"custom": (pos.get(p["id"], 10 ** 6),), "name": (), "recent": (-last,), "most": (-o, -last)}[sort]
+        k = {"category": (), "custom": (pos.get(p["id"], 10 ** 6),), "name": (), "recent": (-last,), "most": (-o, -last)}[sort]
         return (p["id"] not in fav,) + k + (p["title"].lower(),)
     apps.sort(key=key)
     return [{"title": p["title"], "url": "/a/%s/" % p["slug"], "current": p["id"] == current["id"],
@@ -866,6 +889,378 @@ def get_prefs(conn, uid):
         return clean_prefs(json.loads(r[0]) if r else {})
     except ValueError:
         return clean_prefs({})
+
+
+# ---------------------------------------------------------------- Home: what a person's apps share with it
+# "house-upkeep" is A Better House Tracker's reminder list. Any app can also publish a link named "home-<app>":
+#   {"kind":"home-summary","v":1,"items":[{"id","label","value","unit","note","tone","pct","until"}],
+#    "todos":[{"id","title","due","info"}],"chart":{"label","value","points","days","goal","note","tone","until"}}
+UPKEEP, UPKEEP_DONE, HOME_DONE = "house-upkeep", "house-upkeep-done", "home-upkeep-done"
+DAY_RE = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+def link_json(conn, uid, name):
+    r = conn.execute("SELECT v, updated, from_page FROM user_links WHERE user_id=? AND name=?", (uid, name)).fetchone()
+    try:
+        v = json.loads(r["v"]) if r else None
+    except ValueError:
+        v = None
+    return (v if isinstance(v, dict) else {}), (r["updated"] if r else 0), (r["from_page"] if r else None)
+
+
+def upkeep_done(conn, uid):
+    """Upkeep ticked off in another app and on Home, together. They're stored apart because an app
+    replaces its whole list each time, which would wipe out ticks made on Home."""
+    out, seen, latest = [], set(), 0
+    for name, by in ((UPKEEP_DONE, "app"), (HOME_DONE, "home")):
+        v, updated, _ = link_json(conn, uid, name)
+        latest = max(latest, updated)
+        for x in v.get("done") if isinstance(v.get("done"), list) else []:
+            if isinstance(x, dict) and isinstance(x.get("id"), str) and DAY_RE.fullmatch(str(x.get("date"))) and (x["id"], x["date"]) not in seen:
+                seen.add((x["id"], x["date"]))
+                out.append({"id": x["id"], "date": x["date"], "by": by})
+    return out, latest
+
+
+# ---------------------------------------------------------------- Hermes: scheduled tasks and projects
+# A small script next to Hermes sends task names, run times and project names with a key made for one person.
+# The key can only do that: it can't sign in or read anything. Only its hash is kept here.
+HERMES_KEEP = 7 * 86400     # a reminder that went off stays on the to-do list this long unless it's ticked
+
+
+def hermes_state(conn, uid):
+    r = conn.execute("SELECT v, updated FROM hermes_links WHERE user_id=?", (uid,)).fetchone()
+    try:
+        v = json.loads(r["v"]) if r else {}
+    except ValueError:
+        v = {}
+    return {"connected": bool(r), "updated": r["updated"] if r else 0, "tasks": v.get("tasks", []), "projects": v.get("projects", []),
+            "todo": v.get("todo", {}), "done": v.get("done", []), "fired": v.get("fired", []),
+            "chores": v.get("chores", []), "chores_done": v.get("chores_done", []), "ticks": v.get("ticks", [])}
+
+
+def hermes_save(conn, uid, st, touch=False):
+    conn.execute("UPDATE hermes_links SET v=?" + (", updated=%d" % now() if touch else "") + " WHERE user_id=?",
+                 (json.dumps({k: st[k] for k in ("tasks", "projects", "todo", "done", "fired", "chores", "chores_done", "ticks")}), uid))
+
+
+def hermes_clean(d):
+    """Only the fields we know, with sane types and sizes. Raises ValueError so a broken update never replaces a good one."""
+    if not isinstance(d, dict) or not isinstance(d.get("tasks"), list) or not isinstance(d.get("projects"), list):
+        raise ValueError("tasks and projects must be lists")
+    tasks, projects, seen = [], [], set()
+    for t in d["tasks"][:300]:
+        tid, nxt = str(t.get("id") or ""), t.get("next")
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", tid) or tid in seen or not (nxt is None or (type(nxt) is int and 0 < nxt < 1 << 34)):
+            raise ValueError("bad task")
+        seen.add(tid)
+        tasks.append({"id": tid, "title": str(t.get("title") or "Scheduled task")[:120], "next": nxt, "profile": str(t.get("profile") or "")[:40],
+                      "often": t.get("often") is True, "paused": t.get("paused") is True})
+    for p in d["projects"][:100]:
+        projects.append({"name": str(p.get("name") or "Project")[:80], "profile": str(p.get("profile") or "")[:40]})
+    return tasks, projects
+
+
+def chores_clean(d):
+    """The reminder list, or None from an older sync script. Same rule: one bad entry refuses the whole update."""
+    if "chores" not in d:
+        return None, []
+    out, seen = [], set()
+    for t in d["chores"][:500]:
+        cid, occ, day, at = t.get("id"), str(t.get("occ")), str(t.get("day")), str(t.get("time"))
+        if type(cid) is not int or cid in seen or not DAY_RE.fullmatch(occ) or not DAY_RE.fullmatch(day) or not re.fullmatch(r"[0-2]\d:[0-5]\d", at):
+            raise ValueError("bad reminder")
+        seen.add(cid)
+        out.append({"id": cid, "title": str(t.get("title") or "Reminder")[:120], "occ": occ, "day": day, "time": at, "kind": str(t.get("kind") or "Reminder")[:20]})
+    return out, [x for x in d.get("chores_done") or [] if type(x) is int]
+
+
+def chores_merge(st, new, finished):
+    """An occurrence that has left the list was ticked here, or finished in Telegram. Moved, skipped or deleted ones just go."""
+    left, asked = {(x["id"], x["occ"]) for x in new}, {(x["id"], x["occ"]) for x in st["ticks"]}
+    for x in st["chores"]:
+        k = (x["id"], x["occ"])
+        if k not in left and (k in asked or x["id"] in finished):
+            st["chores_done"].append({**x, "at": now()})
+    st["chores_done"] = [x for x in st["chores_done"] if x["at"] > now() - 2 * 86400][-200:]
+    st["ticks"] = [{"id": i, "occ": o, "given": True} for i, o in sorted(asked & left)]
+    st["chores"] = new
+
+
+def hermes_is_todo(st, t):
+    """Tasks named like a reminder go on the to-do list; the person can change that for each task."""
+    v = st["todo"].get(t["id"])
+    return not t["often"] and (v if isinstance(v, bool) else bool(re.search(r"\bremind", t["title"], re.I)))
+
+
+# ---------------------------------------------------------------- calendar (CalDAV, made for Fastmail). View only.
+# Only PROPFIND and REPORT are ever sent, so nothing in the calendar can change. The app password and the saved
+# events are both encrypted with secret.key, and the password never goes back to a browser.
+CALDAV = os.environ.get("CALDAV_URL", "https://caldav.fastmail.com").rstrip("/")
+CAL_DAYS = 31
+CAL_MAX_BYTES = 8 << 20
+CAL_REUSE = 60        # seconds between automatic updates, however many pages are open
+DNS, CNS = "{DAV:}", "{urn:ietf:params:xml:ns:caldav}"
+
+
+class CalError(Exception):
+    def __init__(self, kind, msg):
+        Exception.__init__(self, msg)
+        self.kind = kind
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):   # never carry the password to another address
+    def redirect_request(self, *a):
+        return None
+
+
+def cal_dav(method, path, user, pw, body, depth):
+    assert method in ("PROPFIND", "REPORT")
+    cred = base64.b64encode(("%s:%s" % (user, pw)).encode()).decode()
+    req = urllib.request.Request(CALDAV + path, data=body.encode(), method=method, headers={
+        "Authorization": "Basic " + cred, "Depth": depth, "Content-Type": "application/xml; charset=utf-8", "User-Agent": "TheKeep/%s" % VERSION})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=25) as r:
+            raw = r.read(CAL_MAX_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise CalError("auth", "Fastmail didn't accept that email and app password. Use your main Fastmail address and an app password, not your normal password.")
+        if e.code == 403:
+            raise CalError("auth", "Fastmail refused calendar access. Check that the app password includes Calendars.")
+        if e.code == 404:
+            raise CalError("missing", "Fastmail has no calendars at that address. Use your main Fastmail address, not an alias.")
+        raise CalError("server", "Fastmail answered with an error (%d). Try again later." % e.code)
+    except Exception:
+        raise CalError("network", "Couldn't reach Fastmail from your server.")
+    if len(raw) > CAL_MAX_BYTES:
+        raise CalError("server", "That calendar is too large to show.")
+    if b"<!DOCTYPE" in raw[:2000] or b"<!ENTITY" in raw:
+        raise CalError("server", "Fastmail sent back something unexpected.")
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError:
+        raise CalError("server", "Fastmail sent back something unexpected.")
+
+
+def cal_list(user, pw):
+    base = "/dav/calendars/user/%s/" % urllib.parse.quote(user, safe="@")
+    x = cal_dav("PROPFIND", base, user, pw, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>'
+                '<d:displayname/><d:resourcetype/><c:supported-calendar-component-set/></d:prop></d:propfind>', "1")
+    out = []
+    for r in x.iter(DNS + "response"):
+        path = urllib.parse.urlsplit(r.findtext(DNS + "href") or "").path
+        if r.find(".//%sresourcetype/%scalendar" % (DNS, CNS)) is None or not path.startswith("/dav/calendars/") or ".." in path:
+            continue
+        kinds = [c.get("name", "").upper() for c in r.iter(CNS + "comp")]
+        if kinds and "VEVENT" not in kinds:      # a task list
+            continue
+        out.append({"id": hashlib.sha256(path.encode()).hexdigest()[:16], "path": path, "name": (r.findtext(".//%sdisplayname" % DNS) or "Calendar").strip()[:60]})
+    return sorted(out, key=lambda c: c["name"].lower())[:40]
+
+
+def ics_time(value, params):
+    """-> "2026-12-31" for a day, a Unix time for an instant, or "2026-12-31T09:00" when no time zone is given."""
+    m = re.fullmatch(r"(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?", value.strip())
+    if not m:
+        raise ValueError("bad time")
+    if m.group(4) is None:
+        return datetime.date(*map(int, m.group(1, 2, 3))).isoformat()
+    d = datetime.datetime(*map(int, m.group(1, 2, 3, 4, 5)), min(59, int(m.group(6))))
+    if m.group(7):
+        return int(d.replace(tzinfo=datetime.timezone.utc).timestamp())
+    if params.get("TZID"):
+        try:
+            return int(d.replace(tzinfo=zoneinfo.ZoneInfo(params["TZID"])).timestamp())
+        except Exception:
+            pass
+    return d.strftime("%Y-%m-%dT%H:%M")
+
+
+def ics_add(t, dur):
+    m = re.fullmatch(r"\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", dur.strip())
+    if not m:
+        return t
+    w, d, h, mi, sec = (int(g or 0) for g in m.groups())
+    delta = datetime.timedelta(weeks=w, days=d, hours=h, minutes=mi, seconds=sec)
+    if isinstance(t, int):
+        return t + int(delta.total_seconds())
+    if "T" in t:
+        return (datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M") + delta).strftime("%Y-%m-%dT%H:%M")
+    return (datetime.date.fromisoformat(t) + delta).isoformat()
+
+
+def ics_events(text):
+    """[{title, where, start, end, day}], and whether a repeating event came back without its repeats worked out."""
+    out, cur, depth, raw = [], None, 0, False
+    unesc = lambda v: " ".join(re.sub(r"\\([\\;,nN])", lambda m: " " if m.group(1) in "nN" else m.group(1), v).split())
+    for line in re.sub(r"\r?\n[ \t]", "", text).splitlines():
+        m = re.match(r'([A-Za-z0-9-]+)((?:;[A-Za-z0-9-]+=(?:"[^"]*"|[^;:"]*)(?:,(?:"[^"]*"|[^;:"]*))*)*):(.*)$', line)
+        if not m:
+            continue
+        k, v = m.group(1).upper(), m.group(3)
+        if k == "BEGIN":
+            if cur is not None:
+                depth += 1          # an alarm inside the event
+            elif v.strip().upper() == "VEVENT":
+                cur, depth = {}, 0
+        elif k == "END" and cur is not None:
+            if depth:
+                depth -= 1
+                continue
+            e, cur = cur, None
+            if "start" not in e or e.get("off"):
+                continue
+            day = isinstance(e["start"], str) and "T" not in e["start"]
+            end = e.get("end") or (ics_add(e["start"], e["dur"]) if e.get("dur") else ics_add(e["start"], "P1D") if day else e["start"])
+            if type(end) is not type(e["start"]) or end < e["start"]:
+                end = e["start"]
+            raw = raw or e.get("rule", False)
+            out.append({"title": e.get("title") or "Untitled event", "where": e.get("where", ""), "start": e["start"], "end": end, "day": day})
+        elif cur is not None and not depth:
+            p = {a.upper(): b.strip('"') for a, b in re.findall(r';([A-Za-z0-9-]+)=("[^"]*"|[^;:]*)', m.group(2))}
+            try:
+                if k == "DTSTART":
+                    cur["start"] = ics_time(v, p)
+                elif k == "DTEND":
+                    cur["end"] = ics_time(v, p)
+            except ValueError:
+                pass
+            if k == "DURATION":
+                cur["dur"] = v
+            elif k == "SUMMARY":
+                cur["title"] = unesc(v)[:140]
+            elif k == "LOCATION":
+                cur["where"] = unesc(v)[:100]
+            elif k == "STATUS" and v.strip().upper() == "CANCELLED":
+                cur["off"] = True
+            elif k == "RRULE":
+                cur["rule"] = True
+    return out, raw
+
+
+def cal_events(user, pw, cals):
+    t0 = datetime.datetime.now(datetime.timezone.utc)
+    a, b = ((t0 + datetime.timedelta(days=n)).strftime("%Y%m%dT000000Z") for n in (-1, CAL_DAYS + 1))
+    body = ('<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data>'
+            '<c:expand start="%s" end="%s"/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT">'
+            '<c:time-range start="%s" end="%s"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>' % (a, b, a, b))
+    out, partial = [], False
+    for cal in cals:
+        for d in cal_dav("REPORT", cal["path"], user, pw, body, "1").iter(CNS + "calendar-data"):
+            ev, raw = ics_events(d.text or "")
+            partial = partial or raw
+            out += [dict(e, cal=cal["id"]) for e in ev]
+    key = lambda e: e["start"] if isinstance(e["start"], int) else calendar.timegm(time.strptime(e["start"][:10], "%Y-%m-%d"))
+    out.sort(key=key)
+    return out[:600], partial
+
+
+def cal_state(row):
+    st = {"cals": [], "off": [], "events": [], "updated": 0, "tried": 0, "err": "", "msg": "", "partial": False}
+    try:
+        st.update(json.loads(unseal(row["v"])) if row and row["v"] else {})
+    except Exception:
+        pass
+    return st
+
+
+def cal_view(row):
+    st = cal_state(row)
+    return {"connected": bool(row), "updated": st["updated"], "err": st["err"], "msg": st["msg"], "partial": st["partial"], "events": st["events"],
+            "cals": [{"id": x["id"], "name": x["name"], "on": x["id"] not in st["off"]} for x in st["cals"]]}
+
+
+# ---------------------------------------------------------------- smart home (Home Assistant)
+# The access token is encrypted with secret.key and never goes back to a browser. The Keep can switch lights and plugs
+# and look at cameras and power readings. Locks, garage doors and alarms are left out on purpose.
+HA_MAX_BYTES = 12 << 20
+HA_ID = re.compile(r"(light|switch|camera|sensor)\.[a-z0-9_]{1,120}")
+HA_ROLES = ("solar", "grid", "battery", "battery_level", "ev", "home")
+
+
+class HAError(Exception):
+    def __init__(self, kind, msg):
+        Exception.__init__(self, msg)
+        self.kind = kind
+
+
+def ha_url(text):
+    """An http(s) address with nothing but a host and port, or None."""
+    try:
+        u = urllib.parse.urlsplit(str(text or "").strip())
+        port = u.port
+    except ValueError:
+        return None
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password or u.query or u.fragment or u.path not in ("", "/"):
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9.-]{1,200}", u.hostname):
+        return None
+    return "%s://%s%s" % (u.scheme, u.hostname, ":%d" % port if port else "")
+
+
+def ha_call(k, path, data=None, timeout=10):
+    """One request to Home Assistant. Returns (bytes, content type)."""
+    req = urllib.request.Request(k["url"] + path, data=None if data is None else json.dumps(data).encode(), method="GET" if data is None else "POST",
+                                 headers={"Authorization": "Bearer " + k["token"], "Content-Type": "application/json", "User-Agent": "TheKeep/%s" % VERSION})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
+            raw, ctype = r.read(HA_MAX_BYTES + 1), r.headers.get("Content-Type") or ""
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise HAError("auth", "Home Assistant didn't accept that access token. Make a new one and connect again.")
+        raise HAError("server", "Home Assistant answered with an error (%d)." % e.code)
+    except Exception:
+        raise HAError("network", "Couldn't reach Home Assistant from your server. Check the address and that it's running.")
+    if len(raw) > HA_MAX_BYTES:
+        raise HAError("server", "Home Assistant sent back too much to read.")
+    return raw, ctype
+
+
+def ha_states(k):
+    try:
+        d = json.loads(ha_call(k, "/api/states")[0])
+    except ValueError:
+        raise HAError("server", "That address answered, but not like Home Assistant does.")
+    if not isinstance(d, list):
+        raise HAError("server", "That address answered, but not like Home Assistant does.")
+    return [x for x in d if isinstance(x, dict) and HA_ID.fullmatch(str(x.get("entity_id") or ""))]
+
+
+def ha_view(states, v):
+    """Only what the House page shows: lights, plugs, cameras and power readings."""
+    out = {"devices": [], "cameras": [], "sensors": [], "energy": {}}
+    rooms, roles = v.get("rooms") or {}, v.get("roles") or {}
+    for x in states:
+        eid, a = x["entity_id"], x.get("attributes") if isinstance(x.get("attributes"), dict) else {}
+        kind, st = eid.split(".")[0], str(x.get("state") or "")
+        name, up = str(a.get("friendly_name") or eid)[:80], st not in ("unavailable", "unknown", "")
+        if kind in ("light", "switch"):
+            b, modes = a.get("brightness"), a.get("supported_color_modes")
+            out["devices"].append({"id": eid, "kind": kind, "name": name, "on": st == "on", "up": up, "room": rooms.get(eid, ""),
+                                   "dim": kind == "light" and isinstance(modes, list) and any(m != "onoff" for m in modes),
+                                   "level": round(b / 2.55) if st == "on" and isinstance(b, (int, float)) else None})
+        elif kind == "camera":
+            out["cameras"].append({"id": eid, "name": name, "up": up})
+        elif a.get("device_class") in ("power", "battery"):
+            try:
+                n = float(st)
+                n = n if n == n and abs(n) < 1e9 else None
+            except ValueError:
+                n = None
+            unit = str(a.get("unit_of_measurement") or "")
+            if a["device_class"] == "power":
+                if unit not in ("W", "kW"):
+                    continue
+                n = n * 1000 if n is not None and unit == "kW" else n
+            out["sensors"].append({"id": eid, "name": name, "kind": a["device_class"], "value": n})
+    by = {x["id"]: x for x in out["sensors"]}
+    for role, eid in roles.items():
+        if role in HA_ROLES and eid in by:
+            out["energy"][role] = by[eid]["value"]
+    for q in ("devices", "cameras", "sensors"):
+        out[q] = sorted(out[q], key=lambda x: x["name"].lower())[:300]
+    out["roles"] = {r: e for r, e in roles.items() if e in by}
+    return out
 
 
 WEATHER_CACHE = {}
@@ -1277,6 +1672,8 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         with open(path, "rb") as f:
             body = f.read()
+        if APP_NAME != "PageVault" and rel.endswith((".html", ".js", ".webmanifest")):
+            body = body.replace(b"PageVault", APP_NAME.encode())
         self.respond(200, body, ctype, {"Cache-Control": "no-cache", "Content-Security-Policy": APP_CSP,
                                         "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin"})
 
@@ -1534,7 +1931,7 @@ class Handler(BaseHTTPRequestHandler):
         base = os.path.realpath(page_dir(page["id"]))
         rel = urllib.parse.unquote(rel)
         if rel == "" and page["entry"] != "index.html":
-            return self.redirect(urllib.parse.quote(page["entry"]))
+            return self.redirect(urllib.parse.quote(page["entry"]) + ("?" + self.query if self.query else ""))
         path = os.path.realpath(os.path.join(base, rel))
         if path != base and not path.startswith(base + os.sep):
             return self.not_found()
@@ -1563,7 +1960,9 @@ class Handler(BaseHTTPRequestHandler):
                    "user": viewer["username"] if viewer else None,
                    "page": page["slug"],
                    "home": "/a/%s/" % page["slug"]}
-            if token and viewer:
+            if token and self.q("keep") in ("dark", "light"):     # shown inside The Keep's own menu, in its colors
+                cfg["embed"] = self.q("keep")
+            elif token and viewer:
                 cfg["nav"] = {"home": "/", "apps": nav_apps(self.conn, viewer, page, token),
                               "pos": get_prefs(self.conn, viewer["id"]).get("nav"), "save": "/v/%s/__nav__" % token}
             body = inject_sdk(body, cfg, data, vers)
@@ -1750,7 +2149,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def route_link(self, method, tok):
         """Links: small named values one person's apps share with each other (for example A Better Language
-        Tracker publishing a study plan that A Better Life Tracker reads). Only that person's own apps can
+        Tracker publishing a study plan that another app reads). Only that person's own apps can
         read or change them; other people never see them."""
         got = self.app_message(method, tok, LINK_MAX + 4096)
         if not got:
@@ -1760,6 +2159,12 @@ class Handler(BaseHTTPRequestHandler):
         name = str(d.get("name") or "")
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", name):
             return self.send_json({"error": "A link name is 1–64 lowercase letters, digits, dots, dashes or underscores."}, 400)
+        if a == "get" and name == UPKEEP_DONE:
+            done, updated = upkeep_done(c, uid)
+            if not updated:
+                return self.send_json({"value": None})
+            return self.send_json({"value": json.dumps({"kind": UPKEEP_DONE, "v": 1, "updated": updated * 1000,
+                "done": [{"id": x["id"], "date": x["date"]} for x in done]}), "updated": updated, "from": "Home"})
         if a == "get":
             r = c.execute("SELECT l.v, l.updated, p.title FROM user_links l LEFT JOIN pages p ON p.id=l.from_page "
                           "WHERE l.user_id=? AND l.name=?", (uid, name)).fetchone()
@@ -2063,6 +2468,9 @@ class Handler(BaseHTTPRequestHandler):
                 "version": VERSION,
             })
 
+        if path == "/api/hermes/sync" and method == "POST":   # from the script, with its own key instead of a sign-in
+            return self.api_hermes_sync()
+
         if path == "/api/login" and method == "POST":
             ip = self.client_address[0]
             if too_many_fails(ip):
@@ -2121,6 +2529,23 @@ class Handler(BaseHTTPRequestHandler):
                               (user["id"], json.dumps(p)))
             self.conn.commit()
             return self.send_json({"ok": True, "prefs": p})
+
+        if path == "/api/home" and method in ("GET", "HEAD"):
+            return self.api_home(user)
+
+        if path == "/api/ask" and method in ("GET", "HEAD"):
+            return self.api_ask(user)
+
+        if path.startswith("/api/calendar") and method in ("GET", "HEAD", "POST"):
+            return self.api_calendar(method, path, user)
+
+        if path.startswith("/api/house") and method in ("GET", "HEAD", "POST"):
+            return self.api_house(method, path, user)
+        if path.startswith("/api/hermes") and method in ("GET", "HEAD", "POST"):
+            return self.api_hermes(method, path, user)
+
+        if path == "/api/home/upkeep" and method == "POST":
+            return self.api_home_tick(user)
 
         if path == "/api/weather" and method in ("GET", "HEAD"):
             try:
@@ -2194,6 +2619,287 @@ class Handler(BaseHTTPRequestHandler):
             d["access"] = [r[0] for r in self.conn.execute(
                 "SELECT user_id FROM page_access WHERE page_id=?", (p["id"],))]
         return d
+
+    def api_home(self, user):
+        c, uid, shared = self.conn, user["id"], []
+        for r in c.execute("SELECT name FROM user_links WHERE user_id=? AND (name=? OR name LIKE 'home-%') ORDER BY name",
+                           (uid, UPKEEP)).fetchall():
+            if r["name"] == HOME_DONE:
+                continue
+            v, updated, pid = link_json(c, uid, r["name"])
+            page = self.page_by_id(pid) if pid else None
+            if not v or not page or not can_view(c, user, page):   # app deleted, or no longer theirs to open
+                continue
+            shared.append({"name": r["name"], "data": v, "updated": updated, "app": page["id"]})
+        self.send_json({"shared": shared, "done": upkeep_done(c, uid)[0], "hermes": self.hermes_view(uid),
+                        "calendar": cal_view(self.cal_row(uid))})
+
+    def api_ask(self, user):
+        """The short summaries this person's apps prepared for the Ask AI page. Only ever sent back to that person."""
+        c, out = self.conn, []
+        for r in c.execute("SELECT name FROM user_links WHERE user_id=? AND name LIKE 'ask-%' ORDER BY name", (user["id"],)).fetchall():
+            v, updated, pid = link_json(c, user["id"], r["name"])
+            page = self.page_by_id(pid) if pid else None
+            if v and page and can_view(c, user, page) and v.get("kind") == "ask-summary":
+                out.append({"app": page["id"], "updated": updated, "data": v})
+        self.send_json({"apps": out})
+
+    def cal_row(self, uid):
+        return self.conn.execute("SELECT * FROM cal_links WHERE user_id=?", (uid,)).fetchone()
+
+    def cal_update(self, row, st):
+        """Fetch and save. A failure keeps the events we already have and says why. Saves only if the connection is still the same one."""
+        c, st["tried"] = self.conn, now()
+        try:
+            try:
+                k = json.loads(unseal(row["enc"]))
+            except Exception:
+                raise CalError("auth", "The saved password can't be read any more. Connect again.")
+            st["cals"] = cal_list(k["user"], k["pw"])
+            st["events"], st["partial"] = cal_events(k["user"], k["pw"], [x for x in st["cals"] if x["id"] not in st["off"]])
+            st.update(updated=now(), err="", msg="")
+        except CalError as e:
+            st.update(err=e.kind, msg=str(e))
+        c.execute("UPDATE cal_links SET v=? WHERE user_id=? AND enc=?", (seal(json.dumps(st)), row["user_id"], row["enc"]))
+        c.commit()
+
+    def api_calendar(self, method, path, user):
+        c, uid = self.conn, user["id"]
+        row = self.cal_row(uid)
+        if path == "/api/calendar" and method != "POST":
+            return self.send_json(cal_view(row))
+        d = self.read_json(limit=4096) if method == "POST" else {}
+        c.commit()          # nothing stays locked while we wait for Fastmail
+        if path == "/api/calendar/connect" and method == "POST":
+            who, pw = str(d.get("email") or "").strip(), re.sub(r"\s+", "", str(d.get("password") or ""))
+            if not re.fullmatch(r"[^\s@/:?#]+@[^\s@/:?#]+", who) or not pw:
+                raise HTTPError(400, "Enter your full Fastmail address and an app password.")
+            try:
+                cals = cal_list(who, pw)
+            except CalError as e:
+                raise HTTPError(400 if e.kind in ("auth", "missing") else 502, str(e))
+            if not cals:
+                raise HTTPError(400, "Signed in, but there are no calendars to show.")
+            c.execute("INSERT INTO cal_links(user_id, enc, created) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET enc=excluded.enc, created=excluded.created, v=''",
+                      (uid, seal(json.dumps({"user": who, "pw": pw})), now()))
+            c.commit()
+            row = self.cal_row(uid)
+            self.cal_update(row, cal_state(row))
+        elif path == "/api/calendar/disconnect" and method == "POST":
+            c.execute("DELETE FROM cal_links WHERE user_id=?", (uid,))
+            c.commit()
+        elif path in ("/api/calendar/refresh", "/api/calendar/show") and method == "POST":
+            if not row:
+                raise HTTPError(409, "The calendar isn't connected.")
+            st, show = cal_state(row), path.endswith("show")
+            if show:
+                cid = d.get("id")
+                if not any(x["id"] == cid for x in st["cals"]):
+                    raise HTTPError(400, "That calendar isn't there any more. Reload the page.")
+                st["off"] = [x for x in st["off"] if x != cid] + ([] if d.get("on") is True else [cid])
+                st["events"] = [e for e in st["events"] if e["cal"] not in st["off"]]
+            # a refused password isn't tried again by itself, so Fastmail never sees a string of failed sign-ins
+            if show or d.get("force") is True or (st["err"] != "auth" and st["tried"] < now() - CAL_REUSE):
+                self.cal_update(row, st)
+        else:
+            raise HTTPError(404, "Not found")
+        self.send_json(cal_view(self.cal_row(uid)))
+
+    def api_house(self, method, path, user):
+        c, uid = self.conn, user["id"]
+        row = c.execute("SELECT * FROM ha_links WHERE user_id=?", (uid,)).fetchone()
+        d = self.read_json(limit=8192) if method == "POST" else {}
+        if not isinstance(d, dict):
+            raise HTTPError(400, "That couldn't be read.")
+        c.commit()          # nothing stays locked while we wait for the house
+        if path == "/api/house/connect" and method == "POST":
+            if not user["is_admin"]:      # the server will open this address, so only the owner may choose it
+                raise HTTPError(403, "Only the admin can connect the house.")
+            url, token = ha_url(d.get("url")), re.sub(r"\s+", "", str(d.get("token") or ""))
+            if not url:
+                raise HTTPError(400, "Enter the address like http://192.168.1.50:8123")
+            if not re.fullmatch(r"[A-Za-z0-9._-]{20,1000}", token):
+                raise HTTPError(400, "Paste the whole access token from Home Assistant.")
+            k = {"url": url, "token": token}
+            try:
+                ha_states(k)
+            except HAError as e:
+                raise HTTPError(400 if e.kind == "auth" else 502, str(e))
+            c.execute("INSERT INTO ha_links(user_id, enc, created) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET enc=excluded.enc, created=excluded.created",
+                      (uid, seal(json.dumps(k)), now()))
+            c.commit()
+            row = c.execute("SELECT * FROM ha_links WHERE user_id=?", (uid,)).fetchone()
+        elif path == "/api/house/disconnect" and method == "POST":
+            c.execute("DELETE FROM ha_links WHERE user_id=?", (uid,))
+            c.commit()
+            row = None
+        elif path not in ("/api/house", "/api/house/cam", "/api/house/set", "/api/house/place", "/api/house/role") or (method == "POST") != (path.split("/")[-1] in ("set", "place", "role")):
+            raise HTTPError(404, "Not found")
+        if not row:
+            if path in ("/api/house", "/api/house/disconnect"):
+                return self.send_json({"connected": False})
+            raise HTTPError(409, "The house isn't connected.")
+        try:
+            v = json.loads(row["v"])
+        except ValueError:
+            v = {}
+        eid = str((d.get("id") if method == "POST" else self.q("id")) or "")
+        kind = eid.split(".")[0] if HA_ID.fullmatch(eid) else ""
+        if path in ("/api/house/place", "/api/house/role"):
+            if path.endswith("place"):
+                room = str(d.get("room") or "")
+                if kind not in ("light", "switch") or not re.fullmatch(r"[a-z0-9_-]{0,40}", room):
+                    raise HTTPError(400, "That can't be placed.")
+                m = v.setdefault("rooms", {})
+                m.pop(eid, None)
+                if room and len(m) < 500:
+                    m[eid] = room
+            else:
+                if d.get("role") not in HA_ROLES or (eid and kind != "sensor"):
+                    raise HTTPError(400, "That can't be used for energy.")
+                m = v.setdefault("roles", {})
+                m.pop(d["role"], None)
+                if eid:
+                    m[d["role"]] = eid
+            c.execute("UPDATE ha_links SET v=? WHERE user_id=?", (json.dumps(v), uid))
+            c.commit()
+        try:
+            try:
+                k = json.loads(unseal(row["enc"]))
+            except Exception:
+                raise HAError("auth", "The saved token can't be read any more. Connect again.")
+            if path == "/api/house/cam":
+                if kind != "camera":
+                    raise HTTPError(400, "That isn't a camera.")
+                img, ctype = ha_call(k, "/api/camera_proxy/" + eid, timeout=15)
+                ctype = ctype.split(";")[0].strip().lower()
+                if ctype not in ("image/jpeg", "image/png", "image/webp"):
+                    raise HAError("server", "The camera didn't send a picture.")
+                return self.respond(200, img, ctype, {"Cache-Control": "no-store"})
+            if path == "/api/house/set":
+                if kind not in ("light", "switch") or type(d.get("on")) is not bool:
+                    raise HTTPError(400, "The Keep can only switch lights and plugs.")
+                body, level = {"entity_id": eid}, d.get("level")
+                if kind == "light" and d["on"] and type(level) is int and 1 <= level <= 100:
+                    body["brightness_pct"] = level
+                ha_call(k, "/api/services/%s/turn_%s" % (kind, "on" if d["on"] else "off"), body)
+                return self.send_json({"ok": True})
+            self.send_json({"connected": True, "err": "", "msg": "", **ha_view(ha_states(k), v)})
+        except HAError as e:
+            if path in ("/api/house/cam", "/api/house/set"):
+                raise HTTPError(502, str(e))
+            self.send_json({"connected": True, "err": e.kind, "msg": str(e), "devices": [], "cameras": [], "sensors": [], "energy": {}, "roles": {}})
+
+    def hermes_view(self, uid):
+        st = hermes_state(self.conn, uid)
+        for t in st["tasks"]:
+            t["todo"] = hermes_is_todo(st, t)
+        del st["todo"]
+        return st
+
+    def api_hermes_sync(self):
+        d, c = self.read_json(limit=262144), self.conn
+        key = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{20,100})", self.headers.get("Authorization") or "")
+        h = hashlib.sha256(key.group(1).encode()).hexdigest() if key else ""
+        r = c.execute("SELECT user_id FROM hermes_links WHERE key_hash=?", (h,)).fetchone()
+        if not r:
+            raise HTTPError(401, "That key isn't connected.")
+        try:
+            tasks, projects = hermes_clean(d)
+            chores, finished = chores_clean(d)
+        except (ValueError, AttributeError, TypeError):
+            raise HTTPError(400, "That update couldn't be read.")
+        c.commit()
+        c.execute("BEGIN IMMEDIATE")
+        st, t0 = hermes_state(c, r["user_id"]), now()
+        new, gone = {t["id"]: t for t in tasks}, {(x["id"], x["at"]) for x in st["done"]}
+        # a reminder that has gone off moves on to its next date (or disappears), so keep the one that's due until it's ticked
+        for t in st["tasks"]:
+            at, n = t["next"], new.get(t["id"])
+            if hermes_is_todo(st, t) and not t["paused"] and at and at <= t0 and (not n or n["next"] != at) and (t["id"], at) not in gone:
+                st["fired"] = [x for x in st["fired"] if x["id"] != t["id"]] + [{"id": t["id"], "title": t["title"], "at": at, "profile": t["profile"]}]
+        st["fired"] = [x for x in st["fired"] if x["at"] > t0 - HERMES_KEEP][-100:]
+        st["done"] = [x for x in st["done"] if x["at"] > t0 - HERMES_KEEP][-300:]
+        st["tasks"], st["projects"] = tasks, projects
+        if chores is not None:
+            chores_merge(st, chores, finished)
+        hermes_save(c, r["user_id"], st, touch=True)
+        c.commit()
+        self.send_json({"ok": True, "tasks": len(tasks), "projects": len(projects), "chores": len(chores or []),
+                        "ticks": [{"id": x["id"], "occ": x["occ"]} for x in st["ticks"]] if chores is not None else []})
+
+    def api_hermes(self, method, path, user):
+        c, uid = self.conn, user["id"]
+        if path == "/api/hermes" and method != "POST":
+            return self.send_json(self.hermes_view(uid))
+        d = self.read_json(limit=4096) if method == "POST" else {}
+        if path == "/api/hermes/connect" and method == "POST":   # a new key replaces the old one
+            key = secrets.token_urlsafe(32)
+            c.execute("INSERT INTO hermes_links(user_id, key_hash, created) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET key_hash=excluded.key_hash, created=excluded.created",
+                      (uid, hashlib.sha256(key.encode()).hexdigest(), now()))
+            c.commit()
+            return self.send_json({"key": key}, headers={"Cache-Control": "no-store"})
+        if path == "/api/hermes/disconnect" and method == "POST":
+            c.execute("DELETE FROM hermes_links WHERE user_id=?", (uid,))
+            c.commit()
+            return self.send_json(self.hermes_view(uid))
+        if path == "/api/hermes/chore" and method == "POST":
+            c.commit()
+            c.execute("BEGIN IMMEDIATE")
+            st, k, on = hermes_state(c, uid), (d.get("id"), d.get("occ")), d.get("on") is True
+            mine = [x for x in st["ticks"] if (x["id"], x["occ"]) == k]
+            if not any((x["id"], x["occ"]) == k for x in st["chores"]):
+                c.rollback()
+                raise HTTPError(409, "Hermes has already marked this done." if any((x["id"], x["occ"]) == k for x in st["chores_done"]) else "That reminder has changed. Reload the page.")
+            if not on and mine and mine[0]["given"]:
+                c.rollback()
+                raise HTTPError(409, "Hermes is already marking this done, so it can't be undone here.")
+            if on and not mine:
+                st["ticks"].append({"id": k[0], "occ": k[1], "given": False})
+            elif not on:
+                st["ticks"] = [x for x in st["ticks"] if x not in mine]
+            hermes_save(c, uid, st)
+            c.commit()
+            return self.send_json(self.hermes_view(uid))
+        if path in ("/api/hermes/tick", "/api/hermes/todo") and method == "POST":
+            c.commit()
+            c.execute("BEGIN IMMEDIATE")
+            st, tid, on = hermes_state(c, uid), d.get("id"), d.get("on") is True
+            if path.endswith("todo"):
+                if not any(t["id"] == tid for t in st["tasks"]):
+                    c.rollback()
+                    raise HTTPError(400, "That task isn't there any more. Reload the page.")
+                st["todo"] = {k: v for k, v in st["todo"].items() if any(t["id"] == k for t in st["tasks"])}
+                st["todo"][tid] = on
+                if not on:
+                    st["fired"] = [x for x in st["fired"] if x["id"] != tid]
+            else:
+                at = d.get("at")
+                if not any(x["id"] == tid and at == x.get("next", x.get("at")) for x in st["tasks"] + st["fired"]) or type(at) is not int:
+                    c.rollback()
+                    raise HTTPError(400, "That reminder isn't there any more. Reload the page.")
+                st["done"] = [x for x in st["done"] if (x["id"], x["at"]) != (tid, at)] + ([{"id": tid, "at": at}] if on else [])
+            hermes_save(c, uid, st)
+            c.commit()
+            return self.send_json(self.hermes_view(uid))
+        raise HTTPError(404, "Not found")
+
+    def api_home_tick(self, user):
+        d, c, uid = self.read_json(limit=4096), self.conn, user["id"]
+        tid, date, on = d.get("id"), str(d.get("date")), d.get("on") is True
+        tasks = link_json(c, uid, UPKEEP)[0].get("tasks")
+        if not DAY_RE.fullmatch(date) or not any(isinstance(t, dict) and t.get("id") == tid for t in (tasks if isinstance(tasks, list) else [])):
+            raise HTTPError(400, "That job isn't on your list any more. Reload the page.")
+        cut = time.strftime("%Y-%m-%d", time.gmtime(now() - 120 * 86400))
+        mine = [{"id": x["id"], "date": x["date"]} for x in upkeep_done(c, uid)[0]
+                if x["by"] == "home" and x["date"] >= cut and (x["id"], x["date"]) != (tid, date)]
+        if on:
+            mine.append({"id": tid, "date": date})
+        c.execute("INSERT INTO user_links(user_id, name, v, updated, from_page) VALUES(?,?,?,?,NULL) "
+                  "ON CONFLICT(user_id, name) DO UPDATE SET v=excluded.v, updated=excluded.updated",
+                  (uid, HOME_DONE, json.dumps({"kind": UPKEEP_DONE, "v": 1, "done": mine}), now()))
+        c.commit()
+        self.send_json({"ok": True, "done": upkeep_done(c, uid)[0]})
 
     def api_list_apps(self, user):
         rows = self.conn.execute(self.PAGE_SELECT + "ORDER BY p.title COLLATE NOCASE").fetchall()

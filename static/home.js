@@ -1,0 +1,345 @@
+/* The Keep: Home, the menu, the House view, sections, to-dos and search. app.js passes in its data as ctx.
+   Everything from a person's apps goes through esc() before it reaches the page. */
+window.PVHome = function (ctx) {
+'use strict';
+const $ = id => document.getElementById(id), esc = ctx.esc;
+const svg = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const GROUPS = [
+  ['Maintenance', [[/house|home/i, '<path d="M4 20V4h16v16zM4 12h8M12 4v4M12 12v3M12 19v1M12 12h4"/>'], [/maint|vehicle|garage|\bcar\b/i, '<path d="M4 16v-3.500l2-5h12l2 5V16zM4 12.500h16"/><circle cx="7.500" cy="17" r="1.800"/><circle cx="16.500" cy="17" r="1.800"/>']]],
+  ['Money', [[/ledger|budget|money/i, '<path d="M6 4h13v16H6zM6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2M10 9h5M10 13h5"/>'], [/\btax/i, '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 14.500l5-6"/>']]],
+  ['Planning', [[/\bpto\b|time off/i, '<path d="M4 8h16v11H4zM9 8V5h6v3M8 8v11M16 8v11"/>']]],
+  ['Health and learning', [[/health|food|meal/i, '<path d="M12 8c-2-2-7-1.500-7 4 0 4 3 8 5 8 1 0 1.300-.6 2-.6s1 .6 2 .6c2 0 5-4 5-8 0-5.500-5-6-7-4zM12 8c0-2 1-4 3-4.500"/>'], [/language/i, '<path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/>']]],
+  ['Pleasure', [[/book/i, '<path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/>'], [/backlog|game/i, '<path d="M7 8h10a4 4 0 0 1 4 4.500l-.6 3.500a2.300 2.300 0 0 1-4 1L15 15.500H9L7.600 17a2.300 2.300 0 0 1-4-1L3 12.500A4 4 0 0 1 7 8zM8 10.500v3M6.500 12h3"/>']]]
+];
+const OTHER = '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>';
+const NAMES = [[/house/i, 'House'], [/maint/i, 'Cars'], [/ledger/i, 'Budget'], [/\btax/i, 'Taxes'], [/\bpto\b/i, 'Time off'], [/book/i, 'Books'], [/backlog/i, 'Games']];
+/* what a section is called in The Keep. The app keeps its own name everywhere else */
+const short = t => { if(!/^a better\s/i.test(t)) return t; const n = NAMES.find(x => x[0].test(t)); return n ? n[1] : t.replace(/^a better\s+/i, '').replace(/\s+tracker$/i, '') || t; };
+function place(a){ for(let g = 0; g < GROUPS.length; g++) for(let i = 0; i < GROUPS[g][1].length; i++) if(GROUPS[g][1][i][0].test(a.title)) return [g, i, GROUPS[g][1][i][1]]; return [GROUPS.length, 0, OTHER]; }
+const glyph = a => svg(place(a)[2]);
+/* categories: a built-in guess from the app's name, unless this person moved the app */
+const catOf = a => (ctx.prefs.cats || {})[a.id] || (GROUPS[place(a)[0]] || ['Other'])[0];
+const rank = c => { const i = GROUPS.findIndex(g => g[0] === c); return i >= 0 ? i : c === 'Other' ? 99 : 50; };
+function grouped(list){
+  const M = new Map(); for(const a of list){ const c = catOf(a); if(!M.has(c)) M.set(c, []); M.get(c).push(a); }
+  return [...M].sort((x, y) => rank(x[0]) - rank(y[0]) || x[0].localeCompare(y[0]));
+}
+const inPlace = (a, b) => { const x = place(a), y = place(b); return x[0] - y[0] || x[1] - y[1]; };
+const appOf = id => ctx.apps.find(a => a.id === id);
+
+/* ---------- dates: YYYY-MM-DD in this person's own time zone ---------- */
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)), okDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && ymd(parse(s)) === s;
+const plus = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const gap = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5);
+const fmt = (s, o) => parse(s).toLocaleDateString(undefined, o);
+/* next date after doing a repeating job; the same rule the trackers use */
+function nextDue(s, n, unit){
+  if(unit === 'days' || unit === 'weeks') return plus(s, n * (unit === 'weeks' ? 7 : 1));
+  const d = parse(s), r = new Date(d.getFullYear(), d.getMonth() + n * (unit === 'years' ? 12 : 1), 1);
+  r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return ymd(r);
+}
+function whenText(due, today){ const n = gap(today, due); return n < 0 ? (-n) + (n === -1 ? ' day late' : ' days late') : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 7 ? fmt(due, {weekday:'long'}) : fmt(due, {month:'short', day:'numeric'}); }
+
+/* ---------- what the apps share ---------- */
+let calD = {connected:false, events:[], cals:[], updated:0, err:'', msg:''};
+let hermes = {connected:false, tasks:[], projects:[], done:[], fired:[], updated:0}, shared = [], done = [], loaded = false, failed = false;
+const TONE = {good:'good', late:'late'}, str = (v, n) => String(v == null ? '' : v).slice(0, n);
+const upkeepLink = () => shared.find(s => s.name === 'house-upkeep');
+function upkeep(today){
+  const l = upkeepLink(), T = l && Array.isArray(l.data.tasks) ? l.data.tasks : [];
+  return T.filter(t => t && typeof t.id === 'string' && okDay(t.due)).slice(0, 500).map(t => {
+    const mine = done.filter(d => d.id === t.id && (!okDay(t.last) || d.date > t.last)).sort((a, b) => a.date < b.date ? -1 : 1), last = mine.at(-1);
+    const n = Math.max(1, Math.min(999, parseInt(t.every, 10) || 1));
+    return {id:t.id, title:str(t.title, 120) || 'House upkeep', app:l.app, tick:true, done:!!last && last.date === today, by:last && last.by, due:last ? (last.date === today ? today : nextDue(last.date, n, t.unit)) : t.due};
+  });
+}
+const clockAt = at => new Date(at * 1000).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit', hour12:ctx.hour12()});
+function todos(){
+  const today = ymd(new Date()), L = upkeep(today);
+  for(const s of shared) if(s.name !== 'house-upkeep' && Array.isArray(s.data.todos)) for(const t of s.data.todos.slice(0, 100)) if(t && okDay(t.due) && !(t.info && t.due < today)) L.push({title:str(t.title, 120) || 'To do', due:t.due, app:s.app, info:t.info === true});   // info: a date to know about, nothing to do
+  const isDone = (id, at) => hermes.done.some(x => x.id === id && x.at === at), H1 = (id, title, at) => { const due = ymd(new Date(at * 1000)), dn = isDone(id, at); if(!dn || due === today) L.push({id, at, title, due, hermes:true, tick:true, done:dn, time:clockAt(at)}); };
+  for(const x of hermes.fired) H1(x.id, x.title, x.at);
+  /* reminders from Hermes' own list. A tick waits here until Hermes has taken it */
+  { const now = ymd(new Date()), at = x => new Date(x.day + 'T' + x.time) / 1000, C = (x, due, done, wait) => L.push({id:'c' + x.id, cid:x.id, occ:x.occ, title:x.title, due, at:at(x), time:clockAt(at(x)), tick:true, done, sub:x.kind + (wait ? ', telling Hermes' : done ? '' : ', ' + clockAt(at(x)))});
+    for(const x of hermes.chores || []){ const w = (hermes.ticks || []).some(k => k.id === x.id && k.occ === x.occ); C(x, w ? now : x.day, w, w); }
+    for(const x of hermes.chores_done || []) if(ymd(new Date(x.at * 1000)) === now) C(x, now, true, false); }
+  for(const x of hermes.tasks) if(x.todo && x.next && !x.paused) H1(x.id, x.title, x.next);
+  return L.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : a.title.localeCompare(b.title));
+}
+
+/* calendar: every day an event touches, in this device's time zone. An all-day event's end is the day after its last day */
+function evDays(from, to){
+  const L = [], at = v => typeof v === 'number' ? new Date(v * 1000) : new Date(v);
+  for(const e of calD.events){ let a, b, t0 = 0, t1 = 0;
+    if(e.day){ a = e.start; b = e.end > e.start ? plus(e.end, -1) : e.start; }
+    else { const s = at(e.start), n = at(e.end); if(isNaN(s) || isNaN(n)) continue; t0 = s / 1000; t1 = n / 1000; a = ymd(s); b = ymd(n > s ? new Date(n - 1000) : s); }
+    if(!okDay(a) || !okDay(b)) continue;
+    for(let d = a < from ? from : a; d <= b && d <= to; d = plus(d, 1)) L.push({e, d, t0, t1, first:d === a, last:d === b}); }
+  return L.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : (x.e.day || !x.first ? 0 : x.t0) - (y.e.day || !y.first ? 0 : y.t0));
+}
+const evTime = x => x.e.day || (!x.first && !x.last) ? 'All day' : !x.first ? 'Until ' + clockAt(x.t1) : x.last && x.t1 > x.t0 ? clockAt(x.t0) + ' – ' + clockAt(x.t1) : clockAt(x.t0);
+const upcoming = days => { const today = ymd(new Date()), now = Date.now() / 1000; return evDays(today, plus(today, days)).filter(x => x.e.day || x.t1 > now || (x.t1 === x.t0 && x.t0 > now - 900)); };
+function drawCal(p, days, max){
+  if(!calD.connected){ p.innerHTML = '<p class="soft">Connect your Fastmail calendar to see your events here.</p><p><button type="button" class="btn" data-tabto="account">Open Settings</button></p>'; return; }
+  const today = ymd(new Date()), L = upcoming(days), many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || ''; let last = '';
+  const note = calD.err ? (calD.err === 'auth' ? 'Fastmail stopped accepting the app password. Connect again in Settings.' : calD.msg) : calD.partial ? 'Some repeating events may be missing.' : '';
+  p.innerHTML = `<p class="soft small">${calD.updated ? 'Updated ' + esc(ctx.when(calD.updated)) : ''}</p>` + (note ? `<p class="small late">${esc(note)}</p>` : '')
+    + (L.length ? L.slice(0, max).map(x => { const h = x.d === last ? '' : `<h3 class="day">${esc(x.d === today || x.d === plus(today, 1) ? whenText(x.d, today) : fmt(x.d, {weekday:'long', month:'short', day:'numeric'}))}</h3>`; last = x.d;
+      return h + `<div class="ev"><span class="soft small">${esc(evTime(x))}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div></div>`; }).join('') + (L.length > max ? `<p class="soft small">And ${L.length - max} more</p>` : '')
+    : calD.updated ? `<p class="soft">Nothing in the next month.</p>` : '');
+}
+function calRefresh(){
+  if(!calD.connected || calD.err === 'auth' || Date.now() / 1000 - calD.updated < 600) return;
+  ctx.api('/api/calendar/refresh', {method:'POST', json:{}}).then(r => { calD = r; draw(); }, () => {});   // keep showing what we have
+}
+
+/* one number from an app. Numbers that only hold for a day or a month say so once they're out of date, instead of showing old values */
+function items(s){
+  const today = ymd(new Date()), a = appOf(s.app), nm = a ? short(a.title) : 'the app';
+  return (Array.isArray(s.data.items) ? s.data.items : []).filter(i => i && /^[a-z0-9._-]{1,40}$/.test(i.id || '')).slice(0, 12).map(i => {
+    const old = okDay(i.until) && i.until < today, n = +i.pct;
+    return {id:i.id, label:str(i.label, 60) || 'Number', value:old ? '–' : str(i.value, 14), unit:old ? '' : str(i.unit, 10), note:old ? 'Open ' + nm + ' to update' : str(i.note, 80), tone:old ? '' : TONE[i.tone] || '', pct:!old && i.pct != null && isFinite(n) ? Math.max(0, Math.min(100, n)) : null};
+  });
+}
+function chartOf(s){
+  const c = s.data.chart, P = c && Array.isArray(c.points) ? c.points.slice(0, 366).map(Number) : []; if(P.length < 1 || P.some(p => !isFinite(p)) || (okDay(c.until) && c.until < ymd(new Date()))) return null;
+  const days = Math.max(P.length, Math.min(366, +c.days || P.length)), goal = Math.max(0, +c.goal || 0), top = Math.max(goal, ...P, 1); return {c, P, days, goal, top};
+}
+function chartCard(s){
+  const h = chartOf(s); if(!h) return ''; const {c, P, days, goal, top} = h, X = i => (i + 1) / days * 300, Y = v => 60 - Math.max(0, v) / top * 56, p = P.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  return `<div class="kc"><button type="button" class="k klink" data-open="${s.app}"><span>${esc(str(c.label, 40))}</span><span>${esc(str(c.value, 40))}</span></button><svg class="chart" viewBox="0 0 300 62" preserveAspectRatio="none" role="img" aria-label="${esc(str(c.note, 80))}">${goal ? `<path d="M0 60L300 ${Y(goal).toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" fill="none"/>` : ''}<path d="${p}L${X(P.length - 1).toFixed(1)} 62L${X(0).toFixed(1)} 62Z" fill="var(--good)" opacity=".13"/><path d="${p}" stroke="var(--good)" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><span class="d ${TONE[c.tone] || ''}">${esc(str(c.note, 80))}</span></div>`;
+}
+
+/* ---------- cards ---------- */
+const kc = (attr, k, v, d, tone) => `<button type="button" class="kc" ${attr}><span class="k">${esc(k)}</span><span class="v">${v}</span><span class="d ${tone || ''}">${esc(d)}</span></button>`;
+function cardList(){
+  const today = ymd(new Date()), all = todos(), cal = all.filter(t => !t.done), open = cal.filter(t => !t.info), now = open.filter(t => t.due <= today), late = open.filter(t => t.due < today), up = upkeep(today).filter(t => !t.done), upNow = up.filter(t => t.due <= today).length, upNext = up.sort((a, b) => a.due < b.due ? -1 : 1)[0], U = ctx.dash.updates, w = ctx.wx, src = shared.length > 0 || hermes.connected, evs = upcoming(6);
+  const deg = n => n == null ? '–' : Math.round(n) + '°', clock = s => s ? new Date(s).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit', hour12:ctx.hour12()}) : '–';
+  const upAttr = `data-open="${upkeepLink() ? upkeepLink().app : (ctx.apps.find(isHouse) || {}).id || ''}"`, C = [
+    {id:'todo', size:'s', name:'To do today', draw:() => kc('data-tabto="todo"', 'To do today', src ? now.length : '–', !src ? 'Nothing added yet' : late.length ? late.length + ' late' : now.length ? 'Nothing late' : 'All done', !src ? '' : late.length ? 'late' : 'good')},
+    {id:'upkeep', size:'s', name:'House upkeep', draw:() => kc(upAttr, 'House upkeep', upkeepLink() ? upNow + ' <small>due</small>' : '–', !upkeepLink() ? 'Not connected yet' : upNext ? (upNow ? upNext.title : 'Next: ' + whenText(upNext.due, today)) : 'No jobs yet')},
+    {id:'weather', size:'s', name:'Temperature', draw:() => kc('data-wx', 'Outside', w ? deg(w.temp) : '–', w ? `High ${deg(w.hi)}, low ${deg(w.lo)}` : 'Tap to add your location')},
+    {id:'saved', size:'s', name:'Saved data', draw:() => kc('data-tabto="account"', 'Saved data', ctx.size(ctx.dash.used).replace(/ (.+)/, ' <small>$1</small>'), 'On your own server')}
+  ];
+  if(calD.connected){ const x = upcoming(13)[0]; C.push({id:'event', size:'s', name:'Next event', draw:() => kc('data-tabto="calendar"', 'Next event', x ? esc(x.e.day || !x.first ? whenText(x.d, today) : clockAt(x.t0)) : 'None', x ? (x.e.day || !x.first || x.d === today ? '' : whenText(x.d, today) + ': ') + x.e.title : 'Next two weeks')}); }
+  if(ctx.me && ctx.me.is_admin) C.push({id:'updates', size:'s', name:'App updates', draw:() => kc('data-tabto="updates"', 'App updates', ctx.dash.upErr || !U || !U.connected ? '–' : U.n, ctx.dash.upErr ? 'Couldn’t check' : !U ? 'Checking' : U.alert ? 'GitHub token needs renewing' : !U.connected ? 'Not set up' : U.n ? 'Ready to install' : 'Everything is current', U && U.alert ? 'late' : '')});
+  for(const s of shared){ const a = appOf(s.app), nm = a ? short(a.title) : ''; if(!a) continue;
+    for(const x of items(s)) C.push({id:'x:' + s.name + ':' + x.id, size:'s', name:nm + ': ' + x.label, draw:() => kc(`data-open="${s.app}"`, x.label, esc(x.value) + (x.unit ? ` <small>${esc(x.unit)}</small>` : ''), x.note, x.tone)});
+    if(payOf(s)) C.push({id:'x:' + s.name + ':pay', size:'l', name:nm + ': Before payday', draw:() => payCard(s)});
+    if(chartOf(s)) C.push({id:'x:' + s.name + ':chart', size:'l', name:nm + ': ' + str(s.data.chart.label, 40), draw:() => chartCard(s)}); }
+  C.push({id:'week', size:'l', name:'Week ahead', draw:() => { const D = [0, 1, 2, 3, 4, 5, 6].map(i => plus(today, i)), n = cal.find(t => t.due > today && t.due <= D[6]), ev = evs[0], cap = ev && (!n || ev.d <= n.due) ? whenText(ev.d, today) + (ev.e.day ? '' : ', ' + evTime(ev).split(' – ')[0]) + ': ' + ev.e.title : n ? whenText(n.due, today) + ': ' + n.title : '';
+      return `<div class="kc"><span class="k">Week ahead</span><div class="wk">${D.map((d, i) => { const c = cal.filter(t => i ? t.due === d : t.due <= d).length + evs.filter(x => x.d === d).length; return `<div class="${i ? '' : 'now'}" title="${c ? c + ' on this day' : 'Nothing due'}">${fmt(d, {weekday:'short'})}<b>${+d.slice(8)}</b><i class="${c ? 'on' : ''}"></i></div>`; }).join('')}</div><span class="d">${cap ? esc(cap) : src || calD.connected ? 'Nothing else due this week' : 'Fills in as you use The Keep'}</span></div>`; }},
+    {id:'recent', size:'l', name:'Recently opened', draw:() => { const R = ctx.apps.filter(a => a.last_open).sort((a, b) => b.last_open - a.last_open).slice(0, 4); return `<div class="kc"><span class="k">Recently opened</span>${R.length ? `<div class="rec">${R.map(a => `<a href="${esc(a.url)}">${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>` : '<p class="d">Sections you open show up here.</p>'}</div>`; }},
+    {id:'outside', size:'l', name:'Weather details', draw:() => `<div class="kc"><span class="k"><span>Weather</span>${w ? `<span>${esc(ctx.wxName(w))}</span>` : ''}</span>${w ? `<dl class="wxd"><div><dt>Feels like</dt><dd>${deg(w.feels)}</dd></div><div><dt>Wind</dt><dd>${w.wind == null ? '–' : Math.round(w.wind)} ${w.units === 'c' ? 'km/h' : 'mph'}</dd></div><div><dt>Rain</dt><dd>${w.rain == null ? '–' : Math.round(w.rain) + '%'}</dd></div><div><dt>Sunset</dt><dd>${clock(w.sunset)}</dd></div></dl>` : '<button type="button" class="btn" data-wx style="margin-top:14px">Add your location</button>'}</div>`});
+  return C;
+}
+const LIMIT = {s:8, l:4};
+const PICK = {s:['todo', 'x:home-health:calories', 'x:home-ledger:after', 'x:home-ledger:payday'], l:['x:home-ledger:pay']};
+/* until this person picks their own cards: the first ones that have something to show */
+function chosen(){
+  if(Array.isArray(ctx.prefs.cards)) return ctx.prefs.cards;
+  const has = i => i === 'event' ? calD.connected : i === 'outside' ? !!ctx.wx : i === 'upkeep' ? !!upkeepLink() : i === 'updates' ? !!(ctx.me && ctx.me.is_admin) : !i.startsWith('x:') || shared.some(s => i === 'x:' + s.name + ':chart' ? !!chartOf(s) : i === 'x:' + s.name + ':pay' ? !!payOf(s) : items(s).some(x => i === 'x:' + s.name + ':' + x.id));
+  return [...PICK.s.filter(has).slice(0, LIMIT.s), ...PICK.l.filter(has).slice(0, LIMIT.l)];
+}
+const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c && c.size === z).slice(0, LIMIT[z]);
+
+/* ---------- house ---------- */
+const H = {mode:'outside', lev:[1, 1, 1]}; let gl = null, modelWas = '';
+const smart = window.PVSmart({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, H, box:$('smartP'), admin:() => !!(ctx.me && ctx.me.is_admin), visible:() => !!sec && view === 'overview' && !$('houseV').hidden && !!$('houseV').offsetParent,
+  onmodel:h => { const f = document.activeElement && document.activeElement.dataset.rl; if($('tags').innerHTML !== h) $('tags').innerHTML = $('gl').hidden ? '' : h; if(f){ const b = $('tags').querySelector(`[data-rl="${f}"]`); if(b) b.focus({preventScroll:true}); } const c = $('lightsK'); if(c){ const [v, s] = smart.card(); c.querySelector('.v').textContent = v; c.querySelector('.d').textContent = s; } const m = h + JSON.stringify([H.lights, H.show]); if(gl && m !== modelWas){ modelWas = m; gl.request(); } }});
+const LEV = [['Confirmed', 'Seen in a photo or an open wall', '<path d="M1 7h42" stroke="currentColor" stroke-width="3.500"/>'], ['Likely', 'Fits the outlets and studs', '<path d="M1 7h42" stroke="currentColor" stroke-width="3.500" stroke-dasharray="7 5"/>'], ['Guess', 'Only the two ends are known', '<path d="M1 7h42" stroke="currentColor" stroke-width="12" opacity=".35"/>']];
+function drawHouse(){
+  if(!gl){
+    try { gl = window.PVHouse($('gl'), H); }
+    catch(e){ gl = {request(){}}; $('gl').hidden = true; $('stage').classList.add('flat'); $('modes').hidden = true; console.warn('3D house unavailable:', e.message); }
+  }
+  $('modes').innerHTML = [['outside', 'Outside'], ['inside', 'Inside'], ['walls', 'Behind walls']].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${H.mode === k}">${n}</button>`).join('');
+  const L = $('legend'), today = ymd(new Date()), late = upkeep(today).filter(t => !t.done && t.due < today).sort((a, b) => a.due < b.due ? -1 : 1)[0];
+  L.hidden = H.mode === 'outside';
+  L.innerHTML = H.mode === 'inside' ? '<h2>Example house</h2><p class="d">Tap a room to switch its lights. Your own floor plan can’t show up here yet.</p>' : '<h2>Example wiring and pipes</h2><p class="d">These aren’t your real walls. Don’t drill by them.</p>' + LEV.map((l, i) => `<button type="button" class="lev" data-lev="${i}" aria-pressed="${!!H.lev[i]}"><svg viewBox="0 0 44 14" aria-hidden="true">${l[2]}</svg><span><b>${l[0]}</b><span>${l[1]}</span></span></button>`).join('') + '<div class="keys"><span><i style="background:#eda12f"></i>Power</span><span><i style="background:#3f97e8"></i>Water</span><span><i style="background:#35b27c"></i>Network</span></div>';
+  $('calls').innerHTML = H.mode === 'outside' && late && !$('gl').hidden ? `<button type="button" class="call" data-jump="hUpP"><span>${esc(late.title.length > 34 ? late.title.slice(0, 33) + '…' : late.title)}, ${whenText(late.due, today)}</span></button>` : '';
+  const up = upkeep(today).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1), now = up.filter(t => t.due <= today), lt = up.filter(t => t.due < today).length, nx = up.find(t => t.due > today), on = !!upkeepLink(), w = ctx.wx, dg = n => n == null ? '–' : Math.round(n) + '°';
+  $('hKpis').innerHTML = kc('data-jump="hUpP"', 'Jobs due', on ? now.length : '–', !on ? 'Not connected yet' : lt ? lt + ' late' : 'Nothing late', lt ? 'late' : on ? 'good' : '') + kc('data-jump="hUpP"', 'Next job', on && nx ? esc(whenText(nx.due, today)) : '–', nx ? nx.title : 'Nothing planned') + kc('id="lightsK" data-jump="smartP"', 'Lights', smart.card()[0], smart.card()[1]) + kc('data-wx', 'Outside', w ? dg(w.temp) : '–', w ? `High ${dg(w.hi)}, low ${dg(w.lo)}` : 'Tap to add your location');
+  drawTodo($('hUpP'), 92, 60, t => t.app === (upkeepLink() || {}).app && !t.info);
+  smart.draw(); gl.request();
+}
+
+/* ---------- sections: each one is an app in a frame. The last three stay open in the background so nothing is lost and switching is quick ---------- */
+let sec = null, view = ''; const F = new Map();
+const isHouse = a => place(a)[0] === 0 && place(a)[1] === 0, skin = () => document.documentElement.dataset.theme === 'day' ? 'light' : 'dark';
+function dropFrame(id){ const f = F.get(id); if(f){ f.el.remove(); F.delete(id); } }
+function section(arg){
+  const [slug, v] = arg.split('/'), a = ctx.allApps.find(x => x.slug === slug); if(!a) return false;
+  sec = a; view = isHouse(a) && v !== 'app' ? 'overview' : 'app'; showSection(); return true;
+}
+function showSection(){
+  $('secName').textContent = short(sec.title); $('secViews').classList.toggle('hidden', !isHouse(sec)); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  $('houseV').hidden = view !== 'overview'; $('frames').hidden = view === 'overview'; document.body.classList.toggle('framed', view === 'app');
+  if(view === 'app'){
+    if(fresh && fresh.id === sec.id) endFresh();
+    let f = F.get(sec.id); if(f && f.updated !== sec.updated){ dropFrame(sec.id); f = null; }
+    if(!f){ const el = document.createElement('iframe'); el.title = short(sec.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = sec.url + '?keep=' + skin(); f = {el, updated:sec.updated}; $('frames').append(el); }
+    F.delete(sec.id); F.set(sec.id, f); while(F.size > 3) dropFrame(F.keys().next().value);
+    for(const [id, x] of F) x.el.hidden = id !== sec.id;
+  }
+  drawRail(); if(view === 'overview') setTimeout(() => { drawHouse(); smart.open(); });
+}
+function closeSection(){ sec = null; document.body.classList.remove('framed'); for(const x of F.values()) x.el.hidden = true; }
+$('secViews').onclick = e => { const b = e.target.closest('[data-view]'); if(b && sec) ctx.showTab('sec', sec.slug + (b.dataset.view === 'app' ? '/app' : '')); };
+
+/* ---------- one list for Home: your calendar, reminders, chores, bills and dates together, so there's one place to check ---------- */
+let pickDay = '';
+function drawAgenda(){
+  const p = $('agP'), today = ymd(new Date()), back = parse(today).getDay(), start = plus(today, -back), D = Array.from({length:14}, (_, i) => plus(start, i)), end = D[13];
+  if(pickDay && (pickDay < today || pickDay > end)) pickDay = '';
+  const T = todos().filter(t => t.due <= end), late = T.filter(t => !t.done && t.due < today), E = evDays(today, end).filter(x => x.e.day || x.t1 * 1000 > Date.now() || x.d > today || x.t1 === x.t0), many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || '';
+  const on = d => [E.some(x => x.d === d), T.some(t => t.due === d && !t.done)], upto = pickDay || plus(today, 7);
+  const grid = `<div class="mcal" role="group" aria-label="The next two weeks">${D.slice(0, 7).map(d => `<span class="soft small">${fmt(d, {weekday:'short'})}</span>`).join('')}${D.map(d => { const [e, t] = on(d), past = d < today; return `<button type="button" data-day="${d}"${past ? ' disabled' : ''} class="${d === today ? 'now' : ''}" aria-pressed="${pickDay === d}" aria-label="${esc(fmt(d, {weekday:'long', month:'long', day:'numeric'}))}${e ? ', has events' : ''}${t ? ', has things to do' : ''}">${+d.slice(8)}<i>${!past && e ? '<b class="e"></b>' : ''}${!past && t ? '<b></b>' : ''}</i></button>`; }).join('')}</div>`;
+  const evRow = x => `<div class="item"><span class="mark evm">${svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>')}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div><span class="w">${esc(evTime(x))}</span></div>`;
+  const tdRow = t => todoRow(t, today).replace(/<span class="w [^>]*>[^<]*<\/span><\/div>$/, `<span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : t.due < today ? whenText(t.due, today) : t.time ? esc(t.time) : ''}</span></div>`);
+  const days = D.filter(d => d >= today && (pickDay ? d === pickDay : d <= upto)).map(d => {
+    const ev = E.filter(x => x.d === d), td = T.filter(t => t.due === d), at = r => r.x ? (r.x.e.day || !r.x.first ? -1 : r.x.t0) : r.t.at || 0, rows = [...ev.map(x => ({x})), ...td.map(t => ({t}))].sort((a, b) => at(a) - at(b));
+    return rows.length || pickDay || d === today ? `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + (rows.map(r => r.x ? evRow(r.x) : tdRow(r.t)).join('') || '<p class="soft">Nothing planned.</p>') : ''; }).join('');
+  const old = shared.map(s => ({a:appOf(s.app), s})).filter(o => o.a && Date.now() / 1000 - o.s.updated > 7 * 86400), stale = hermes.connected && hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
+  const warn = [calD.err ? (calD.err === 'auth' ? 'Your calendar needs connecting again in Settings.' : 'The calendar couldn’t update, so newer events may be missing.') : '', stale ? 'Hermes hasn’t sent reminders since ' + ctx.when(hermes.updated) + '.' : '', old.length ? 'Not updated in over a week: ' + old.map(o => short(o.a.title)).join(', ') + '.' : ''].filter(Boolean);
+  p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : '<span class="soft small">Calendar, reminders, chores and bills</span>'}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
+    + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(tdRow).join('') : '') + days) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
+}
+/* what comes out of checking before the next paycheck, worked out by the budget app */
+const payOf = s => { const p = s.data.payday; return p && typeof p === 'object' && Array.isArray(p.rows) && okDay(p.day) && okDay(p.until) && p.until >= ymd(new Date()) ? p : null; };
+function payCard(s){
+  const p = payOf(s), today = ymd(new Date()), row = (a, b, c, l) => `<div class="prow"><span class="t">${a}</span><span>${b}</span><b class="${l ? 'late' : ''}">${c}</b></div>`;
+  return `<div class="kc pay"><div class="top"><h2>Before payday</h2><span class="soft small">${esc(whenText(p.day, today))}, ${esc(fmt(p.day, {month:'short', day:'numeric'}))}</span></div><div class="prow ph"><span>${esc(str(p.account, 40))}</span><span></span><span>Left</span></div>` + row('After pending', '', esc(str(p.now, 14)))
+    + p.rows.slice(0, 14).filter(r => r && okDay(r.d)).map(r => row(`${esc(str(r.title, 60))}<span class="soft small">${esc(whenText(r.d, today))}</span>`, esc(str(r.amount, 14)), esc(str(r.left, 14)), r.low)).join('') + (p.more > 0 ? `<p class="soft small">And ${+p.more} more</p>` : '') + (p.every ? row('Everyday spending<span class="soft small">Estimate until payday</span>', esc(str(p.every, 14)), '') : '')
+    + `<div class="prow pt"><span>Left by payday</span><span></span><b class="${TONE[p.tone] || ''}">${esc(str(p.left, 14))}</b></div><span class="d ${TONE[p.tone] || ''}">${esc(str(p.note, 60))}${p.pay ? `<span class="soft">, then ${esc(str(p.pay, 14))} comes in</span>` : ''}</span><button type="button" class="linkish" data-open="${s.app}">Open ${esc(short((appOf(s.app) || {title:'Budget'}).title))}</button></div>`;
+}
+/* numbers that belong to one day go out of date overnight. Open those sections out of sight, one at a time, so Home is right without visiting each one */
+let fresh = null; const tried = new Map();
+function refreshOld(){
+  if(fresh || document.hidden || !loaded || $('tab-home').classList.contains('hidden')) return;
+  const now = Date.now() / 1000, today = ymd(new Date()), s = shared.find(s => { const a = appOf(s.app); if(!a || F.has(a.id) || now - (tried.get(a.id) || 0) < 3600) return false; return ymd(new Date(s.updated * 1000)) < today || (s.data.payday && now - s.updated > 3 * 3600); }); if(!s) return;
+  const a = appOf(s.app), el = document.createElement('iframe'), money = !!s.data.payday; tried.set(a.id, now); el.hidden = true; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true'); el.src = a.url + '?keep=' + skin() + '&pv=1'; $('frames').append(el);
+  fresh = {id:a.id, el, t:setTimeout(() => { endFresh(); load(); }, money ? 45000 : 6000)}; if(money) setTimeout(() => { if(fresh && fresh.id === a.id) load(); }, 5000);   // the budget app may be waiting for the bank
+}
+function endFresh(){ if(fresh){ clearTimeout(fresh.t); fresh.el.remove(); fresh = null; } }
+
+/* ---------- drawing ---------- */
+function menuHTML(){
+  const own = [['calendar', 'Calendar', '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>'], ['todo', 'To do', '<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'], ...(hermes.connected ? [['scheduled', 'Scheduled', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>']] : [])];
+  const G = grouped(ctx.apps); if(!G.some(g => g[0] === 'Planning')){ G.push(['Planning', []]); G.sort((x, y) => rank(x[0]) - rank(y[0]) || x[0].localeCompare(y[0])); }
+  const cur = location.hash, on = h => cur === h ? ' class="on" aria-current="page"' : '';
+  return G.map(([c, L]) => `<div class="set" role="group" aria-label="${esc(c)}"><span class="cat" aria-hidden="true">${esc(c)}</span>${c === 'Planning' ? own.map(o => `<a href="#${o[0]}" data-tabto="${o[0]}"${on('#' + o[0])}>${svg(o[2])}<span>${o[1]}</span></a>`).join('') : ''}${L.sort(inPlace).map(a => `<a href="${esc(a.url)}"${sec && sec.id === a.id ? ' class="on" aria-current="page"' : ''}>${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>`).join('');
+}
+function drawRail(){ const m = menuHTML(); $('railApps').innerHTML = m; }
+function todoRow(t, today){ const a = appOf(t.app), s = a ? short(a.title) : ''; return `<div class="item${t.done ? ' done' : ''}">${t.tick ? `<button type="button" class="tick" role="checkbox" aria-checked="${t.done}" ${t.occ ? `data-chore="${t.cid}" data-occ="${esc(t.occ)}"` : `data-tick="${esc(t.id)}"${t.at ? ` data-at="${t.at}"` : ''}`} aria-label="${esc(t.title)}">${svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>')}</button>` : `<span class="mark">${t.info ? svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>') : a ? glyph(a) : ''}</span>`}<div><span class="t">${esc(t.title)}</span>${a ? `<a class="soft small" href="${esc(a.url)}">${esc(s)}</a>` : t.sub ? `<span class="soft small">${esc(t.sub)}</span>` : t.hermes ? `<span class="soft small">Hermes, ${esc(t.time)}</span>` : ''}</div><span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : whenText(t.due, today)}</span></div>`; }
+function drawTodo(p, days, max, only){
+  const today = ymd(new Date()), end = plus(today, days), L = todos().filter(t => t.due <= end && (!only || only(t)));
+  p.innerHTML = (only ? '<div class="top"><h2>Upkeep</h2><span class="soft small">Next 3 months</span></div>' : '')
+    + (failed ? '<p class="soft">Couldn’t load your to-dos. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : L.length ? L.slice(0, max).map(t => todoRow(t, today)).join('') + (L.length > max ? `<p class="soft small">And ${L.length - max} more</p>` : '')
+    : only ? (upkeepLink() ? '<p class="soft">No jobs due.</p>' : '<p class="soft">To see upkeep here, open Floor plan once. If you have more than one house, choose the one you live in.</p>') : `<p class="soft">${shared.length || hermes.connected ? 'Nothing due in the next 30 days.' : 'To-dos show up here once you’ve added something to a section.'}</p>`);
+}
+/* scheduled tasks and projects. The same job set up in several profiles shows as one line */
+function drawHermes(){
+  const p = $('hermesP'); if(!hermes.connected){ p.innerHTML = '<p class="soft">Connect Hermes in Settings to see your scheduled tasks here.</p>'; return; }
+  const G = new Map(); for(const t of hermes.tasks){ const k = [t.title, t.next, t.paused].join('|'), g = G.get(k); if(g) g.who.push(t.profile); else G.set(k, {...t, who:[t.profile]}); }
+  const today = ymd(new Date()), T = [...G.values()].sort((a, b) => a.paused - b.paused || (a.next || 1e12) - (b.next || 1e12)), who = w => w.length > 2 ? w.length + ' profiles' : w.map(x => x === 'default' ? 'Main profile' : x.charAt(0).toUpperCase() + x.slice(1)).join(' and '), when = t => t.paused ? 'Paused' : t.often ? 'Runs often' : t.next ? whenText(ymd(new Date(t.next * 1000)), today).replace(/^\d+ days? late$/, 'Overdue') + ', ' + clockAt(t.next) : 'Not scheduled';
+  const old = hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
+  p.innerHTML = `<div class="top"><h2>Scheduled in Hermes</h2><span class="small ${old ? 'late' : 'soft'}">${hermes.updated ? esc((old ? 'Last update ' : '') + ctx.when(hermes.updated)) : 'Waiting for the first update'}</span></div>` + (T.length ? T.map(t => `<div class="item"><span class="mark">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>')}</span><div><span class="t">${esc(t.title)}</span><span class="soft small">${esc(who(t.who))}${t.todo ? ', on your to-do list' : ''}</span></div><span class="w">${esc(when(t))}</span></div>`).join('') : hermes.updated ? '<p class="soft">No scheduled tasks.</p>' : '') +
+    (hermes.updated ? `<div class="top" style="margin-top:20px"><h2>Projects in Hermes</h2></div>` + (hermes.projects.length ? hermes.projects.map(x => `<div class="nrow"><div><span>${esc(x.name)}</span></div><span class="soft small">${esc(who([x.profile]))}</span></div>`).join('') : '<p class="soft">None yet. Projects you create in Hermes show up here.</p>') : '');
+}
+function draw(){
+  if(!ctx.me) return;
+  const C = cardList(); drawRail();
+  $('kpis').innerHTML = shown(C, 's').map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
+  drawAgenda(); drawCal($('calPg'), 31, 200); drawTodo($('todoPg'), 30, 200); drawHermes();
+  if(sec && view === 'overview') drawHouse();
+}
+function load(){ return ctx.api('/api/home').then(d => { shared = d.shared; done = d.done; hermes = d.hermes || hermes; calD = d.calendar || calD; loaded = true; failed = false; draw(); calRefresh(); refreshOld(); }, () => { failed = !loaded; draw(); }); }
+
+/* ---------- customize and search ---------- */
+function drawCust(){
+  const C = cardList(), sec = (z, t) => { const on = shown(C, z); const row = c => { const is = on.includes(c), full = !is && on.length >= LIMIT[z]; return `<div class="opt"><label><input type="checkbox" data-card="${esc(c.id)}"${is ? ' checked' : ''}${full ? ' disabled' : ''}>${esc(c.name)}</label>${is && on[0] !== c ? `<button type="button" class="btn small" data-up="${esc(c.id)}" aria-label="Move ${esc(c.name)} earlier">Move up</button>` : ''}</div>`; }, rest = C.filter(c => c.size === z && !on.includes(c));
+    return `<h3>${t}</h3>` + on.map(row).join('') + (rest.length ? `<h4>${on.length >= LIMIT[z] ? 'More cards. Untick one above to make room.' : 'More cards'}</h4>` + rest.map(row).join('') : ''); };
+  $('custIn').innerHTML = `<div class="top"><h2>Customize Home</h2><button type="button" class="btn small" data-close>Done</button></div>` + sec('s', 'Numbers, up to 8') + sec('l', 'Larger cards, up to 4');
+}
+function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; ctx.savePrefs(); draw(); drawCust(); $('cust').scrollTop = y; }
+/* cards that are on screen now, plus chosen ones whose app isn't sharing at the moment (so they come back later) */
+const current = () => { const C = cardList(), on = [...shown(C, 's'), ...shown(C, 'l')].map(c => c.id); return on.concat(chosen().filter(i => i.startsWith('x:') && !C.some(c => c.id === i))); };
+function fillFind(){
+  const q = $('findQ').value.trim().toLowerCase(), A = ctx.apps.filter(a => (short(a.title) + ' ' + a.title + ' ' + (a.description || '') + ' ' + catOf(a)).toLowerCase().includes(q)), T = q ? todos().filter(t => !t.done && t.title.toLowerCase().includes(q)).slice(0, 12) : [], today = ymd(new Date());
+  $('found').innerHTML = [['calendar', 'Calendar'], ['todo', 'To do'], ['ask', 'Ask AI'], ['account', 'Settings']].filter(x => q && x[1].toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
+}
+function openFind(){ $('findQ').value = ''; fillFind(); $('find').showModal(); }
+$('findBtn').onclick = openFind; $('findQ').oninput = fillFind;
+$('findQ').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); const a = $('found').querySelector('a'); if(a) a.click(); } };
+$('custBtn').onclick = () => { drawCust(); $('cust').showModal(); };
+/* on a phone, an open section has its own tabs at the bottom, so this menu also carries The Keep's */
+const phoneMenu = () => `<div class="set">${[['home', 'Home', '<path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500"/>'], ['ask', 'Ask AI', '<path d="M20 12a8 8 0 0 1-11.600 7.100L4 20l1-4.200A8 8 0 1 1 20 12zM9 10.500h6M9 13.500h4"/>'], ['account', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>']].map(o => `<a href="#${o[0]}" data-tabto="${o[0]}">${svg(o[2])}<span>${o[1]}</span></a>`).join('')}</div>`;
+$('menuBtn').onclick = $('secMenu').onclick = () => { $('menuApps').innerHTML = (sec && view === 'app' ? phoneMenu() : '') + menuHTML(); $('menuD').showModal(); $('menuD').scrollTop = 0; };
+for(const i of ['find', 'cust', 'menuD']) $(i).addEventListener('click', e => { if(e.target === $(i)) $(i).close(); });
+$('cust').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if('close' in b.dataset) return $('cust').close();
+  const L = current(), C = cardList(), c = C.find(x => x.id === b.dataset.up), same = L.filter(i => (C.find(x => x.id === i) || {}).size === c.size), p = same[same.indexOf(c.id) - 1], i = L.indexOf(p), j = L.indexOf(c.id); [L[i], L[j]] = [L[j], L[i]]; setCards(L); });
+$('cust').addEventListener('change', e => { const id = e.target.dataset.card; if(id) setCards(e.target.checked ? [...current(), id] : current().filter(x => x !== id)); });
+document.addEventListener('keydown', e => { const t = e.target, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable, k = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);
+  if(((e.key === '/' && !typing) || k) && ctx.me && !ctx.me.must_change && !document.querySelector('dialog[open]')){ e.preventDefault(); openFind(); } });
+
+/* ---------- Settings: connect Hermes ---------- */
+let newKey = '';
+function drawHermesSet(){
+  const T = hermes.tasks.filter(t => !t.often);
+  $('hermesSet').innerHTML = `<h2>Hermes</h2>` + (newKey ? `<p>Copy this key now. It won’t be shown again.</p><div class="keyrow"><code id="hKey">${esc(newKey)}</code><button type="button" class="btn small" data-h="copy">Copy</button></div><p class="soft small">Paste it only into the setup command, not into a chat. It can only send task, reminder and project names here, and collect the reminders you’ve ticked.</p>` : `<p class="soft">${hermes.connected ? (hermes.updated ? 'Connected. Last update ' + esc(ctx.when(hermes.updated)) + '.' : 'Waiting for the first update from Hermes.') : 'Show your scheduled tasks and projects on Home.'}</p>`)
+    + `<div class="row"><button type="button" class="btn ${hermes.connected ? '' : 'primary'}" data-h="connect">${hermes.connected ? 'Make a new key' : 'Connect Hermes'}</button>${hermes.connected ? '<button type="button" class="btn danger" data-h="off">Disconnect</button>' : ''}</div>`
+    + (T.length ? `<h3>Put these on my to-do list</h3>${T.map(t => `<div class="opt"><label><input type="checkbox" data-htodo="${esc(t.id)}"${t.todo ? ' checked' : ''}><span>${esc(t.title)} <span class="soft small">${esc(t.profile === 'default' ? 'Main profile' : t.profile)}</span></span></label></div>`).join('')}` : '');
+}
+$('hermesSet').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if(!b) return; const h = b.dataset.h;
+  if(h === 'copy'){ const sel = () => { const r = document.createRange(); r.selectNodeContents($('hKey')); getSelection().removeAllRanges(); getSelection().addRange(r); ctx.toast('Key selected. Copy it now.'); }; return navigator.clipboard ? navigator.clipboard.writeText(newKey).then(() => ctx.toast('Copied'), sel) : sel(); }
+  if(h === 'connect'){ if(hermes.connected && !confirm('Make a new key? The old one stops working right away.')) return; ctx.api('/api/hermes/connect', {method:'POST', json:{}}).then(r => { newKey = r.key; hermes.connected = true; drawHermesSet(); }).catch(ctx.fail); }
+  if(h === 'off' && confirm('Disconnect Hermes? Its tasks and projects disappear from Home. Nothing changes in Hermes.')) ctx.api('/api/hermes/disconnect', {method:'POST', json:{}}).then(r => { newKey = ''; hermes = r; drawHermesSet(); }).catch(ctx.fail); });
+$('hermesSet').addEventListener('change', e => { const id = e.target.dataset.htodo; if(id) ctx.api('/api/hermes/todo', {method:'POST', json:{id, on:e.target.checked}}).then(r => { hermes = r; }).catch(x => { ctx.fail(x); drawHermesSet(); }); });
+/* ---------- Settings: connect the calendar. The password goes straight to the server and isn't kept on the page ---------- */
+function drawCalSet(){
+  const ok = calD.connected, form = !ok || calD.err === 'auth';
+  $('calSet').innerHTML = `<h2>Fastmail calendar</h2>` + (ok ? `<p class="${calD.err ? 'late' : 'soft'}">${calD.err ? esc(calD.msg) : 'Connected, view only. Last update ' + esc(ctx.when(calD.updated)) + '.'}</p>` : '<p class="soft">Show your events on Home. The Keep can only view them.</p>')
+    + (form ? `<form id="calForm"><p class="soft small">In Fastmail, go to Settings, then Privacy &amp; Security, then Manage app passwords. Make one with access to Calendars.</p><label class="fld">Main Fastmail address<input id="calEmail" type="email" autocomplete="off" required></label><label class="fld">App password<input id="calPw" type="password" autocomplete="off" required></label><p class="soft small">It’s saved encrypted on this server and only sent to Fastmail.</p><p class="late small" id="calErr" role="alert"></p><button class="btn primary">Connect calendar</button></form>` : '')
+    + (ok && calD.cals.length ? `<h3>Show these calendars</h3>${calD.cals.map(c => `<div class="opt"><label><input type="checkbox" data-cal="${esc(c.id)}"${c.on ? ' checked' : ''}><span>${esc(c.name)}</span></label></div>`).join('')}` : '')
+    + (ok ? `<div class="row" style="margin-top:12px">${form ? '' : '<button type="button" class="btn" data-c="now">Update now</button>'}<button type="button" class="btn danger" data-c="off">Disconnect</button></div>` : '');
+}
+const calPost = (p, json) => ctx.api('/api/calendar/' + p, {method:'POST', json}).then(r => { calD = r; drawCalSet(); return r; });
+$('calSet').addEventListener('submit', e => { e.preventDefault(); const b = e.target.querySelector('button'), json = {email:$('calEmail').value, password:$('calPw').value}; b.disabled = true; b.textContent = 'Connecting…'; $('calErr').textContent = '';
+  calPost('connect', json).then(() => ctx.toast('Calendar connected'), x => { b.disabled = false; b.textContent = 'Connect calendar'; $('calPw').value = ''; $('calErr').textContent = x.message; }); });
+$('calSet').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return;
+  if(b.dataset.c === 'now'){ b.disabled = true; calPost('refresh', {force:true}).catch(x => { ctx.fail(x); drawCalSet(); }); }
+  if(b.dataset.c === 'off' && confirm('Disconnect the calendar? The saved password and events are deleted here. Nothing changes in Fastmail.')) calPost('disconnect', {}).catch(ctx.fail); });
+$('calSet').addEventListener('change', e => { const id = e.target.dataset.cal; if(!id) return; document.querySelectorAll('[data-cal]').forEach(x => { x.disabled = true; }); calPost('show', {id, on:e.target.checked}).catch(x => { ctx.fail(x); drawCalSet(); }); });
+function settings(){ smart.settings(); drawCalSet(); ctx.api('/api/calendar').then(r => { calD = r; if(!$('calPw') || !$('calPw').value && !$('calEmail').value) drawCalSet(); }).catch(ctx.fail); newKey = ''; drawHermesSet(); ctx.api('/api/hermes').then(r => { hermes = r; if(!newKey) drawHermesSet(); }).catch(ctx.fail); }
+
+let busy = false;
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button,a[data-tabto]'); if(!b) return; const d = b.dataset; if(b.tagName === 'A') e.preventDefault();
+  if('day' in d){ pickDay = pickDay === d.day ? '' : d.day; drawAgenda(); const f = $('agP').querySelector(`[data-day="${d.day || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
+  else if(d.rl) smart.room(d.rl);
+  else if(d.mode){ H.mode = d.mode; draw(); $('modes').querySelector(`[data-mode="${d.mode}"]`).focus({preventScroll:true}); }
+  else if(d.lev){ H.lev[d.lev] ^= 1; drawHouse(); $('legend').querySelector(`[data-lev="${d.lev}"]`).focus({preventScroll:true}); }
+  else if(d.jump) $(d.jump).scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  else if(d.tabto) ctx.showTab(d.tabto);
+  else if('wx' in d) ctx.weatherSettings();
+  else if(d.open){ const a = appOf(+d.open); if(a) ctx.showTab('sec', a.slug); }
+  else if(d.chore && !busy){ const on = b.getAttribute('aria-checked') !== 'true'; busy = true;
+    ctx.api('/api/hermes/chore', {method:'POST', json:{id:+d.chore, occ:d.occ, on}}).then(r => { hermes = r; }).catch(ctx.fail).then(() => { busy = false; draw(); const f = [...document.querySelectorAll('[data-chore]')].find(x => x.offsetParent && x.dataset.chore === d.chore && x.dataset.occ === d.occ); if(f) f.focus({preventScroll:true}); }); }
+  else if(d.tick && !busy){
+    if(d.at){ const on = b.getAttribute('aria-checked') !== 'true'; busy = true;
+      return void ctx.api('/api/hermes/tick', {method:'POST', json:{id:d.tick, at:+d.at, on}}).then(r => { hermes = r; }).catch(ctx.fail).then(() => { busy = false; draw(); const f = [...document.querySelectorAll('[data-at]')].find(x => x.offsetParent && x.dataset.tick === d.tick && x.dataset.at === d.at); if(f) f.focus({preventScroll:true}); }); }
+    const today = ymd(new Date()), t = upkeep(today).find(x => x.id === d.tick); if(!t) return;
+    if(t.done && t.by !== 'home') return ctx.toast('This was ticked off in another app. Undo it there.');
+    busy = true;
+    ctx.api('/api/home/upkeep', {method:'POST', json:{id:t.id, date:today, on:!t.done}}).then(r => { done = r.done; const u = upkeepLink(); if(u) dropFrame(u.app); })   /* the House Tracker logs it when it opens again */.catch(ctx.fail).then(() => { busy = false; draw(); const f = [...document.querySelectorAll('[data-tick]')].find(x => x.offsetParent && x.dataset.tick === t.id); if(f) f.focus({preventScroll:true}); });
+  }
+});
+const recolor = () => { if(gl) gl.request(); for(const f of F.values()) if(f.el.contentWindow) f.el.contentWindow.postMessage({keepTheme:skin()}, '*'); };
+addEventListener('pv-theme', recolor);
+const asker = window.PVAsk({api:ctx.api, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace))});
+new MutationObserver(recolor).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+document.addEventListener('visibilitychange', () => { if(!document.hidden && ctx.me && !ctx.me.must_change) load(); });
+return {draw, load, section, closeSection, dropFrame, sectionName:() => sec ? short(sec.title) : '', short, ask:() => asker.open(), grouped, catOf, catNames:() => { const L = [...new Set([...GROUPS.map(g => g[0]), 'Other', ...ctx.apps.map(catOf)])]; return L.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)); }, settings, bounds:() => gl && gl.bounds && gl.bounds()};
+};

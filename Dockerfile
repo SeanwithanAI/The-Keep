@@ -1,11 +1,11 @@
-# PageVault image. GitHub builds and publishes it automatically on every update:
-#   ghcr.io/seanwithanai/pagevault:latest
+# The Keep's image. GitHub builds and publishes it automatically on every update:
+#   ghcr.io/seanwithanai/the-keep:latest
 # You don't need to build it yourself. See docker-compose.yml or truenas-app.yaml.
 FROM python:3.12-alpine
 
-LABEL org.opencontainers.image.title="PageVault" \
-      org.opencontainers.image.description="A private app portal for your own HTML apps" \
-      org.opencontainers.image.source="https://github.com/SeanwithanAI/PageVault" \
+LABEL org.opencontainers.image.title="The Keep" \
+      org.opencontainers.image.description="A private home base for your house, money, health and plans" \
+      org.opencontainers.image.source="https://github.com/SeanwithanAI/The-Keep" \
       org.opencontainers.image.licenses="NOASSERTION"
 
 WORKDIR /app

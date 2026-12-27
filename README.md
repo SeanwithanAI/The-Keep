@@ -1,55 +1,55 @@
 <div align="center">
 
-<img src="static/favicon.svg" width="72" height="72" alt="PageVault logo">
+<img src="static/favicon.svg" width="72" height="72" alt="The Keep logo">
 
-# PageVault
+# The Keep
 
-**A private app portal for your own HTML apps, self-hosted on TrueNAS or Docker**
+**One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--19--mk2-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
-![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fpagevault-2496ED)
+![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-16a34a)
 
 *by SeanwithanAI*
 
 </div>
 
-![The PageVault home dashboard: greeting, clock and weather, quick stats, recently opened apps and the app grid](docs/screenshots/launcher.png)
+![Home: to-dos, money left before payday, and one list of calendar, reminders, chores and bills](docs/screenshots/home.png)
 
 ---
 
 ## Overview
 
-PageVault turns single-file HTML apps (A Better Ledger, A Better PTO Tracker, A Better Maintenance Tracker…) into a private, multi-user web portal on your own server.
+The Keep used to be called **PageVault**. It's now one app with sections: **House, Cars, Budget, Calendar, To do, Time off, Health, Language, Books and Games**. Most sections are trackers that also work by themselves as a single HTML file.
 
-- **You (admin)** upload apps or pull them from GitHub, give each one a name, logo and link, create accounts, and decide who can use what.
-- **Everyone else** signs in and picks from their apps. Whatever an app saves is stored **on your NAS**, separately for each person, and follows them to any device.
+- **Home** shows a few numbers, what leaves checking before payday, and one list of your calendar, reminders, chores and bills.
+- **House** shows a 3D house with lights, energy and cameras through Home Assistant, and your upkeep. Try it with example devices first. The 3D house is an example until your own floor plan can be shown there.
+- **Ask AI** prepares a summary of the sections you pick for you to copy into any AI. Nothing is sent anywhere by itself.
+- **Your data stays on your server**, separately for each person who signs in.
 
-It's one Python file and a `static/` folder, using only the Python standard library. It ships as a ready-made image, `ghcr.io/seanwithanai/pagevault`, rebuilt automatically with every release, so there's nothing to build and updates are one click.
+It's one Python file and a `static/` folder, using only the Python standard library.
 
 ## Screenshots
 
-| Manage apps (admin) | On a phone |
+| House | On a phone |
 |---|---|
-| ![Manage apps: each app with its logo, description, who can use it, version and link](docs/screenshots/manage-apps.png) | ![The launcher on a phone](docs/screenshots/phone.png) |
+| ![House: the 3D house with lights, energy and cameras](docs/screenshots/house.png) | ![Home on a phone](docs/screenshots/phone.png) |
 
-![Updates tab: each app's installed version compared with the newest one in GitHub](docs/screenshots/updates.png)
-
-<sub>Screenshots use example accounts.</sub>
+<sub>Screenshots use made-up data.</sub>
 
 ## Features
 
 ### For everyone
 - **App launcher.** A tile for each app they're allowed to use, with its logo and description. Works on phones, tablets and desktops.
-- **Home and app switcher inside every app.** A small round button floats at the edge of each app. Tap it to go back to the PageVault home page or jump straight to another app (in the person's launcher order, with their favorites first and hidden apps left out). Drag it anywhere and it snaps to the nearest side, and the spot is remembered for that person. It uses its own isolated styles, so it never changes an app's look, and it's hidden when printing.
+- **Home and app switcher inside every app.** A small round button floats at the edge of each app. Tap it to go back to The Keep home page or jump straight to another app (in the person's launcher order, with their favorites first and hidden apps left out). Drag it anywhere and it snaps to the nearest side, and the spot is remembered for that person. It uses its own isolated styles, so it never changes an app's look, and it's hidden when printing.
 - **Sort and arrange.** Each person can search their apps, sort them (*My order*, *Name A–Z*, *Recently opened*, *Most opened*), and tap **Arrange** to drag apps into their own order (or move them with ‹ ›), pin favorites to the top with ★, and hide apps they don't use. It's saved to their account, so it's the same on every device.
-- **Standalone versions note.** Small print at the bottom of the launcher points to the GitHub repositories for anyone who wants to run the apps on their own, without PageVault.
+- **Standalone versions note.** Small print at the bottom of the launcher points to the GitHub repositories for anyone who wants to run the apps on their own, without The Keep.
 - **Date, time and weather.** The bottom of the launcher shows the date, a live clock and today's weather: temperature, conditions, high/low, chance of rain, wind and sunrise/sunset. Each person sets their own city or ZIP code (°F/°C and a 12/24-hour clock too). The server fetches the weather from [Open-Meteo](https://open-meteo.com) (free, no key) and caches it for 15 minutes, so the TrueNAS app needs internet access, which it already uses for GitHub updates.
 - **Their own data.** Each person's data in each app is private to them.
 - **Shared with someone.** Apps can also keep data that a few people use together, such as a household budget in A Better Ledger. Each person still signs in with their own account; one invites the other by username from inside the app, and changes show up for both.
-- **Bank sync.** Apps can read bank and credit card transactions through [SimpleFIN Bridge](https://bridge.simplefin.org) (read-only, $15 a year). PageVault keeps each person's bank key on the server, encrypted, and never sends it to a browser.
+- **Bank sync.** Apps can read bank and credit card transactions through [SimpleFIN Bridge](https://bridge.simplefin.org) (read-only, $15 a year). The Keep keeps each person's bank key on the server, encrypted, and never sends it to a browser.
 - **Backups.** Each app's ⋯ menu lets a person **export, restore or erase** their own data.
 - **Download everything.** **Account → Download everything** gives one .zip with every app a person can open: each app as an HTML file that works on its own, their saved data (in the same format the ⋯ menu imports), their attachments and the shared spaces they belong to.
 - **Own password.** New accounts must choose their own password at first sign-in.
@@ -74,21 +74,21 @@ Where an app saves depends on **how it's opened**. It's always one place or the 
 
 | How the app is opened | Where its data is saved | What the app shows |
 |---|---|---|
-| **Through PageVault** (from the launcher or an `/a/<app>/` link) | **On the server only**, in the `data` dataset, separately for each signed-in person. Nothing is kept in the browser, so it follows you to any device. | **Saved to your server** |
+| **Through The Keep** (from the launcher or an `/a/<app>/` link) | **On the server only**, in the `data` dataset, separately for each signed-in person. Nothing is kept in the browser, so it follows you to any device. | **Saved to your server** |
 | **On its own** (the `.html` file opened directly in a browser) | **In that browser on that device only.** Other devices and other browsers won't see it. | **Saved on this device only** |
 
 - **Signed out:** visitors to an app shared as *Anyone with the link* can use it, but nothing they do is saved.
-- **Backup reminders:** inside PageVault the apps don't nag for backups, because the server keeps the data. Opened on their own, they remind you to download a backup now and then.
-- **Moving data between the two:** use the app's own **Export / Back up** on one side and **Import / Restore** on the other. In PageVault, each app's **⋯** menu also has **Export my data** and **Import my data from a backup**.
+- **Backup reminders:** inside The Keep the apps don't nag for backups, because the server keeps the data. Opened on their own, they remind you to download a backup now and then.
+- **Moving data between the two:** use the app's own **Export / Back up** on one side and **Import / Restore** on the other. In The Keep, each app's **⋯** menu also has **Export my data** and **Import my data from a backup**.
 - **Current versions with the status label:** A Better Ledger mk6+, A Better PTO Tracker mk4+, A Better Maintenance Tracker mk14+.
 
-## Opening PageVault on your devices
+## Opening The Keep on your devices
 
-Every app in PageVault runs from your server, so it works the same on every device and your data follows you.
+Every app in The Keep runs from your server, so it works the same on every device and your data follows you.
 
-- **iPhone and iPad:** open your PageVault address in **Safari** and sign in. Tap **Share** (on iOS 26, tap **•••** first, then **Share**), scroll down, and tap **Add to Home Screen**. If it isn't listed, tap **Edit Actions** at the bottom and add it. Do the same from inside any app (for example `/a/a-better-ledger/`) to give that app its own home-screen icon.
-- **Android:** open PageVault in Chrome, sign in, then tap **⋮ → Add to Home screen** (or **Install app**). This also works from inside any app.
-- **Desktop:** bookmark your PageVault address. In Chrome or Edge you can also use **⋮ → Cast, save and share → Install page as app** to give an app its own window.
+- **iPhone and iPad:** open your The Keep address in **Safari** and sign in. Tap **Share** (on iOS 26, tap **•••** first, then **Share**), scroll down, and tap **Add to Home Screen**. If it isn't listed, tap **Edit Actions** at the bottom and add it. Do the same from inside any app (for example `/a/a-better-ledger/`) to give that app its own home-screen icon.
+- **Android:** open The Keep in Chrome, sign in, then tap **⋮ → Add to Home screen** (or **Install app**). This also works from inside any app.
+- **Desktop:** bookmark your The Keep address. In Chrome or Edge you can also use **⋮ → Cast, save and share → Install page as app** to give an app its own window.
 
 Away from home, you'll need a way to reach your server, such as a VPN back to your home network.
 
@@ -102,40 +102,40 @@ This server uses two datasets, created with the **Apps** dataset preset:
 
 | Dataset | Holds |
 |---|---|
-| `Storage/Configs/PageVault/apps` | Uploaded HTML apps |
-| `Storage/Configs/PageVault/data` | Accounts and everyone's saved data. **Snapshot this one.** |
+| `Storage/Configs/The-Keep/apps` | Uploaded HTML apps |
+| `Storage/Configs/The-Keep/data` | Accounts and everyone's saved data. **Snapshot this one.** |
 
-1. **Install the app.** Go to **Apps → Discover Apps → ⋮ → Install via YAML**, name it `pagevault`, and paste [`truenas-app.yaml`](truenas-app.yaml). Change the dataset paths if yours differ.
-2. **Open it.** Go to `http://<truenas-ip>:8090`. The first account created becomes the admin.
+1. **Install the app.** Go to **Apps → Discover Apps → ⋮ → Install via YAML**, name it `the-keep`, and paste [`truenas-app.yaml`](truenas-app.yaml). Change the dataset paths if yours differ.
+2. **Open it.** Go to `http://<truenas-ip>:8095`. The first account created becomes the admin.
 3. **Connect GitHub (optional).** In **Updates**, list your app repos and click **Add as new app** on each.
 
-**If it won't start:** check **Apps → pagevault → Logs**. "Permission denied" means the `apps` user can't use a dataset. Fix it with **Datasets → Edit Permissions**.
+**If it won't start:** check **Apps → the-keep → Logs**. "Permission denied" means the `apps` user can't use a dataset. Fix it with **Datasets → Edit Permissions**.
 
 ### Docker (any Linux PC, Raspberry Pi, NAS…)
 
-1. Make a folder (for example `~/pagevault`) and save [`docker-compose.yml`](docker-compose.yml) in it.
+1. Make a folder (for example `~/the-keep`) and save [`docker-compose.yml`](docker-compose.yml) in it.
 2. In that folder, run:
    ```sh
    docker compose up -d
    ```
-3. Open `http://<this-computer's-ip>:8090`. The first account created becomes the admin.
+3. Open `http://<this-computer's-ip>:8095`. The first account created becomes the admin.
 
-Your data is kept in Docker volumes named `pagevault-data` and `pagevault-apps`, so it survives updates and restarts. The compose file also shows how to use plain folders instead. Works on regular PCs (amd64) and Raspberry Pi / ARM (arm64).
+Your data is kept in Docker volumes named `the-keep-data` and `the-keep-apps`, so it survives updates and restarts. The compose file also shows how to use plain folders instead. Works on regular PCs (amd64) and Raspberry Pi / ARM (arm64).
 
 Prefer one command? This does the same thing:
 
 ```sh
-docker run -d --name pagevault --restart unless-stopped -p 8090:8080 \
-  -v pagevault-data:/data -v pagevault-apps:/apps ghcr.io/seanwithanai/pagevault:latest
+docker run -d --name the-keep --restart unless-stopped -p 8095:8080 \
+  -v the-keep-data:/data -v the-keep-apps:/apps ghcr.io/seanwithanai/the-keep:latest
 ```
 
-## Updating PageVault
+## Updating The Keep
 
-Every PageVault release is published as a new image. Your apps and data live outside it and are never touched by an update.
+Every The Keep release is published as a new image. Your apps and data live outside it and are never touched by an update.
 
-**TrueNAS:** when a release is out, **Apps → Installed** shows **Update available** on `pagevault` (TrueNAS checks for you). Click the app, then **Update**. The new version number appears next to the PageVault name on the home screen. If the badge doesn't appear, make sure **Apps → Configuration → Settings → Check for docker image updates** is on. TrueNAS only checks every so often. To update right away: **Apps → Configuration → Manage Container Images → Pull Image**, enter `ghcr.io/seanwithanai/pagevault` with tag `latest`, then open the app and **Stop** and **Start** it. (Don't add `pull_policy: always` to the YAML: TrueNAS would then need internet every time it starts PageVault, so it could fail to start after a reboot or during an outage.)
+**TrueNAS:** when a release is out, **Apps → Installed** shows **Update available** on `the-keep` (TrueNAS checks for you). Click the app, then **Update**. The new version number appears next to The Keep name on the home screen. If the badge doesn't appear, make sure **Apps → Configuration → Settings → Check for docker image updates** is on. TrueNAS only checks every so often. To update right away: **Apps → Configuration → Manage Container Images → Pull Image**, enter `ghcr.io/seanwithanai/the-keep` with tag `latest`, then open the app and **Stop** and **Start** it. (Don't add `pull_policy: always` to the YAML: TrueNAS would then need internet every time it starts The Keep, so it could fail to start after a reboot or during an outage.)
 
-**Works offline.** PageVault starts and runs with no internet connection: sign-in, the home screen and all your apps and data are served from your server. Only the weather and GitHub app updates need internet, and they show a short message until it's back.
+**Works offline.** The Keep starts and runs with no internet connection: sign-in, the home screen and all your apps and data are served from your server. Only the weather and GitHub app updates need internet, and they show a short message until it's back.
 
 **Docker, by hand:** in the folder with `docker-compose.yml`:
 
@@ -143,22 +143,19 @@ Every PageVault release is published as a new image. Your apps and data live out
 docker compose pull && docker compose up -d
 ```
 
-**Docker, automatically:** open `docker-compose.yml`, remove the `#` in front of the `watchtower` section, and run `docker compose up -d` again. It checks once a day at 4 AM and updates only PageVault.
+**Docker, automatically:** open `docker-compose.yml`, remove the `#` in front of the `watchtower` section, and run `docker compose up -d` again. It checks once a day at 4 AM and updates only The Keep.
 
-**Pinning or rolling back:** each release is also tagged with its version, e.g. `ghcr.io/seanwithanai/pagevault:2026-11-16-mk1`. Use that instead of `latest` to stay on one version.
+**Pinning or rolling back:** each release is also tagged with its version, e.g. `ghcr.io/seanwithanai/the-keep:2026-11-16-mk1`. Use that instead of `latest` to stay on one version.
 
-### Moving an existing TrueNAS install to the image
+### Coming from PageVault
 
-Older installs ran the code from a `code` dataset and were updated with `git pull`. To switch:
-
-1. **Apps → Installed → pagevault → Edit**, replace the YAML with the new [`truenas-app.yaml`](truenas-app.yaml), and **Save**.
-2. Check PageVault opens and shows version **2026-11-16 mk1** or newer.
-
-Accounts, apps and data stay exactly where they were. The `code` dataset isn't used anymore; delete it once you're happy.
+The old image stays as it was, so PageVault won't turn into The Keep by itself. Stop PageVault, copy its `data` and `apps` folders into The Keep's datasets, then install [`truenas-app.yaml`](truenas-app.yaml). Copy `secret.key` along with the data.
 
 ## App updates from GitHub
 
-PageVault reads app names and versions from file names:
+The sections are in [`sections/`](sections). On the **App updates** page, enter `SeanwithanAI/The-Keep` as the repo and `sections` as the folder.
+
+The Keep reads app names and versions from file names:
 
 ```
 A-Better-PTO-Tracker-2026-11-11-mk3.html             →  A Better PTO Tracker · 2026-11-11 mk3
@@ -166,9 +163,9 @@ A_Better_Ledger_2026-11-11_mk6_by_SeanwithanAI.html   →  A Better Ledger · 20
 A_Better_Ledger_2026-11-12_by_SeanwithanAI.html       →  A Better Ledger · 2026-11-12
 ```
 
-Each new version is a new file in the app's repo. The newest date wins; on the same day, `mk1` is newer than the plain date, `mk2` newer than `mk1`, and so on. Updates keep the app's link, name, logo, access and everyone's data. With **Install updates automatically** on, PageVault checks on the schedule you choose.
+Each new version is a new file in the app's repo. The newest date wins; on the same day, `mk1` is newer than the plain date, `mk2` newer than `mk1`, and so on. Updates keep the app's link, name, logo, access and everyone's data. With **Install updates automatically** on, The Keep checks on the schedule you choose.
 
-## Writing apps for PageVault
+## Writing apps for The Keep
 
 - **Paths:** use relative paths (`assets/app.js`, not `/assets/app.js`).
 - **Saving data:** `localStorage` is saved to the server automatically; nothing else is needed. `sessionStorage` works but isn't saved.
@@ -204,11 +201,11 @@ const {accounts} = await PageStore.bank.fetch({start: unixSeconds}); // accounts
 
 **Links (`PageStore.links`).** A link is a named piece of text (up to 1 MB) that belongs to one person and that all of their apps can read and change, so one app can hand something to another. Names are lowercase letters, digits, dots, dashes and underscores. Other people never see them. `get` also says when it was last saved and which app saved it.
 
-**Shared spaces (`PageStore.shared`).** Each space belongs to one app. A member invites someone by their PageVault username (they must be able to open the app), and that person accepts from inside the app. Members can read and change everything in the space; anyone can leave, and the person who set it up can remove others. A space with no members left is deleted. Every change gets the space's next version number, so an app can ask for just what changed.
+**Shared spaces (`PageStore.shared`).** Each space belongs to one app. A member invites someone by their The Keep username (they must be able to open the app), and that person accepts from inside the app. Members can read and change everything in the space; anyone can leave, and the person who set it up can remove others. A space with no members left is deleted. Every change gets the space's next version number, so an app can ask for just what changed.
 
-**Bank sync (`PageStore.bank`).** The person pastes a SimpleFIN setup token; PageVault claims it and keeps the access key in the database, encrypted with `secret.key`. Only `*.simplefin.org` addresses are used. Each person has their own connection, and PageVault stops at 24 updates a day per person (SimpleFIN's own limit).
+**Bank sync (`PageStore.bank`).** The person pastes a SimpleFIN setup token; The Keep claims it and keeps the access key in the database, encrypted with `secret.key`. Only `*.simplefin.org` addresses are used. Each person has their own connection, and The Keep stops at 24 updates a day per person (SimpleFIN's own limit).
 
-**Relay (`PageStore.relay`).** Some services, such as Steam's Web API, only answer servers, and some browsers (Brave on iPhone) block an app's own requests. `PageStore.relay(url)` asks PageVault to fetch the address and hand back the JSON. It only reaches these services:
+**Relay (`PageStore.relay`).** Some services, such as Steam's Web API, only answer servers, and some browsers (Brave on iPhone) block an app's own requests. `PageStore.relay(url)` asks The Keep to fetch the address and hand back the JSON. It only reaches these services:
 
 | Service | Allowed |
 |---|---|
@@ -222,6 +219,21 @@ const {accounts} = await PageStore.bank.fetch({start: unixSeconds}); // accounts
 | Google Books (`www.googleapis.com`) | Book search and book details (only the Books API) |
 
 Only signed-in people can use it, only with GET, and it's limited to `RELAY_PER_MIN` requests a minute per person. Nothing is stored, and the address (which may contain an API key) isn't written to the log.
+
+### Showing something on Home
+
+An app can publish one link named `home-<app>` with cards and dated to-dos:
+
+```js
+PageStore.links.put("home-ledger", JSON.stringify({ kind: "home-summary", v: 1,
+  items: [{ id: "left", label: "Left to spend", value: "$640", unit: "", note: "5 days left", tone: "good", pct: 66, until: "2026-12-31" }],
+  todos: [{ id: "a1", title: "Pay the electric bill", due: "2026-12-29" }, { id: "b1", title: "Day off", due: "2026-12-31", info: true }],
+  chart: { label: "Spending this month", value: "$1,260", points: [0, 42, 96], days: 31, goal: 1900, note: "Under budget", tone: "good", until: "2026-12-31" } }));
+```
+
+`tone` is `good`, `late` or empty. After `until`, Home shows a dash instead of an old number. `info` marks a date to know about, not a job.
+
+People turn cards on under **Customize**. Only the person whose app published it sees it.
 
 ## Configuration
 
@@ -238,11 +250,14 @@ Set in the `environment:` section of `truenas-app.yaml`:
 | `VIEW_TOKEN_HOURS` | 24 | How long an open app keeps saving before it needs a reload |
 | `COOKIE_SECURE` | 0 | Set to `1` when served over HTTPS |
 | `RELAY_PER_MIN` | 600 | Relay requests allowed per person per minute |
+| `APP_NAME` | `The Keep` | The name people see. |
+| `CALDAV_URL` | `https://caldav.fastmail.com` | Where the calendar password is sent. Leave it alone for Fastmail. |
+| `COOKIE_NAME` | `pv_session` | Give a second copy on the same address its own sign-in cookie. |
 | `STANDALONE_URL` | `https://github.com/SeanwithanAI?tab=repositories` | Where the launcher's “Want the standalone versions?” note links. Set it to an empty value to hide the note. |
 
-By default there's **no limit** on how much people save: the only limit is the free space on the `data` dataset. Attachments are streamed straight to disk, so big files don't use extra memory. If the NAS ever runs out of space, PageVault says so plainly and nothing already saved is affected. To set a cap, give the variable a number in MB, for example `STORE_QUOTA_MB: "500"`.
+By default there's **no limit** on how much people save: the only limit is the free space on the `data` dataset. Attachments are streamed straight to disk, so big files don't use extra memory. If the NAS ever runs out of space, The Keep says so plainly and nothing already saved is affected. To set a cap, give the variable a number in MB, for example `STORE_QUOTA_MB: "500"`.
 
-**Remote access:** PageVault speaks plain HTTP. For access away from home, use Tailscale, a Cloudflare Tunnel or a reverse proxy with HTTPS, and set `COOKIE_SECURE: "1"`. Don't expose the port directly to the internet.
+**Remote access:** The Keep speaks plain HTTP. For access away from home, use Tailscale, a Cloudflare Tunnel or a reverse proxy with HTTPS, and set `COOKIE_SECURE: "1"`. Don't expose the port directly to the internet.
 
 ## Security
 
@@ -275,12 +290,15 @@ docker-compose.yml   Docker setup (with optional automatic updates)
 Dockerfile           how the image is built
 .github/workflows/   builds and publishes the image on every release
 docs/screenshots/    README images
+sections/            the trackers The Keep opens as sections
+extras/keep_sync.py  sends Hermes tasks and reminders to The Keep (optional)
 ```
 
 ## Changelog
 
 | Version | Notes |
 |---|---|
+| **2026-12-27** | **PageVault is now The Keep.** One app with sections instead of a launcher. Home shows your numbers, what leaves checking before payday, and one list of calendar (Fastmail, view only), reminders, chores and bills. House has a 3D view with lights, energy and cameras through Home Assistant. Reminders from Hermes can be ticked in either place. With several houses, only the one you live in counts for upkeep. Every section now shares one look in Dark and Day, and The Keep opens with a short animation. New image: `ghcr.io/seanwithanai/the-keep`. |
 | **2026-12-19 mk2** | **Download everything.** A new **Download everything** button under **Account → Your data** downloads one .zip with every app you can open. Each app gets its own folder with the app as an HTML file you can open without PageVault, your saved data as `data.json` (import it back from the app's **⋯** menu), your attachments, and any shared spaces you're part of. It also includes a README explaining what's inside. Each person only gets their own data. |
 | **2026-12-19 mk1** | **Easier-to-see Done button.** While arranging apps, the **Done** button used dark text on a blue background, which blended in (especially in dark mode). It now uses the same text color as the other buttons, with a blue outline and tint so it still stands out. |
 | **2026-12-19** | **Bank sync waits for slow banks.** When a browser has to use PageVault's fallback way of sending requests (often on iPhone), it used to give up after 15 seconds, and SimpleFIN can take longer than that when it refreshes several banks, so bank sync showed **no answer from the server** even though the update went through. Bank updates now wait up to 2½ minutes (SimpleFIN itself gets 2 minutes), and an answer is kept for 10 minutes, so asking again after a dropped connection gets the same answer without using another of the day's updates. |

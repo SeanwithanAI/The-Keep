@@ -3,43 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c0f15" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d1214">
 <title>PageVault</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="stylesheet" href="/static/style.css">
 <script src="/static/splash.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/home.css">
+<script src="/static/house.js" defer></script>
+<script src="/static/ask.js" defer></script>
+<script src="/static/smart.js" defer></script>
+<script src="/static/home.js" defer></script>
 <script src="/static/app.js" defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
-    <div class="sp-glow"></div>
-    <svg class="sp-logo" viewBox="0 0 64 64" width="112" height="112">
-      <defs><linearGradient id="spg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2563eb"/><stop offset=".55" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
-        <linearGradient id="sph" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-      <g class="sp-base"><rect width="64" height="64" rx="15" fill="url(#spg)"/><rect width="64" height="64" rx="15" fill="url(#sph)"/></g>
-      <rect class="sp-t sp-t1" x="14" y="14" width="15" height="15" rx="4.5" fill="#fff"/>
-      <rect class="sp-t sp-t2" x="35" y="14" width="15" height="15" rx="4.5" fill="#fff" fill-opacity=".72"/>
-      <rect class="sp-t sp-t3" x="14" y="35" width="15" height="15" rx="4.5" fill="#fff" fill-opacity=".72"/>
-      <g class="sp-dial"><circle cx="42.5" cy="42.5" r="8.5" fill="#fff"/><circle cx="42.5" cy="41" r="2.4" fill="#4f46e5"/><path d="M41.4 42.5h2.2l.7 4.2h-3.6z" fill="#5b3fe6"/></g>
-      <rect class="sp-shine" x="-40" y="-10" width="18" height="90" fill="#fff" opacity=".35" transform="rotate(20)"/>
-    </svg>
+    <svg class="sp-logo" viewBox="0 0 64 64" width="116" height="116"><defs><linearGradient id="kpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2ac52" stop-opacity=".75"/><stop offset="1" stop-color="#f2ac52" stop-opacity="0"/></linearGradient></defs>
+      <rect class="kp-bg" width="64" height="64" rx="15" fill="#1d2b2a"/><rect class="kp-wall" x="15" y="25" width="34" height="25" fill="#eef2f1"/>
+      <g fill="#eef2f1"><rect class="kp-m" x="15" y="19" width="7" height="6.500"/><rect class="kp-m" x="28.500" y="19" width="7" height="6.500"/><rect class="kp-m" x="42" y="19" width="7" height="6.500"/></g>
+      <path d="M26.500 50V39.500a5.500 5.500 0 0 1 11 0V50z" fill="#1d2b2a"/><path class="kp-door" d="M26.500 50V39.500a5.500 5.500 0 0 1 11 0V50z" fill="#f2ac52"/><path class="kp-light" d="M26.500 50h11l8 13h-27z" fill="url(#kpg)"/></svg>
     <div class="sp-name">PageVault</div>
-    <div class="sp-tag">Your private app suite</div>
+    <div class="sp-tag">Everything in one place</div>
   </div>
 </div>
 <div class="shell">
   <aside class="side">
-    <div class="brand"><img src="/static/favicon.svg" alt="" width="34" height="34"><div><b>PageVault</b><small>App Suite</small></div></div>
-    <nav class="tabs" id="tabs" aria-label="Sections">
-      <button data-tab="apps" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button>
-      <button data-tab="manage" class="admin-only hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6M14 17h6"/></svg><span>Apps</span></button>
-      <button data-tab="people" class="admin-only hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/></svg><span>People</span></button>
-      <button data-tab="updates" class="admin-only hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Updates</span></button>
-      <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 3.9-6 8-6s7.2 2 8 6"/></svg><span>Account</span></button>
+    <div class="brand"><img src="/static/favicon.svg" alt="" width="28" height="28"><b>PageVault</b></div>
+    <nav class="tabs" id="tabs" aria-label="Main menu">
+      <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500"/></svg><span>Home</span></button>
+      <button id="menuBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+      <button data-tab="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.600 7.100L4 20l1-4.200A8 8 0 1 1 20 12zM9 10.500h6M9 13.500h4"/></svg><span>Ask AI</span></button>
+      <button id="findBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg><span>Search</span></button>
+      <div class="railapps" id="railApps"></div>
+      <button data-tab="account" id="setBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></svg><span>Settings</span></button>
     </nav>
     <div class="me">
       <div class="avatar" id="avatar" aria-hidden="true"></div>
@@ -51,6 +49,10 @@
 
   <main class="main">
   <header class="pagehead hidden" id="pageHead"><h1 id="pageTitle"></h1><p class="muted" id="pageSub"></p></header>
+
+  <nav class="seg hidden" id="setNav" aria-label="Settings sections">
+    <button data-tab="account">Account</button><button data-tab="apps">Sections</button><button data-tab="manage" class="admin-only hidden">Manage apps</button><button data-tab="people" class="admin-only hidden">People</button><button data-tab="updates" class="admin-only hidden">Updates</button>
+  </nav>
 
   <!-- FIRST SIGN-IN: choose your own password -->
   <section id="forcePw" class="hidden">
@@ -66,34 +68,40 @@
     </div>
   </section>
 
-  <!-- HOME / MY APPS (everyone) -->
-  <section id="tab-apps">
-    <div class="hero">
-      <div class="hero-l">
-        <div class="eyebrow" id="heroDate"></div>
-        <h1 id="greet">Welcome</h1>
-        <p class="hero-sub" id="heroSub"></p>
-      </div>
-      <div class="nowbar" id="nowBar">
-        <div class="clock"><div class="now" id="now"></div><div class="today" id="today"></div></div>
-        <div class="wx" id="wx" aria-live="polite"></div>
-      </div>
+  <!-- HOME (everyone) -->
+  <section id="tab-home">
+    <header class="hhead"><div><h1 id="greet">Welcome</h1><p class="soft"><span id="today"></span><span class="wx" id="wx" aria-live="polite"></span></p></div>
+      <button type="button" class="btn" id="custBtn">Customize</button></header>
+    <div class="hcards" id="kpis"></div>
+    <div class="home2"><div class="hcol"><section class="pnl" id="agP"></section></div><div class="hcol" id="wide"></div></div>
+  </section>
+
+  <section id="tab-calendar" class="hidden"><div class="pnl" id="calPg"></div></section>
+  <section id="tab-todo" class="hidden"><div class="pnl" id="todoPg"></div></section>
+  <section id="tab-scheduled" class="hidden"><div class="pnl" id="hermesP"></div></section>
+  <section id="tab-ask" class="hidden"><div id="askP"></div></section>
+
+  <!-- A SECTION: The Keep's bar, then the app that does the work in a frame below it -->
+  <section id="tab-sec" class="hidden">
+    <header class="secbar"><button type="button" class="iconbtn" id="secMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="secName"></h1><div class="seg hidden" id="secViews" role="group" aria-label="House views"><button type="button" data-view="overview">Overview</button><button type="button" data-view="app">Floor plan</button></div></header>
+    <div id="houseV" hidden>
+      <div class="seg" id="modes" role="group" aria-label="House view"></div>
+      <div class="stage" id="stage"><canvas id="gl" tabindex="0" aria-label="Example 3D house. Drag or use the arrow keys to turn it."></canvas>
+        <div id="calls"></div><div id="tags"></div><div class="kcards" id="hKpis"></div><div class="kcards" id="hWide"></div><div class="kc" id="legend" hidden></div></div>
+      <div id="smartP"></div>
+      <section class="pnl" id="hUpP"></section>
     </div>
+    <div id="frames"></div>
+  </section>
 
-    <div class="stats" id="stats"></div>
-
-    <div class="sect hidden" id="recentWrap">
-      <div class="sect-h"><h2>Jump back in</h2></div>
-      <div class="recent" id="recent"></div>
-    </div>
-
-    <div class="sect">
-      <div class="sect-h"><h2>All apps <span class="count" id="appCount"></span></h2></div>
+  <!-- SECTIONS (everyone, under Settings) -->
+  <section id="tab-apps" class="hidden">
+    <div>
       <div class="appbar hidden" id="appBar">
         <div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input type="search" id="appSearch" placeholder="Search apps" aria-label="Search apps" autocomplete="off"><kbd id="kbdHint">/</kbd></div>
+          <input type="search" id="appSearch" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></div>
         <label class="sortlbl"><span>Sort</span><select id="appSort" aria-label="Sort apps">
-          <option value="custom">My order</option><option value="name">Name (A–Z)</option>
+          <option value="category">Category</option><option value="custom">My order</option><option value="name">Name (A–Z)</option>
           <option value="recent">Recently opened</option><option value="most">Most opened</option></select></label>
         <button type="button" class="btn" id="appArrange">Arrange</button>
       </div>
@@ -215,6 +223,13 @@
       </form>
     </div>
     <div class="card" style="max-width:460px">
+      <h2>Appearance</h2>
+      <div class="seg" id="themeSeg" role="group" aria-label="Appearance"><button data-theme-set="dark">Dark</button><button data-theme-set="day">Day</button><button data-theme-set="auto">Auto</button></div>
+    </div>
+    <div class="card" style="max-width:460px" id="calSet"></div>
+    <div class="card" style="max-width:460px" id="houseSet" hidden></div>
+    <div class="card" style="max-width:460px" id="hermesSet"></div>
+    <div class="card" style="max-width:460px">
       <h2>Your data</h2>
       <p class="muted" style="margin:0 0 12px">What you save in an app is stored on this server, privately for your account, and follows you to any device. Use the ⋯ menu on an app to export a backup copy of just that app.</p>
       <button class="btn accent" type="button" id="exportAll">Download everything</button>
@@ -224,6 +239,10 @@
   </main>
 </div>
 
+<dialog id="camD" aria-labelledby="camN"><div class="top"><h2 id="camN"></h2><button type="button" class="btn small" data-x>Close</button></div><div id="camP"></div><p class="soft small" id="camE" role="status"></p></dialog>
+<dialog id="find" aria-label="Search"><input id="findQ" placeholder="Search The Keep" autocomplete="off" aria-label="Search"><div id="found"></div></dialog>
+<dialog id="menuD" aria-label="Menu"><div class="railapps" id="menuApps"></div></dialog>
+<dialog id="cust" aria-label="Customize Home"><div id="custIn"></div></dialog>
 <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
 <input type="file" id="replaceFile" accept=".html,.htm,.zip" class="hidden">
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">

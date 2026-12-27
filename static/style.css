@@ -5,11 +5,9 @@
   --shadow-lg: 0 2px 4px rgba(15,23,42,.05), 0 18px 40px rgba(15,23,42,.10);
   --side: 248px;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0c0f15; --card: #141821; --card2: #181d27; --text: #e8ebf2; --muted: #95a0b4; --line: #242a36;
+:root[data-theme=dark] { --bg: #0c0f15; --card: #141821; --card2: #181d27; --text: #e8ebf2; --muted: #95a0b4; --line: #242a36;
           --accent: #60a5fa; --accent2: #a78bfa; --accent-ink: #0b1220; --chip: #1c2433;
           --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 24px rgba(0,0,0,.25); --shadow-lg: 0 18px 40px rgba(0,0,0,.45); }
-}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -43,7 +41,7 @@ button:disabled { opacity: .5; cursor: default; }
 .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--text); margin-left: 6px; vertical-align: 1px; }
 .chip.public { background: #dcfce7; color: #166534; }
 .chip.users { background: #fef3c7; color: #92400e; }
-@media (prefers-color-scheme: dark) { .chip.public { background: #14532d; color: #bbf7d0; } .chip.users { background: #451a03; color: #fde68a; } }
+:root[data-theme=dark] .chip.public { background: #14532d; color: #bbf7d0; } :root[data-theme=dark] .chip.users { background: #451a03; color: #fde68a; }
 .empty { color: var(--muted); text-align: center; padding: 24px; }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 .toast.err { background: var(--danger); }
@@ -79,7 +77,7 @@ details.more summary::-webkit-details-marker { display: none; }
 .checks .none { color: var(--muted); font-size: 13px; }
 .chip.selected { background: #e0e7ff; color: #3730a3; }
 .chip.private { background: #f3f4f6; color: #374151; }
-@media (prefers-color-scheme: dark) { .chip.selected { background: #1e1b4b; color: #c7d2fe; } .chip.private { background: #262b36; color: #d1d5db; } }
+:root[data-theme=dark] .chip.selected { background: #1e1b4b; color: #c7d2fe; } :root[data-theme=dark] .chip.private { background: #262b36; color: #d1d5db; }
 dialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; background: var(--card); color: var(--text); width: min(520px, calc(100vw - 24px)); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 dialog::backdrop { background: rgba(15,17,21,.45); }
 dialog form { padding: 20px; }
@@ -101,9 +99,9 @@ img.icon { object-fit: cover; background: var(--bg); border: 1px solid var(--lin
 .chip.current { background: #dcfce7; color: #166534; }
 .chip.update { background: #fef3c7; color: #92400e; }
 .chip.new { background: #e0e7ff; color: #3730a3; }
-@media (prefers-color-scheme: dark) { .chip.current { background: #14532d; color: #bbf7d0; } .chip.update { background: #451a03; color: #fde68a; } .chip.new { background: #1e1b4b; color: #c7d2fe; } }
+:root[data-theme=dark] .chip.current { background: #14532d; color: #bbf7d0; } :root[data-theme=dark] .chip.update { background: #451a03; color: #fde68a; } :root[data-theme=dark] .chip.new { background: #1e1b4b; color: #c7d2fe; }
 .err-box { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 8px 12px; border-radius: 9px; font-size: 14px; }
-@media (prefers-color-scheme: dark) { .err-box { background: #3b0d0d; color: #fecaca; border-color: #7f1d1d; } }
+:root[data-theme=dark] .err-box { background: #3b0d0d; color: #fecaca; border-color: #7f1d1d; }
 a.btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 9px; font: inherit; white-space: nowrap; }
 a.btn:hover { text-decoration: none; border-color: var(--muted); }
 a.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -209,7 +207,7 @@ body.forcepw .side nav, body.forcepw .pagehead { display: none; }
 .hero::before { width: 380px; height: 380px; right: -90px; top: -190px; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%); }
 .hero::after { width: 300px; height: 300px; left: 30%; bottom: -210px; background: radial-gradient(circle, rgba(56,189,248,.35), transparent 65%); }
 .hero > * { position: relative; }
-@media (prefers-color-scheme: dark) { .hero { background: linear-gradient(125deg, #1e3a8a 0%, #3730a3 50%, #5b21b6 100%); } }
+:root[data-theme=dark] .hero { background: linear-gradient(125deg, #1e3a8a 0%, #3730a3 50%, #5b21b6 100%); }
 .hero .eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
 .hero h1 { font-size: clamp(24px, 3.2vw, 34px); letter-spacing: -.025em; line-height: 1.15; margin: 6px 0 6px; }
 .hero-sub { margin: 0; opacity: .85; font-size: 14.5px; max-width: 460px; }
@@ -248,11 +246,7 @@ button.stat:hover { transform: translateY(-2px); border-color: color-mix(in srgb
 .t-blue .si { background: #dbeafe; color: #1d4ed8; } .t-amber .si { background: #fef3c7; color: #b45309; }
 .t-green .si { background: #d1fae5; color: #047857; } .t-violet .si { background: #ede9fe; color: #6d28d9; }
 .t-teal .si { background: #ccfbf1; color: #0f766e; } .t-red .si { background: #fee2e2; color: #b91c1c; }
-@media (prefers-color-scheme: dark) {
-  .t-blue .si { background: #172554; color: #93c5fd; } .t-amber .si { background: #3a2606; color: #fcd34d; }
-  .t-green .si { background: #052e22; color: #6ee7b7; } .t-violet .si { background: #2e1065; color: #c4b5fd; }
-  .t-teal .si { background: #042f2e; color: #5eead4; } .t-red .si { background: #450a0a; color: #fca5a5; }
-}
+:root[data-theme=dark] .t-blue .si { background: #172554; color: #93c5fd; } :root[data-theme=dark] .t-amber .si { background: #3a2606; color: #fcd34d; } :root[data-theme=dark] .t-green .si { background: #052e22; color: #6ee7b7; } :root[data-theme=dark] .t-violet .si { background: #2e1065; color: #c4b5fd; } :root[data-theme=dark] .t-teal .si { background: #042f2e; color: #5eead4; } :root[data-theme=dark] .t-red .si { background: #450a0a; color: #fca5a5; }
 @media (max-width: 640px) { .stats { grid-template-columns: 1fr 1fr; } .stat { padding: 12px; gap: 10px; } .stat .si { width: 34px; height: 34px; } .stat .sv { font-size: 16px; } }
 
 .sect { margin-top: 26px; }

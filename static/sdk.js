@@ -361,6 +361,17 @@
   shim("localStorage", store);
   shim("sessionStorage", makeStore(false));
 
+  // ---- Shown inside The Keep: wear its colors (static/skin.css) and follow its Dark/Day switch. The app's own saved
+  // theme isn't touched, so the same file looks like itself anywhere else.
+  if (cfg.embed && window.top !== window) {
+    var de = document.documentElement, mode = cfg.embed;
+    var wear = function () { if (de.getAttribute("data-theme") !== mode) de.setAttribute("data-theme", mode); if (!de.hasAttribute("data-keep")) de.setAttribute("data-keep", ""); };
+    wear();
+    new MutationObserver(wear).observe(de, { attributes: true, attributeFilter: ["data-theme", "data-keep"] });
+    window.addEventListener("message", function (e) { if (e.source === window.parent && e.data && (e.data.keepTheme === "dark" || e.data.keepTheme === "light")) { mode = e.data.keepTheme; wear(); } });
+    document.write('<link rel="stylesheet" href="/static/skin.css">');
+  }
+
   // ---- PageVault button: back to the launcher, or switch to another app.
   // Lives in a shadow root so the app's CSS can't touch it (and it can't touch the app).
   if (cfg.nav && cfg.nav.apps && window.top === window) {
@@ -403,7 +414,7 @@
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></button>' +
         '<div class="ov" hidden><div class="sh" role="dialog" aria-modal="true" aria-label="PageVault">' +
         '<div class="hd"><b>PageVault</b><button class="x" type="button" aria-label="Close">✕</button></div>' +
-        '<a class="home" href="' + esc(nav.home) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Back to PageVault home</a>' +
+        '<a class="home" href="' + esc(nav.home) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Back to Home</a>' +
         (nav.apps.length > 1 ? '<div class="lbl">Switch app</div><div class="grid">' + nav.apps.map(function (a) {
           return a.current ? '<div class="app cur" aria-current="page">' + icon(a) + "<span>" + esc(a.title) + "</span><small>You’re here</small></div>"
                            : '<a class="app" href="' + esc(a.url) + '">' + icon(a) + "<span>" + esc(a.title) + "</span></a>";

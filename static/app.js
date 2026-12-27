@@ -42,7 +42,7 @@
   }
   function appIcon(a, cls) {
     if (a.icon) return '<img class="' + cls + ' icon" src="' + esc(a.icon) + '" alt="">';
-    var letter = (a.title.trim()[0] || "?").toUpperCase();
+    var letter = (a.title.replace(/^a better\s+/i, "").trim()[0] || "?").toUpperCase();
     return '<div class="' + cls + '" style="background:hsl(' + hue(a.title) + ',62%,48%)">' + esc(letter) + "</div>";
   }
   var IMG_RE = /^image\/(png|jpeg|gif|webp|svg\+xml)$/;
@@ -160,25 +160,57 @@
 
   // ---------- tabs
   var PAGES = {
+    calendar: ["Calendar", "The next month from Fastmail."],
+    todo: ["To do", "Everything due in the next 30 days."],
+    scheduled: ["Scheduled", "What Hermes runs for you, and your projects there."],
+    ask: ["Ask AI", "One question across everything in The Keep."],
+    apps: ["Sections", "Arrange, back up or hide the parts of The Keep."],
     manage: ["Manage apps", "Upload apps, set who can use them, and give each one a name and image."],
-    people: ["People", "Accounts on this PageVault and the apps each person can open."],
+    people: ["People", "Accounts on this server and the apps each person can open."],
     updates: ["Updates", "Keep your apps current from your GitHub repos."],
     account: ["Account", "Your password and how your data is stored."]
   };
-  function showTab(name) {
-    document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === name); });
-    var pg = PAGES[name];
+  var SETTINGS = ["account", "apps", "manage", "people", "updates"], TABS = ["home", "calendar", "todo", "scheduled", "ask", "sec"].concat(SETTINGS), here = "";
+  // every page has its own address (#todo, #s/ledger), so reload and the Back button work
+  function showTab(name, arg, back) {
+    if (TABS.indexOf(name) < 0) name = "home";
+    if (name === "sec" && !(arg && home.section(arg))) { name = "home"; arg = null; }
+    var pg = PAGES[name], set = SETTINGS.indexOf(name) >= 0, hash = name === "home" ? "" : name === "sec" ? "#s/" + arg : "#" + name;
+    if (!back && here !== hash) history[here === null ? "replaceState" : "pushState"](null, "", location.pathname + hash);
+    var left = here; here = hash;
+    document.body.classList.toggle("insec", name === "sec");
+    if (name !== "sec") home.closeSection();
+    if (document.querySelector("dialog[open]")) document.querySelectorAll("dialog[open]").forEach(function (d) { d.close(); });
+    document.querySelectorAll("#tabs button[data-tab]").forEach(function (x) { var on = x.dataset.tab === name || (set && x.id === "setBtn"); x.classList.toggle("on", on); if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    document.querySelectorAll("#setNav button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tab === name)); });
+    $("setNav").classList.toggle("hidden", !set);
     $("pageHead").classList.toggle("hidden", !pg);
     if (pg) { $("pageTitle").textContent = pg[0]; $("pageSub").textContent = pg[1]; }
-    document.title = pg ? pg[0] + " · PageVault" : "PageVault";
+    var nm = name === "sec" ? home.sectionName() : pg ? pg[0] : ""; document.title = nm ? nm + " · PageVault" : "PageVault";
     window.scrollTo(0, 0);
-    ["apps", "manage", "people", "updates", "account"].forEach(function (t) { $("tab-" + t).classList.toggle("hidden", t !== name); });
-    if (name === "apps") { loadApps(); loadDashUpdates(); }
+    TABS.forEach(function (t) { $("tab-" + t).classList.toggle("hidden", t !== name); });
+    if (name === "home" || name === "apps") { loadApps(); loadDashUpdates(); }
+    else home.load();
+    if (/^#s\//.test(left || "")) setTimeout(function () { home.load(); }, 1700);   // the section you just left may still be sending its latest numbers
+    if (name === "ask") home.ask();
     if (name === "manage") loadManage();
     if (name === "people") loadPeople();
     if (name === "updates") loadUpdates();
+    if (name === "account") home.settings();
   }
-  document.querySelectorAll("#tabs button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  document.querySelectorAll("#tabs button[data-tab], #setNav button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  function route(back) { var m = /^#s\/([^\/]+(?:\/app)?)$/.exec(location.hash); if (m) showTab("sec", m[1], back); else showTab(location.hash.slice(1) || "home", null, back); }
+  window.addEventListener("popstate", function () { if (me && !me.must_change) route(true); });
+  // links to an app open its section here instead of leaving The Keep
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href^='/a/']"); if (!a || a.target || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || arranging) return;
+    e.preventDefault(); showTab("sec", decodeURIComponent(a.getAttribute("href").split("/")[2]));
+  });
+  function markTheme() { document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.themeSet === (prefs.theme || "dark"))); }); }
+  $("themeSeg").onclick = function (e) {
+    var b = e.target.closest("[data-theme-set]"); if (!b) return;
+    prefs.theme = window.PVTheme(b.dataset.themeSet); markTheme(); savePrefs(true);
+  };
   $("logout").onclick = function () {
     var b = $("logout");
     if (b.disabled) return;
@@ -193,9 +225,9 @@
 
   // ================= MY APPS (everyone)
   // sort, arrange, favorite and hide are saved per person on the server (prefs), so they follow you to every device
-  var prefs = { sort: "custom", order: [], fav: [], hidden: [], units: "f", clock: "auto", weather: true };
+  var prefs = { sort: "category", order: [], fav: [], hidden: [], units: "f", clock: "auto", weather: true };
   var appList = [], arranging = false, showHidden = false, search = "", prefTimer = null;
-  var SORT_LBL = { custom: "My order", name: "Name (A–Z)", recent: "Recently opened", most: "Most opened" };
+  var SORT_LBL = { category: "Category", custom: "My order", name: "Name (A–Z)", recent: "Recently opened", most: "Most opened" };
   function savePrefs(now) {
     clearTimeout(prefTimer);
     var go = function () { api("/api/prefs", { method: "POST", json: prefs }).catch(fail); };
@@ -211,7 +243,7 @@
       name: function (a, b) { return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }); },
       recent: function (a, b) { return (b.last_open || 0) - (a.last_open || 0) || a.title.localeCompare(b.title); },
       most: function (a, b) { return (b.opens || 0) - (a.opens || 0) || (b.last_open || 0) - (a.last_open || 0) || a.title.localeCompare(b.title); }
-    }[arranging ? "custom" : prefs.sort];
+    }[arranging ? "custom" : prefs.sort === "category" ? "name" : prefs.sort];
     return appList.slice().sort(function (a, b) {
       var fa = has(prefs.fav, a.id) ? 0 : 1, fb = has(prefs.fav, b.id) ? 0 : 1;
       return fa - fb || cmp(a, b);
@@ -227,7 +259,7 @@
     var hiddenCount = list.filter(function (a) { return has(prefs.hidden, a.id); }).length;
     var shown = list.filter(function (a) {
       if (has(prefs.hidden, a.id) && !showHidden && !arranging) return false;
-      return !q || (a.title + " " + (a.description || "")).toLowerCase().indexOf(q) >= 0;
+      return !q || (a.title + " " + (a.description || "") + " " + home.catOf(a)).toLowerCase().indexOf(q) >= 0;
     });
     $("appBar").classList.toggle("hidden", !appList.length);
     $("appSort").value = arranging ? "custom" : prefs.sort; $("appSort").disabled = arranging;
@@ -239,15 +271,15 @@
     $("hiddenToggle").textContent = showHidden ? "Hide hidden apps" : "Show hidden apps (" + hiddenCount + ")";
     if (!appList.length) {
       $("tiles").innerHTML = '<div class="card empty" style="grid-column:1/-1">' +
-        (me.is_admin ? "No apps yet. Go to <b>Manage apps</b> to upload your first one."
+        (me.is_admin ? "No apps yet. Go to <b>Settings → Manage apps</b> to upload your first one."
                      : "You don't have any apps yet. Ask your administrator to give you access.") + "</div>";
       return;
     }
-    $("tiles").innerHTML = shown.length ? shown.map(function (a, i) {
+    var tile = function (a, i) {
       var fav = has(prefs.fav, a.id), hid = has(prefs.hidden, a.id), u = usageLine(a);
       return '<a class="tile' + (hid ? " is-hidden" : "") + '" href="' + esc(a.url) + '" data-id="' + a.id + '"' + (arranging ? ' draggable="false"' : "") + ">" +
         (fav ? '<span class="favmark" title="Favorite" aria-label="Favorite">★</span>' : "") + appIcon(a, "icon") +
-        '<div class="name">' + esc(a.title) + "</div>" +
+        '<div class="name">' + esc(home.short(a.title)) + "</div>" +
         (a.description ? '<div class="desc">' + esc(a.description) + "</div>" : "") +
         (arranging ? "" : '<div class="tfoot"><span class="used">' + esc(u || (a.last_open ? "Opened " + when(a.last_open) : "Not opened yet")) + "</span>" +
           '<span class="go" aria-hidden="true">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>') +
@@ -259,52 +291,19 @@
             '<button type="button" data-fav="' + a.id + '" class="' + (fav ? "on" : "") + '" aria-pressed="' + fav + '" title="' + (fav ? "Unpin from top" : "Pin to top") + '">★</button>' +
             '<button type="button" data-hide="' + a.id + '" class="' + (hid ? "on" : "") + '" aria-pressed="' + hid + '" title="' + (hid ? "Show on my launcher" : "Hide from my launcher") + '">' + (hid ? "Show" : "Hide") + "</button></div>"
           : '<button class="more" data-more="' + a.id + '" title="Options" aria-label="Options">⋯</button>') + "</a>";
-    }).join("") : '<div class="card empty" style="grid-column:1/-1">No apps match “' + esc(search) + "”.</div>";
+    };
+    $("tiles").innerHTML = shown.length ? (prefs.sort === "category" && !arranging ? home.grouped(shown).map(function (g) {
+      return '<h2 class="cath">' + esc(g[0]) + "</h2>" + g[1].map(tile).join("");
+    }).join("") : shown.map(tile).join("")) : '<div class="card empty" style="grid-column:1/-1">No apps match “' + esc(search) + "”.</div>";
     drawDash();
   }
 
-  // ---------- dashboard: greeting, stat cards and "Jump back in"
-  var dash = { used: 0, updates: null, upErr: false };
-  var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
-  var SI = {
-    apps: svgI('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
-    star: svgI('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
-    data: svgI('<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>'),
-    people: svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/>'),
-    upd: svgI('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>')
-  };
-  function stat(icon, tone, label, value, sub, tab) {
-    var tag = tab ? 'button type="button" data-go="' + tab + '"' : "div";
-    return "<" + tag + ' class="stat ' + tone + '"><span class="si">' + icon + "</span>" +
-      '<span class="st"><span class="sl">' + esc(label) + '</span><span class="sv" title="' + esc(value) + '">' + esc(value) + "</span>" +
-      (sub ? '<span class="ss">' + esc(sub) + "</span>" : "") + "</span></" + (tab ? "button" : "div") + ">";
-  }
-  function drawDash() {
-    if (!me) return;
-    var visible = appList.filter(function (a) { return !has(prefs.hidden, a.id); });
-    $("appCount").textContent = visible.length ? visible.length : "";
-    var top = appList.slice().sort(function (a, b) { return (b.opens || 0) - (a.opens || 0); })[0];
-    var h = stat(SI.apps, "t-blue", "Your apps", String(visible.length), prefs.fav.length ? prefs.fav.length + " pinned" : "Available to you") +
-      stat(SI.star, "t-amber", "Most used", top && top.opens ? top.title : "—", top && top.opens ? "Opened " + top.opens + " time" + (top.opens === 1 ? "" : "s") : "Open an app to see it here") +
-      stat(SI.data, "t-green", "Saved data", dash.used ? size(dash.used) : "0 B", "Private to you");
-    if (me.is_admin) {
-      var members = people.length;
-      h += stat(SI.people, "t-violet", "People", members ? String(members) : "—", members === 1 ? "account" : "accounts", "people");
-      var u = dash.updates;
-      h += stat(SI.upd, u && (u.n || u.alert) ? "t-red" : "t-teal", "App updates",
-        dash.upErr ? "—" : u == null ? "…" : u.alert ? "Check token" : u.n ? u.n + " available" : u.connected ? "Up to date" : "Not set up",
-        u && u.last ? "Checked " + when(u.last) : "Tap to manage", "updates");
-    }
-    $("stats").innerHTML = h;
-    var rec = appList.filter(function (a) { return a.last_open && !has(prefs.hidden, a.id); })
-      .sort(function (a, b) { return b.last_open - a.last_open; }).slice(0, 4);
-    $("recentWrap").classList.toggle("hidden", !rec.length || arranging);
-    $("recent").innerHTML = rec.map(function (a) {
-      return '<a class="rc" href="' + esc(a.url) + '">' + appIcon(a, "icon") +
-        '<span class="rt"><b>' + esc(a.title) + "</b><small>" + esc(when(a.last_open)) + "</small></span></a>";
-    }).join("");
-  }
-  $("stats").addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) showTab(b.dataset.go); });
+  // ---------- Home (home.js) gets its data from here
+  var dash = { used: 0, updates: null, upErr: false }, wxData = null;
+  var home = window.PVHome({ api: api, esc: esc, size: size, when: when, toast: toast, fail: fail, appIcon: appIcon, savePrefs: savePrefs, showTab: function (t, arg) { showTab(t, arg); },
+    weatherSettings: function () { weatherSettings(); }, wxName: function (w) { return (WX[w.code] || [""])[0]; }, hour12: function () { return hour12(); },
+    get me() { return me; }, get prefs() { return prefs; }, get apps() { return sortedApps().filter(function (a) { return !has(prefs.hidden, a.id); }); }, get allApps() { return sortedApps(); }, get dash() { return dash; }, get wx() { return wxData; } });
+  function drawDash() { if (me) home.draw(); }
   function loadDashUpdates() {
     if (!me || !me.is_admin) return;
     api("/api/admin/updates").then(function (d) {
@@ -314,11 +313,10 @@
     }).catch(function () { dash.upErr = true; drawDash(); });
   }
   function greet() {
-    var d = new Date(), hr = d.getHours();
+    var hr = new Date().getHours();
     var part = hr < 5 ? "Good evening" : hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
     var name = me ? me.username.charAt(0).toUpperCase() + me.username.slice(1) : "";
     $("greet").textContent = part + (name ? ", " + name : "");
-    $("heroDate").textContent = "PageVault · " + (me && me.is_admin ? "Admin dashboard" : "Your dashboard");
   }
   // custom order = what's on screen now (so switching from A–Z to My order and arranging keeps your place)
   function freezeOrder() { prefs.order = sortedApps().map(function (a) { return a.id; }); }
@@ -337,12 +335,11 @@
       apps = {};
       d.apps.forEach(function (a) { apps[a.id] = a; });
       appList = d.apps;
-      if (d.prefs) prefs = d.prefs;
+      if (d.prefs) { prefs = d.prefs; window.PVTheme(prefs.theme); markTheme(); }
       drawApps();
       dash.used = d.storage.used || 0;
       $("storage").textContent = d.storage.quota ? "Your saved data: " + size(d.storage.used) + " of " + size(d.storage.quota) : "";
-      var n = appList.length;
-      $("heroSub").textContent = n ? "You have " + n + " app" + (n === 1 ? "" : "s") + " ready. Everything you save stays on your own server." : "Your private app suite.";
+      home.load();
       drawDash();
       if (d.standalone) { $("standaloneLink").href = d.standalone; $("standaloneLink").textContent = d.standalone.replace(/^https?:\/\//, "").replace(/\?.*$/, ""); }
       $("standalone").classList.toggle("hidden", !d.standalone);
@@ -360,15 +357,6 @@
     drawApps();
   };
   $("appSearch").oninput = function () { search = $("appSearch").value; drawApps(); };
-  document.addEventListener("keydown", function (e) {
-    var t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
-    var k = (e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey);
-    if ((e.key === "/" && !typing) || k) {
-      if ($("tab-apps").classList.contains("hidden") || $("appBar").classList.contains("hidden") || dlg.open) return;
-      e.preventDefault(); $("appSearch").focus(); $("appSearch").select();
-    }
-  });
-  if (!window.matchMedia || !matchMedia("(hover: hover)").matches) $("kbdHint").classList.add("hidden");
   $("hiddenToggle").onclick = function () { showHidden = !showHidden; drawApps(); };
 
   // arrange mode: buttons, and drag (mouse and touch) by the grip
@@ -414,7 +402,7 @@
   $("tiles").addEventListener("pointercancel", endDrag);
 
   // ---------- date, time and today's weather (bottom of My apps)
-  var clockTimer = null, wxTimer = null, wxData = null;
+  var clockTimer = null, wxTimer = null;
   var WX = { 0: ["Clear", "☀️", "🌙"], 1: ["Mostly clear", "🌤️", "🌙"], 2: ["Partly cloudy", "⛅", "☁️"], 3: ["Cloudy", "☁️", "☁️"],
     45: ["Fog", "🌫️"], 48: ["Freezing fog", "🌫️"], 51: ["Light drizzle", "🌦️"], 53: ["Drizzle", "🌦️"], 55: ["Heavy drizzle", "🌧️"],
     56: ["Freezing drizzle", "🌧️"], 57: ["Freezing drizzle", "🌧️"], 61: ["Light rain", "🌦️"], 63: ["Rain", "🌧️"], 65: ["Heavy rain", "🌧️"],
@@ -424,8 +412,7 @@
   function hour12() { return prefs.clock === "auto" ? undefined : prefs.clock === "12"; }
   function drawClock() {
     var d = new Date();
-    $("today").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-    $("now").textContent = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: hour12() });
+    $("today").textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: hour12() });
     greet();
   }
   function startClock() {
@@ -436,25 +423,21 @@
   function round(n) { return n == null ? "–" : Math.round(n); }
   function loadWeather(force) {
     var box = $("wx");
-    if (prefs.weather === false) { box.innerHTML = '<button type="button" class="linkish" data-wxset>Show weather</button>'; return; }
-    if (!prefs.loc) { box.innerHTML = '<button type="button" class="btn small" data-wxset>☀️ Add your location for weather</button>'; return; }
+    if (prefs.weather === false) { box.innerHTML = '<button type="button" class="linkish" data-wxset>Show weather</button>'; wxData = null; drawDash(); return; }
+    if (!prefs.loc) { box.innerHTML = '<button type="button" class="linkish" data-wxset>Add weather</button>'; return; }
     if (wxData && !force && wxData.key === prefs.loc.lat + "," + prefs.loc.lon + prefs.units && Date.now() / 1000 - wxData.at < 900) return drawWeather();
-    box.innerHTML = '<span class="muted">Getting the weather…</span>';
+    box.innerHTML = '';
     api("/api/weather?lat=" + prefs.loc.lat + "&lon=" + prefs.loc.lon + "&units=" + prefs.units).then(function (w) {
       w.key = prefs.loc.lat + "," + prefs.loc.lon + prefs.units; wxData = w; drawWeather();
       clearTimeout(wxTimer); wxTimer = setTimeout(function () { loadWeather(true); }, 15 * 60 * 1000);
     }).catch(function () {
-      box.innerHTML = '<span class="muted">Weather isn’t available right now.</span> <button type="button" class="linkish" data-wxset>Change</button>';
+      box.innerHTML = '<button type="button" class="linkish" data-wxset>Weather isn’t available right now</button>';
     });
   }
   function drawWeather() {
-    var w = wxData, c = WX[w.code] || ["", "🌡️"], icon = (!w.day && c[2]) || c[1], u = w.units === "c" ? "°C" : "°F";
-    var t = function (iso) { return iso ? new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", hour12: hour12() }) : ""; };
-    $("wx").innerHTML = '<div class="wxmain"><span class="wxicon" aria-hidden="true">' + icon + '</span><span class="wxtemp">' + round(w.temp) + u + '</span>' +
-      '<span class="wxdesc"><b>' + esc(c[0]) + '</b><br><span class="muted">H ' + round(w.hi) + "° · L " + round(w.lo) + "°" + (w.rain != null ? " · " + w.rain + "% rain" : "") + "</span></span></div>" +
-      '<div class="wxmore muted">Feels like ' + round(w.feels) + "° · Wind " + round(w.wind) + (w.units === "c" ? " km/h" : " mph") +
-      (w.sunrise ? " · Sunrise " + t(w.sunrise) + " · Sunset " + t(w.sunset) : "") + "</div>" +
-      '<div class="wxloc muted">' + esc(prefs.loc.name || "Your location") + ' · <button type="button" class="linkish" data-wxset>Change</button></div>';
+    var w = wxData, c = (WX[w.code] || [""])[0];
+    $("wx").innerHTML = '<button type="button" class="linkish" data-wxset title="Weather settings">' + round(w.temp) + "°" + (c ? " and " + esc(c.toLowerCase()) : "") + "</button>";
+    drawDash();
   }
   $("wx").addEventListener("click", function (e) { if (e.target.closest("[data-wxset]")) weatherSettings(); });
   function weatherSettings() {
@@ -466,7 +449,7 @@
       '<div class="grid" style="grid-template-columns:1fr 1fr"><div><label for="wxU">Temperature</label><select id="wxU"><option value="f">°F</option><option value="c">°C</option></select></div>' +
       '<div><label for="wxC">Clock</label><select id="wxC"><option value="auto">Automatic</option><option value="12">12-hour</option><option value="24">24-hour</option></select></div></div>' +
       '<label class="chk"><input type="checkbox" id="wxOn"' + (prefs.weather !== false ? " checked" : "") + "> Show the weather</label>" +
-      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Weather from Open-Meteo, fetched by your PageVault server. Your location is saved only to your account.</p>',
+      '<p class="muted" style="font-size:12.5px;margin:8px 0 0">Weather from Open-Meteo, fetched by your own server. Your location is saved only to your account.</p>',
       "Save", function () {
         prefs.units = $("wxU").value; prefs.clock = $("wxC").value; prefs.weather = $("wxOn").checked;
         if (pick) prefs.loc = pick;
@@ -501,16 +484,28 @@
     if (!b) return;
     e.preventDefault();
     var a = apps[b.dataset.more];
-    openDialog(a.title,
+    openDialog(home.short(a.title),
       '<p class="muted" style="margin-top:-6px">' + (a.data_keys ? "You have " + size(a.data_bytes) + " saved in this app." : "Nothing saved in this app yet.") + "</p>" +
+      '<div><label for="catSel">Category</label><select id="catSel">' + home.catNames().map(function (c) { return "<option" + (c === home.catOf(a) ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
+      '<option value="+new">New category…</option></select><div class="row hidden" id="catNew" style="margin-top:8px"><input id="catName" maxlength="30" placeholder="Category name" aria-label="Category name" style="flex:1;width:auto;min-width:0"><button type="button" class="btn primary" id="catAdd">Add</button></div></div>' +
       '<div class="sheet">' +
       '<button class="btn" type="button" data-sheet="export">Export my data (backup)</button>' +
       '<button class="btn" type="button" data-sheet="import">Import my data from a backup</button>' +
       '<button class="btn danger" type="button" data-sheet="clear">Erase my data in this app</button></div>', null, null);
+    var setCat = function (name) {
+      name = name.trim().replace(/\s+/g, " "); if (!name) return $("catName").focus();
+      name = home.catNames().filter(function (c) { return c.toLowerCase() === name.toLowerCase(); })[0] || name;
+      prefs.cats = prefs.cats || {}; prefs.cats[a.id] = name;
+      dlg.close(); savePrefs(true); drawApps(); toast(home.short(a.title) + " is now in " + name);
+    };
+    $("catSel").onchange = function () { var n = $("catSel").value === "+new"; $("catNew").classList.toggle("hidden", !n); if (n) $("catName").focus(); else setCat($("catSel").value); };
+    $("catAdd").onclick = function () { setCat($("catName").value); };
+    $("catName").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); setCat($("catName").value); } };
     dlgForm.querySelectorAll("[data-sheet]").forEach(function (btn) {
       btn.onclick = function () {
         dlg.close();
         var act = btn.dataset.sheet;
+        if (act !== "export") home.dropFrame(a.id);   // an open copy must not save its old data over the change
         if (act === "export") location.href = "/api/apps/" + a.id + "/data";
         if (act === "import") { importTarget = a; $("importFile").value = ""; $("importFile").click(); }
         if (act === "clear" && confirm("Erase everything you've saved in “" + a.title + "”? This can't be undone.")) {
@@ -737,7 +732,7 @@
         '<div class="checks">' + (assignable.length ? checklist(assignable, u.apps, "title") : '<span class="none">No apps are set to “Selected people” yet.</span>') + "</div>" +
         (open.length ? '<label style="margin-top:12px">Open to everyone signed in</label><div class="checks">' + fixed(open, true, "Open to everyone") + "</div>" : "") +
         (adminOnly.length ? '<label style="margin-top:12px">Only admins</label><div class="checks">' + fixed(adminOnly, false, "Only admins") + "</div>" : "") +
-        ((open.length || adminOnly.length) ? '<p class="muted">To choose who gets one of the greyed-out apps, go to <b>Apps → Edit name, image &amp; access</b> and set <b>Who can use it</b> to <b>Selected people</b>.</p>' : ""),
+        ((open.length || adminOnly.length) ? '<p class="muted">To choose who gets one of the greyed-out apps, go to <b>Settings → Manage apps → Edit name, image &amp; access</b> and set <b>Who can use it</b> to <b>Selected people</b>.</p>' : ""),
         "Save", function (f) {
           return api("/api/admin/users/" + u.id, { method: "PATCH", json: { apps: checked(f.querySelector(".checks")) } })
             .then(function () { toast("Saved"); loadPeople(); });
@@ -864,9 +859,9 @@
     return '<p style="margin-top:-4px">' + lead + "</p>" +
       '<ol style="padding-left:20px;margin:10px 0;line-height:1.55">' +
       "<li>Open GitHub's token page (button below). If you get lost: your profile picture → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b>.</li>" +
-      "<li>Click your PageVault token, then <b>Regenerate token</b>. Pick a new expiration and confirm. It keeps the same repos and permissions.</li>" +
+      "<li>Click the token you made for this app, then <b>Regenerate token</b>. Pick a new expiration and confirm. It keeps the same repos and permissions.</li>" +
       "<li><b>Copy the new token</b>. GitHub only shows it once.</li>" +
-      "<li>Back here, go to <b>Updates</b>, paste it into <b>Access token</b> and click <b>Save</b>.</li></ol>" +
+      "<li>Back here, go to <b>Settings → Updates</b>, paste it into <b>Access token</b> and click <b>Save</b>.</li></ol>" +
       '<div class="row" style="margin-top:6px">' +
       '<a class="btn primary" style="text-decoration:none" target="_blank" rel="noopener" href="' + esc(a.github_url) + '">Open GitHub token page ↗</a>' +
       '<button type="button" class="btn" data-tok="paste">Paste new token</button>' +
@@ -883,7 +878,8 @@
     });
   }
   function markUpdatesTab(on) {
-    var b = document.querySelector('#tabs button[data-tab="updates"]');
+    var b = document.querySelector('#setNav button[data-tab="updates"]');
+    $("setBtn").classList.toggle("alert", !!on);
     if (b) { b.classList.toggle("alert", !!on); b.title = on ? "Your GitHub token needs attention" : ""; }
   }
 
@@ -901,32 +897,33 @@
   };
 
   // ================= boot
-  // logo intro: let it play at least 1.9 s, then fade into the dashboard once it's ready
+  // logo intro: let it play at least 1.8 s, then fade into the dashboard once it's ready
   var splashDone = false;
   function hideSplash() {
     var sp = $("splash");
     if (splashDone || !sp) return;
     splashDone = true;
-    var left = Math.max(0, 1900 - (Date.now() - (window.__pvSplashStart || 0)));
+    var left = Math.max(0, 1800 - (Date.now() - (window.__pvSplashStart || 0)));
     if (document.documentElement.classList.contains("nosplash")) left = 0;
     setTimeout(function () {
       sp.classList.add("out");
-      setTimeout(function () { sp.remove(); }, 600);
+      setTimeout(function () { sp.remove(); }, 720);
     }, left);
   }
   setTimeout(hideSplash, 4000);
   api("/api/me").then(function (d) {
     if (!d.user) { location.href = "/login"; return; }
+    try { sessionStorage.setItem("pv-splash", "1"); } catch (e) {}
     me = d.user;
     $("who").textContent = me.username;
     $("role").textContent = me.is_admin ? "Administrator" : "Member";
     $("avatar").textContent = (me.username[0] || "?").toUpperCase();
     $("avatar").style.background = "linear-gradient(135deg,hsl(" + hue(me.username) + ",70%,55%),hsl(" + ((hue(me.username) + 40) % 360) + ",70%,45%))";
-    if (d.version) { $("ver").textContent = "Version " + d.version; $("footBrand").textContent = "PageVault " + d.version + " · self-hosted · your data stays on your server"; }
+    if (d.version) { $("ver").textContent = "Version " + d.version; $("footBrand").textContent = "PageVault " + d.version + " · self-hosted · your data stays on your server";  }
     greet();
     if (me.must_change) {
       document.body.classList.add("forcepw");
-      $("tab-apps").classList.add("hidden");
+      $("tab-home").classList.add("hidden");
       $("forcePw").classList.remove("hidden");
       hideSplash();
       $("forceForm").onsubmit = function (e) {
@@ -942,6 +939,6 @@
     document.querySelectorAll(".admin-only").forEach(function (el) { el.classList.toggle("hidden", !me.is_admin); });
     if (me.is_admin) { api("/api/admin/apps").then(function (r) { people = r.users; drawDash(); }).catch(function () {}); loadDashUpdates(); }
     if (me.is_admin && d.token_alert) { markUpdatesTab(true); setTimeout(function () { showTokenAlert(d.token_alert); }, 400); }
-    loadApps().then(hideSplash, hideSplash);
+    loadApps().then(function () { here = null; if (location.hash.length > 1) route(); here = here || ""; hideSplash(); }, hideSplash);
   }).catch(function (e) { hideSplash(); fail(e); });
 })();

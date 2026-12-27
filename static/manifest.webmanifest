@@ -1,11 +1,11 @@
 {
   "name": "PageVault",
   "short_name": "PageVault",
-  "description": "Your private app suite",
+  "description": "Your apps, home and to-dos in one place",
   "start_url": "/",
-  "display": "browser",
-  "background_color": "#f5f7fb",
-  "theme_color": "#4f46e5",
+  "display": "standalone",
+  "background_color": "#0d1214",
+  "theme_color": "#0d1214",
   "icons": [
     { "src": "/static/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

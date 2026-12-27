@@ -1,0 +1,63 @@
+/* The Keep's look for the trackers shown inside it. Loaded only there: a tracker opened by itself keeps its own colors.
+   The trackers use four sets of variable names for the same things, so each value is set under every name. */
+html[data-keep][data-theme] { --bg: #e9eceb; --canvas: #e9eceb; --panel: #fbfcfb; --card: #fbfcfb; --surface: #fbfcfb; --panel2: #f1f4f3; --surface-2: #f1f4f3; --field: #f1f4f3; --thead: #f1f4f3; --hover: #f1f4f3; --soft: #e2e7e6;
+  --text: #141c1e; --ink: #141c1e; --text2: #2b383b; --muted: #56656a; --ink-soft: #56656a; --faint: #66757a; --line: #cfd6d6; --line-soft: #dde2e2; --line-strong: #b7c1c1; --accent: #a55e00; --accent2: #8f5200; --accent-ink: #fff; --on-accent: #fff; --accent-soft: #f3e6d3;
+  --tint: rgba(165,94,0,.13); --ontint: #6e3f00; --hdr: #e9eceb; --shead: #fbfcfb; --shadow: none; --shadow-sm: none; --card-shadow: none; --cardshadow: transparent; --keep-pri: #141c1e; --keep-pri-ink: #fbfcfb; }
+html[data-keep][data-theme=dark] { --bg: #0d1214; --canvas: #0d1214; --panel: #141b1e; --card: #141b1e; --surface: #141b1e; --panel2: #1a2326; --surface-2: #1a2326; --field: #1a2326; --thead: #1a2326; --hover: #1a2326; --soft: #233036;
+  --text: #eef2f1; --ink: #eef2f1; --text2: #ccd5d5; --muted: #98a6aa; --ink-soft: #98a6aa; --faint: #84939a; --line: #29343a; --line-soft: #202a2f; --line-strong: #3b484f; --accent: #f2ac52; --accent2: #f2ac52; --accent-ink: #1a1204; --on-accent: #1a1204; --accent-soft: #33291a;
+  --tint: rgba(242,172,82,.16); --ontint: #f8d3a0; --hdr: #0d1214; --shead: #141b1e; --keep-pri: #eef2f1; --keep-pri-ink: #0d1214; }
+html[data-keep] body, html[data-keep] button, html[data-keep] input, html[data-keep] select, html[data-keep] textarea { font-family: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+html[data-keep] .btn.pri, html[data-keep] .btn.primary, html[data-keep] button.primary { background: var(--keep-pri) !important; color: var(--keep-pri-ink) !important; border-color: var(--keep-pri) !important; }
+/* The Keep already shows the name, the look and the menu, and has one Ask AI page for everything */
+html[data-keep] header .brand, html[data-keep] nav.side > .brand, html[data-keep] #theme, html[data-keep] .themeseg, html[data-keep] .themerow, html[data-keep] .themerow + hr, html[data-keep] #themeSeg, html[data-keep] [data-askai], html[data-keep] [data-go=askai] { display: none !important; }
+
+/* ---------- one standard for every section. data-sec is set by home-share/build.py ---------- */
+html[data-keep] { --cond: inherit; --r: 12px; --r-card: 12px; --pad: max(24px, calc((100vw - 1180px) / 2)); }
+html[data-keep] body { font-size: 14.5px; line-height: 1.45; padding: 0; }
+/* headings */
+html[data-keep] :is(h1, h2, h3, h4, th, .sect, .lbl) { font-family: inherit !important; letter-spacing: 0 !important; text-transform: none !important; }
+html[data-keep] h1 { font-size: 22px !important; font-weight: 600 !important; line-height: 1.25; } html[data-keep] h1 span { font-size: 1em; font-weight: 400; letter-spacing: 0; }
+html[data-keep] :is(h2, .card h2, h2.dayh) { font-size: 16px !important; font-weight: 600 !important; line-height: 1.35; } html[data-keep] h3 { font-size: 14.5px !important; font-weight: 600 !important; }
+html[data-keep] .sect { font-size: 15px !important; font-weight: 600 !important; color: var(--text); } html[data-keep] :is(th, .lbl) { font-size: 13px !important; font-weight: 500 !important; color: var(--muted); }
+/* cards, buttons, fields, chips */
+html[data-keep] :is(.panel, .card, .legendcard, .kpi, .calwrap, .note, .banner, .tile .cover) { border-radius: 12px !important; } html[data-keep] :is(.panel, .card:not([data-id]), .calwrap) { border: 1px solid var(--line) !important; box-shadow: none !important; }
+html[data-keep]:not([data-sec=book]):not([data-sec=backlog]) .card { padding: 16px 18px; } html[data-keep] .panel { padding: 16px 18px; }
+html[data-keep] .btn { border-radius: 8px !important; font-size: 13.5px !important; font-weight: 500 !important; padding: 7px 13px; min-height: 34px; box-shadow: none !important; } html[data-keep] .btn.sm { padding: 4px 10px; min-height: 30px; font-size: 13px !important; }
+html[data-keep] .iconbtn { min-width: 34px; height: 34px; border-radius: 8px !important; background: none; border-color: transparent; font-size: 15px; } html[data-keep] .iconbtn:not(#speedBtn) { width: 34px; } html[data-keep] .iconbtn:hover:not(:disabled) { background: var(--hover); }
+html[data-keep] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { border-radius: 8px; font-size: 14px; }
+html[data-keep] .chip { font-weight: 500; }
+html[data-keep][data-theme=dark] :is(.tbadge, .day .dot.done) { color: #0d1214; }
+html[data-keep] .seg { border-radius: 9px; box-shadow: none; } html[data-keep] .seg button { border-radius: 6px; font-weight: 500; font-size: 13px; }
+/* "Saved" is the normal state, so only a problem is shown. Versions and standalone downloads belong to the separate apps */
+html[data-keep] :is(.sync.ok, #storeChip:has(.c-ok)), html[data-keep] header:has(.sync.ok), html[data-keep]:is([data-sec=house], [data-sec=maintenance], [data-sec=pto]) .appinfo, html[data-keep] :is(#selfBtn, #selfDl, #stSelf, #doSelf, #bkZip, [data-act=selfdl]) { display: none !important; }
+/* tabs */
+html[data-keep] :is(nav.tabs, .tabs, .navlinks) { gap: 4px; } html[data-keep] :is(nav.tabs button, .tabs button, .side .navlink) { font-family: inherit !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html[data-keep] :is(.tbadge, nav.tabs .badge) { font-family: inherit; }
+
+@media (min-width: 861px) {
+  html[data-keep] :is(nav.tabs button, .tabs button, .side .navlink) { flex: 0 0 auto !important; display: inline-flex; align-items: center; height: 48px; padding: 0 12px !important; font-size: 14px !important; color: var(--muted) !important; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; white-space: nowrap; }
+  html[data-keep] :is(nav.tabs button, .tabs button, .side .navlink):hover { color: var(--text) !important; }
+  html[data-keep] :is(nav.tabs button.on, nav.tabs button[aria-selected=true], .tabs button[aria-selected=true], .side .navlink[aria-current=page]) { color: var(--text) !important; border-bottom-color: var(--accent) !important; }
+  html[data-keep] :is(nav.tabs button, .tabs button) svg, html[data-keep] .side .navlink::before { display: none !important; }
+  html[data-keep] :is(nav.tabs, .tabs) { margin: 0 !important; padding: 0; max-width: none; background: none; flex-wrap: nowrap; }
+  html[data-keep] nav.tabs button.more, html[data-keep] nav.tabs .ts { display: none !important; }
+  /* same margins everywhere */
+  html[data-keep] :is(main#main, .sheet, main.wrap) { max-width: none !important; margin: 0 !important; padding: 20px var(--pad) 48px !important; }
+  html[data-keep] main#main > section { padding-left: 0; padding-right: 0; }
+  /* tabs and the section's own tools share one row */
+  html[data-keep] :is(header.top, header#hdr) { position: sticky; top: 0; padding: 0 var(--pad) 0 calc(var(--pad) - 12px) !important; border-bottom: 1px solid var(--line) !important; background: var(--bg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-keep] header#hdr, html[data-keep] header.top > .wrap { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; max-width: none; margin: 0; } html[data-keep] header.top > .wrap { padding: 0; }
+  html[data-keep] header :is(nav.tabs, .tabs) { order: 1; flex: 1 1 auto; min-width: 0; } html[data-keep] header :is(.topbar, .hrow) { order: 2; flex: 0 0 auto; margin: 0; padding: 0; max-width: none; width: auto; gap: 6px; }
+  html[data-keep] header :is(.housesel, .carsel) { flex: 0 1 220px; width: 220px; min-width: 0; } html[data-keep] header .strip { order: 3; flex: 0 0 100%; padding: 0 0 10px 12px; }
+  html[data-keep]:is([data-sec=tax], [data-sec=language]) .sheet { display: flex; flex-direction: column; padding-top: 0 !important; } html[data-keep]:is([data-sec=tax], [data-sec=language]) nav.tabs { order: -1; position: sticky; top: 0; z-index: 9; margin: 0 calc(-1 * var(--pad)) 20px !important; padding: 0 var(--pad) 0 calc(var(--pad) - 12px); background: var(--bg) !important; border-bottom: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* Budget: its side menu becomes the same row of tabs */
+  html[data-keep][data-sec=ledger] .app { display: block; background: none; } html[data-keep][data-sec=ledger] .side { flex-direction: row; align-items: center; gap: 4px; height: auto; padding: 0 var(--pad) 0 calc(var(--pad) - 12px); border: 0; border-bottom: 1px solid var(--line); background: var(--bg); z-index: 20; overflow-x: auto; scrollbar-width: none; }
+  html[data-keep][data-sec=ledger] .navlabel { display: none; } html[data-keep][data-sec=ledger] .navlinks { flex-direction: row; order: 1; } html[data-keep][data-sec=ledger] .sidefoot { flex-direction: row; align-items: center; order: 2; margin: 0; padding: 0; } html[data-keep][data-sec=ledger] .sidefoot .navlink { margin: 0; } html[data-keep][data-sec=ledger] .modeseg { order: 3; flex: none; margin: 0 0 0 auto; }
+  html[data-keep][data-sec=ledger] .pagehead { padding-top: 0; }
+}
+@media (max-width: 860px) {
+  html[data-keep] :is(header.top, header#hdr) { border-bottom: 1px solid var(--line) !important; background: var(--bg) !important; }
+  html[data-keep] header#hdr { padding: 3px 14px !important; border-bottom: 0 !important; }
+  html[data-keep] :is(nav.tabs, .bnav, .tabbar)[class] { border-top-color: var(--line) !important; } html[data-keep] :is(nav.tabs button, .bnav button, .tabbar .tab) { font-size: 11px !important; font-weight: 500 !important; border-color: transparent !important; }
+  html[data-keep] :is(nav.tabs button.on, .bnav button[aria-selected=true], .bnav button.on:not(.bplus), .tabbar .tab[aria-current]) { color: var(--accent) !important; }
+}

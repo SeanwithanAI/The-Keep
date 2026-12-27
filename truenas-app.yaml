@@ -1,26 +1,19 @@
-# PageVault for TrueNAS SCALE (24.10 or newer)
-# New install:  Apps -> Discover Apps -> ⋮ (top right) -> Install via YAML -> paste this file.
-# Existing app: Apps -> Installed -> pagevault -> Edit -> replace the YAML with this file.
-#
-# Updates: when a new PageVault is released, TrueNAS shows "Update available" on the app.
-# Click it, then Update. Your apps and data are never touched.
-# Update right away (without waiting for the badge): Apps -> Configuration -> Manage Container Images
-#   -> Pull Image -> ghcr.io/seanwithanai/pagevault (tag: latest), then Stop and Start the app.
-# PageVault starts normally with no internet; only the weather and GitHub app updates need it.
-#
-# Paths are set for this server:  Storage/Configs/PageVault/{apps,data}
-# To use other datasets, change the LEFT side of each "volumes" line only.
+# The Keep for TrueNAS (24.10 or newer)
+# New install:  Apps -> Discover Apps -> (three dots, top right) -> Install via YAML. Name it: the-keep
+# Existing app: Apps -> Installed -> the-keep -> Edit -> replace the YAML with this file.
+# Updates: TrueNAS shows "Update available" when a new version is out. Your sections and data are never touched.
+# To use other datasets, change only the LEFT side of each "volumes" line.
 services:
-  pagevault:
-    image: ghcr.io/seanwithanai/pagevault:latest   # ready-made PageVault image, rebuilt on every release
+  the-keep:
+    image: ghcr.io/seanwithanai/the-keep:latest
     user: "568:568"                    # TrueNAS built-in "apps" user
     restart: unless-stopped
+    mem_limit: 256m
     ports:
-      - "8090:8080"                    # open http://<truenas-ip>:8090
+      - "8095:8080"                    # open http://<truenas-ip>:8095
     environment:
       TZ: America/Chicago
-      COOKIE_SECURE: "0"               # set to "1" if you serve it over HTTPS
+      COOKIE_NAME: keep_session
     volumes:
-      # <dataset path on TrueNAS>:<path inside the app>   (no spaces)
-      - /mnt/Storage/Configs/PageVault/apps:/apps      # uploaded HTML apps
-      - /mnt/Storage/Configs/PageVault/data:/data      # accounts + saved data — snapshot this
+      - /mnt/Storage/Configs/The-Keep/apps:/apps      # your sections
+      - /mnt/Storage/Configs/The-Keep/data:/data      # accounts and everything you save: back this up

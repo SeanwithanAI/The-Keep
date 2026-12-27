@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Send Hermes task names, next run times, project names and the reminder list to The Keep.
+It changes one thing in Hermes: a reminder ticked in The Keep is marked done, through the reminder script's own "done" step.
+Set up once in the Hermes shell:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
+Then the scheduled job runs it. It prints nothing when all is well, never task names, and never sends prompts or results."""
+import datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
+from pathlib import Path
+
+ROOT = Path(os.environ.get("KEEP_SYNC_ROOT", "/opt/data"))
+CONF = Path(os.environ.get("KEEP_SYNC_CONF", "/opt/data/profiles/coder/keep-sync.json"))
+NAG = 6 * 3600      # say something only after this long without a successful update
+
+
+def homes():
+    yield "default", ROOT
+    base = ROOT / "profiles"
+    for p in sorted(base.iterdir()) if base.is_dir() else []:
+        if p.is_dir() and not p.name.startswith("."):
+            yield p.name, p
+
+
+def often(s):
+    """More than about once a day: a background check, not something to list with a time."""
+    if s.get("kind") == "interval":
+        return (s.get("minutes") or 0) < 1440
+    f = str(s.get("expr") or "").split()
+    return s.get("kind") == "cron" and len(f) >= 5 and (any(c in f[-5] for c in "*/,-") or any(c in f[-4] for c in "*/-"))
+
+
+def epoch(v):
+    if not v:
+        return None
+    d = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    return int(d.timestamp())
+
+
+def collect(skip=()):
+    """An unreadable file raises, so half an update never replaces a good one."""
+    tasks, projects = [], []
+    for name, home in homes():
+        if name in skip:
+            continue
+        f = home / "cron" / "jobs.json"
+        if f.exists():
+            d = json.loads(f.read_text(encoding="utf-8"))
+            for j in (d["jobs"] if isinstance(d, dict) else d):
+                paused = j.get("state") == "paused" or bool(j.get("paused_at"))
+                if not paused and (not j.get("enabled", True) or not j.get("next_run_at")):
+                    continue        # finished
+                title = " ".join(str(j.get("name") or "Scheduled task").split())
+                tasks.append({"id": "%s:%s" % (name, re.sub(r"[^A-Za-z0-9_.-]", "", str(j["id"]))[:60]), "title": title[:120],
+                              "next": epoch(j.get("next_run_at")), "profile": name, "often": often(j.get("schedule") or {}), "paused": paused})
+        f = home / "projects.db"
+        if f.exists():
+            c = sqlite3.connect("file:%s?mode=ro" % f, uri=True, timeout=5)
+            try:
+                if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='projects'").fetchone():
+                    projects += [{"name": str(n)[:80], "profile": name} for (n,) in c.execute("SELECT name FROM projects WHERE archived=0 ORDER BY name")]
+            finally:
+                c.close()
+    return {"tasks": tasks, "projects": projects}
+
+
+def reminders():
+    """The reminder script and its list, wherever a profile has them: (module, list) or (None, None)."""
+    for _, home in homes():
+        code = home / "scripts" / "reminders.py"
+        if not code.exists():
+            continue
+        spec = importlib.util.spec_from_file_location("keep_reminders", code)
+        mod = importlib.util.module_from_spec(spec)
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(mod)
+        f = mod.DATA / "reminders.json"
+        if f.exists():
+            return mod, json.loads(f.read_text())      # the script swaps the file in one move, so this is never half written
+    return None, None
+
+
+def chores(mod, db):
+    """Every reminder's next date. occ is the date it was scheduled for and never changes when it's moved; day is when it's now planned."""
+    if not mod:
+        return [], []
+    cfg = {**mod.DEFAULTS, **db["config"]}
+    today = mod.now_for(cfg).date()
+    plan = db["day"].get("items", []) if db["day"].get("date") == today.isoformat() else []
+    mine, out = {i["id"]: i for i in plan if i["status"] == "open"}, []
+    for t in db["tasks"]:
+        d, i = mod.effective(t), mine.get(t["id"])
+        kind = mod.day_type(cfg, d)
+        at = t.get("moved_time") or t.get("time") or cfg["times"][kind][t["category"]]
+        if kind == "work" and not t.get("moved_time"):
+            at = max(at, cfg["work_earliest"])
+        out.append({"id": t["id"], "title": " ".join(str(t["name"]).split())[:120], "occ": t["due"], "day": today.isoformat() if i else d.isoformat(),
+                    "time": i["time"] if i else at, "kind": mod.LABEL.get(t["category"], "Reminder")})
+    return out, [i["id"] for i in plan if i["status"] == "done"]
+
+
+def apply(mod, ticks):
+    """Mark ticked reminders done. One already finished in Telegram has a new date by now, so it's never finished twice."""
+    n = 0
+    with mod.store() as db:
+        now = mod.now_for(db["config"])
+        for x in ticks:
+            t = mod.by_id(db, x["id"])
+            if t and t["due"] == x["occ"]:
+                mod.finish(db, t, now, "done")
+                n += 1
+    return n
+
+
+def sync(conf, skip=()):
+    data = collect(skip)
+    mod, db = reminders()
+    data["chores"], data["chores_done"] = chores(mod, db)
+    r = send(conf, data)
+    if mod and r.get("ticks") and apply(mod, r["ticks"]):
+        data["chores"], data["chores_done"] = chores(*reminders())
+        r = send(conf, data)
+    return r
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):   # never carry the key to another address
+    def redirect_request(self, *a):
+        return None
+
+
+def send(conf, data):
+    req = urllib.request.Request(conf["url"] + "/api/hermes/sync", data=json.dumps(data).encode(), method="POST", headers={
+        "Content-Type": "application/json", "X-PV": "1", "Authorization": "Bearer " + conf["key"], "User-Agent": "keep-sync"})
+    with urllib.request.build_opener(NoRedirect).open(req, timeout=20) as r:
+        return json.loads(r.read())
+
+
+def save(conf):
+    tmp = CONF.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(conf, f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, CONF)
+
+
+def why(e):
+    if isinstance(e, urllib.error.HTTPError):
+        return "The Keep didn't accept the key. Make a new one in its Settings and run the setup again." if e.code == 401 else "The Keep answered with error %d." % e.code
+    if isinstance(e, (urllib.error.URLError, OSError)) and not isinstance(e, FileNotFoundError):
+        return "The Keep couldn't be reached at the saved address."
+    return "A Hermes file couldn't be read (%s)." % type(e).__name__
+
+
+def main():
+    if "--setup" in sys.argv:
+        url = input("Address of The Keep (like http://192.168.1.20:8095): ").strip().rstrip("/")
+        if not re.fullmatch(r"https?://[^/\s]+", url):
+            sys.exit("That doesn't look like an address. Include http:// and the port, with nothing after it.")
+        conf = {"url": url, "key": getpass.getpass("Key from The Keep (hidden as you paste): ").strip(), "ok": int(time.time()), "said": 0, "skip": []}
+        try:
+            r = sync(conf)
+        except Exception as e:
+            sys.exit("Not connected. " + why(e))
+        save(conf)
+        print("Connected. Sent %d tasks, %d reminders and %d projects." % (r["tasks"], r.get("chores", 0), r["projects"]))
+        return
+    if not CONF.exists():
+        return                      # not set up yet
+    conf = json.loads(CONF.read_text())
+    try:
+        sync(conf, conf.get("skip") or ())
+        conf.update(ok=int(time.time()), said=0)
+        save(conf)
+    except Exception as e:
+        if time.time() - conf.get("ok", 0) > NAG and not conf.get("said"):
+            conf["said"] = 1
+            save(conf)
+            print("The Keep hasn't received your Hermes tasks for a few hours. " + why(e))
+
+
+if __name__ == "__main__":
+    main()

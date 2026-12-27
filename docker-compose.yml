@@ -1,34 +1,34 @@
-# PageVault with Docker (any Linux PC, Raspberry Pi, Synology, Unraid, etc.)
+# The Keep with Docker (any Linux PC, Raspberry Pi, Synology, Unraid, etc.)
 #
-#   1. Save this file in a new folder, e.g. ~/pagevault/docker-compose.yml
+#   1. Save this file in a new folder, e.g. ~/the-keep/docker-compose.yml
 #   2. In that folder run:   docker compose up -d
-#   3. Open http://<this-computer's-ip>:8090  — the first account created becomes the admin.
+#   3. Open http://<this-computer's-ip>:8095  — the first account created becomes the admin.
 #
 # Update by hand:   docker compose pull && docker compose up -d
 # Or let it update itself: remove the # in front of the "watchtower" section below.
 services:
-  pagevault:
-    image: ghcr.io/seanwithanai/pagevault:latest
-    container_name: pagevault
+  the-keep:
+    image: ghcr.io/seanwithanai/the-keep:latest
+    container_name: the-keep
     restart: unless-stopped
     ports:
-      - "8090:8080"                    # change 8090 if that port is taken
+      - "8095:8080"                    # change 8095 if that port is taken
     environment:
       TZ: America/Chicago              # your time zone
       COOKIE_SECURE: "0"               # "1" if you serve it over HTTPS
     volumes:
-      - pagevault-data:/data           # accounts + everyone's saved data (back this up)
-      - pagevault-apps:/apps           # uploaded HTML apps
+      - the-keep-data:/data           # accounts + everyone's saved data (back this up)
+      - the-keep-apps:/apps           # uploaded HTML apps
       # Prefer plain folders you can see? Swap the two lines above for these,
       # then run once:  sudo chown -R 568:568 ./data ./apps
       # - ./data:/data
       # - ./apps:/apps
 
-  # Optional automatic updates. Checks once a day and updates ONLY PageVault.
+  # Optional automatic updates. Checks once a day and updates ONLY The Keep.
   # (Watchtower needs access to Docker itself, which is what the docker.sock line gives it.)
   # watchtower:
   #   image: nickfedor/watchtower
-  #   container_name: pagevault-watchtower
+  #   container_name: the-keep-watchtower
   #   restart: unless-stopped
   #   environment:
   #     TZ: America/Chicago
@@ -36,8 +36,8 @@ services:
   #     WATCHTOWER_SCHEDULE: "0 0 4 * * *"   # every day at 4:00 AM
   #   volumes:
   #     - /var/run/docker.sock:/var/run/docker.sock
-  #   command: pagevault
+  #   command: the-keep
 
 volumes:
-  pagevault-data:
-  pagevault-apps:
+  the-keep-data:
+  the-keep-apps:
