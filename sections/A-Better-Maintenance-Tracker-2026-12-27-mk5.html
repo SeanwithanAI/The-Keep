@@ -377,7 +377,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs" style="max-width:560px;width:calc(100% - 32px);box-sizing:border-box;margin:40px auto;padding:22px 24px;border:1px solid #E4E7EC;border-radius:16px;background:#fff;color:#101828;font:15px/1.6 system-ui,-apple-system,sans-serif">
   <h1 style="font-size:24px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em">A Better Maintenance Tracker</h1>
-  <p style="margin:0 0 14px;color:#667085;font-weight:600">Car Service &amp; Cost Planner · Version 2026-12-27 · by SeanwithanAI</p>
+  <p style="margin:0 0 14px;color:#667085;font-weight:600">Car Service &amp; Cost Planner · Version 2026-12-27 mk5 · by SeanwithanAI</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Maintenance-Tracker/">seanwithanai.github.io/A-Better-Maintenance-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -420,7 +420,7 @@ html.aqlock{overflow:hidden}
   </div>
 </header>
 <main class="wrap"><div id="main"></div>
-  <p class="appinfo"><b>A Better Maintenance Tracker</b> · Car Service &amp; Cost Planner · Version <span id="appVer2">2026-12-27</span> · by SeanwithanAI</p>
+  <p class="appinfo"><b>A Better Maintenance Tracker</b> · Car Service &amp; Cost Planner · Version <span id="appVer2">2026-12-27 mk5</span> · by SeanwithanAI</p>
 </main>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" accept=".json,.csv,.txt,application/json,text/csv" hidden>
@@ -765,7 +765,7 @@ document.getElementById('nojs').remove();
   document.addEventListener('focusin', e => { const t = e.target; if(t && t.matches && t.matches('input,select,textarea') && t.closest(SCROLLER)){ active = t; setTimeout(keep, 350); } });
   document.addEventListener('focusout', () => { active = null; });
 })();
-const APP_NAME = 'A Better Maintenance Tracker', APP_VERSION = '2026-12-27', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Maintenance Tracker', APP_VERSION = '2026-12-27 mk5', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Maintenance-Tracker
 setTimeout(() => { document.querySelectorAll('.selfVer').forEach(e => e.textContent = APP_VERSION); const b = document.getElementById('selfDl'); if(b) b.onclick = () => downloadBundle({title:APP_NAME, version:APP_VERSION, base:FILE_BASE, htmlName:FILE_BASE + '-' + APP_VERSION.replace(/ /g, '-') + '.html', dataName:backupName(),
   data:backupJSON, done:markBackedUp, restore:'open Back up & restore, choose the backup file, then tap Restore this data', say:m => { const st = document.getElementById('bkStatus'); if(st) st.textContent = m; }}); });
@@ -2658,11 +2658,68 @@ const KeepAsk = (() => {
   function build(){
     const rd = !!A.rounds, out = {}; for (const h of [1, 0]) for (const r of rd ? [1, 0] : [0]) out['' + h + r] = one(!!h, !!r);
     return {kind:'ask-summary', v:1, app:A.app, rules:A.rules || [], codes:A.codes || '', rounds:A.rounds || '', never:A.never || '',
-      examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
+      can:typeof KeepDo === 'undefined' ? [] : KeepDo.can, examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
   }
   return {build};
 })();
 /* ==== ASK SUMMARY: end ==== */
+function doAdapter(){ const nm = c => c.name || [c.year, c.make, c.model].filter(Boolean).join(' '), car = (T, x) => T.has(x.car) ? T.find(x.car, S.cars, nm, 'The car') : S.cars.length === 1 ? S.cars[0] : T.bad('Say which car.'), mi = n => Math.round(n).toLocaleString('en-US') + ' mi';
+  const keep = c => { const was = JSON.stringify(c); return () => { const i = S.cars.findIndex(x => x.id === c.id); if (i >= 0) S.cars[i] = JSON.parse(was); }; };
+  return {ready:() => BIG.ready && S.cars.length > 0, save:() => save(), draw:() => render(), actions:T => ({
+    set_odometer:{say:'{"car", "miles"} updates today’s odometer reading. Leave car out when there is only one', check(x){
+      const c = car(T, x), m = Math.round(T.num(x.miles, 0, 2000000, 'Miles')); if (m < +c.odo) T.bad(`${nm(c)} already shows ${mi(c.odo)}, which is higher.`); if (m === +c.odo && c.odoDate === T.now()) T.bad('It already says that.');
+      return {title:`${nm(c)} odometer`, from:`${mi(c.odo)} on ${T.day(c.odoDate)}`, to:`${mi(m)} today`, run(){ const back = keep(c); c.odo = m; c.odoDate = T.now(); return back; }}; }},
+    log_service:{say:'{"car", "service", "date":"YYYY-MM-DD", "miles", "cost", "by":"me"|"shop"} records work that was done. Use the service names from my list when one fits', check(x){
+      const c = car(T, x), s = T.text(x.service, 'The service', 80), d = T.date(x.date, 3650, 0), cost = T.has(x.cost) ? Math.round(T.num(x.cost, 0, 100000, 'Cost') * 100) / 100 : 0, by = T.pick(x.by || 'shop', ['me', 'shop'], 'Who did it'), m = T.has(x.miles) ? Math.round(T.num(x.miles, 0, 2000000, 'Miles')) : Math.max(0, d === T.now() ? Math.round(odoAt(c, parseD(d))) : 0);
+      if (!m) T.bad('Say what the mileage was.'); const it = c.schedule.find(i => String(i.name || '').toLowerCase() === s.toLowerCase()), up = parseD(d) >= parseD(c.odoDate) && m > c.odo;
+      return {title:`${nm(c)} service log`, from:'Not logged', to:`${it ? it.name : s}, ${T.day(d)} at ${mi(m)}, $${cost.toLocaleString('en-US')}, done by ${by === 'me' ? 'you' : 'a shop'}${it ? '. Resets its next due date' : ''}${up ? '. Also moves the odometer up' : ''}`, run(){ const back = keep(c); c.logs.push({id:uid(), itemId:it ? it.id : null, title:it ? '' : s, cat:it ? 'Maintenance' : 'Repair', date:d, miles:m, type:by === 'me' ? 'diy' : 'shop', cost, hrs:null, notes:''}); if (up) { c.odo = m; c.odoDate = d; } return back; }}; }}
+  })}; }
+/* ==== CHANGES FROM ASK AI: start ====
+   The Keep's Ask AI page may suggest a change. This checks it against a fixed list of allowed edits, says exactly what would
+   change, and saves only when The Keep says the person pressed Apply. As a plain HTML file it never listens. */
+const KeepDo = (() => {
+  const A = doAdapter(), bad = m => { throw new Error(m); }, pad = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const T = {
+    bad, now,
+    num(v, lo, hi, what){ const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*-?\$?[\d,]*\.?\d+\s*$/.test(v) ? parseFloat(v.replace(/[$,\s]/g, '')) : NaN; if (!isFinite(n) || n < lo || n > hi) bad(`${what} needs to be a number from ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.`); return n; },
+    has: v => v !== undefined && v !== null && v !== '',
+    text(v, what, max = 120){ const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; if (!s) bad(`${what} is missing.`); if (s.length > max) bad(`${what} is too long.`); if (/\[(hidden|email|link|phone|address|number|ID number)\]/.test(s)) bad(`${what} was hidden for privacy, so it can't be used.`); return s; },
+    // a real calendar date, at most `back` days ago and `ahead` days from now; left out means today
+    date(v, back, ahead){ const s = T.has(v) ? String(v) : now(); const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s), u = m && Date.UTC(+m[1], m[2] - 1, +m[3]); if (!m || new Date(u).toISOString().slice(0, 10) !== s) bad('That date can’t be read.');
+      const g = Math.round((u - Date.parse(now() + 'T00:00:00Z')) / 864e5); if (g < -back) bad('That date is too long ago.'); if (g > ahead) bad(ahead ? 'That date is too far ahead.' : 'That date is in the future.'); return s; },
+    day: s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:s.slice(0, 4) === now().slice(0, 4) ? undefined : 'numeric'}),
+    pick(v, list, what){ const s = String(v == null ? '' : v).toLowerCase().trim(), x = list.find(o => o.toLowerCase() === s); if (!x) bad(`${what} has to be one of: ${list.join(', ')}.`); return x; },
+    // exactly one match by name: the full name first, then part of it. Never guesses between two
+    find(v, list, name, what){ const s = T.text(v, what).toLowerCase(), all = list.filter(x => name(x).toLowerCase().trim() === s), part = all.length ? all : s.length > 2 ? list.filter(x => name(x).toLowerCase().includes(s)) : [];
+      if (!part.length) bad(`Couldn't find “${String(v).slice(0, 60)}”.`); if (part.length > 1) bad(`More than one match for “${String(v).slice(0, 60)}”: ${part.slice(0, 4).map(name).join(', ')}.`); return part[0]; }
+  };
+  const acts = A.actions(T);
+  function look(x){ if (!x || typeof x !== 'object' || Array.isArray(x)) bad('That change couldn’t be read.'); const a = Object.prototype.hasOwnProperty.call(acts, x.do) ? acts[x.do] : null; if (!a) bad('That kind of change isn’t allowed.'); return a.check(x); }
+  const row = r => ({title:String(r.title), from:String(r.from), to:String(r.to)}), same = (a, b) => !!b && a.title === b.title && a.from === b.from && a.to === b.to;
+  const one = x => { try { return row(look(x)); } catch(e) { return {error:e.message || 'That change couldn’t be read.'}; } };
+  let undo = null;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function store(){ A.save(); await wait(60); const P = window.PageStore; await P.flush(); for (let i = 0; i < 40 && P.pending && !P.conflicted; i++) await wait(250); if (P.conflicted || P.pending) bad('The Keep couldn’t save it. Reload the page and look before trying again.'); if (window.HomeShare && HomeShare.now) HomeShare.now(); }
+  /* seen: the rows the person was shown. If the data moved since, nothing is saved */
+  async function apply(items, seen){
+    items.forEach((x, i) => { if (!same(row(look(x)), seen[i])) bad('Something changed since you looked, so nothing was saved. Check it again.'); });
+    const back = [];
+    try { for (const x of items) back.unshift(look(x).run()); } catch(e) { for (const f of back) f(); A.save(); throw e; }
+    A.draw(); undo = back; await store(); return true;
+  }
+  async function revert(){ if (!undo) bad('There’s nothing to undo any more.'); const u = undo; undo = null; for (const f of u) f(); A.draw(); await store(); return true; }
+  let turn = Promise.resolve();
+  if (window.PageStore && window.PageStore.persistent && window.parent !== window) addEventListener('message', e => {
+    const d = e.source === window.parent && e.data && e.data.keepDo; if (!d || typeof d !== 'object') return;
+    const items = Array.isArray(d.items) ? d.items.slice(0, 12) : [], say = o => e.source.postMessage({keepDid:Object.assign({id:d.id}, o)}, '*');
+    turn = turn.then(async () => { try { for (let i = 0; i < 60 && !A.ready(); i++) await wait(100); if (!A.ready()) bad('That section didn’t finish loading.');
+      if (d.mode === 'check') say({rows:items.map(one)}); else if (d.mode === 'apply') say({ok:await apply(items, Array.isArray(d.seen) ? d.seen : [])}); else if (d.mode === 'undo') say({ok:await revert()}); }
+      catch(err) { say({error:err.message || 'That didn’t work.'}); } });
+  });
+  return {can:Object.entries(acts).map(([k, a]) => `${k}: ${a.say}`), one, apply, revert};
+})();
+/* ==== CHANGES FROM ASK AI: end ==== */
 
 
 /* yes/no question inside the page: browsers block built-in pop-ups when an app is shown inside another page */
@@ -2713,7 +2770,7 @@ function homeData(h){
     st.links.put('home-' + HOME_KEY, JSON.stringify({kind:'home-summary', v:1, app:APP_NAME, version:APP_VERSION, ...r})).then(() => { last = key; }, () => {}).then(() => { busy = false; if(again){ again = false; push(); } });
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(push, 900); };
-  window.HomeShare = {build};
+  window.HomeShare = {build, now:() => { if(st && st.links) push(); }};
   if(!st || !st.links) return;
   for(const t of ['click', 'change', 'keyup']) document.addEventListener(t, soon, true);
   document.addEventListener('visibilitychange', () => { if(document.hidden) push(); else soon(); });

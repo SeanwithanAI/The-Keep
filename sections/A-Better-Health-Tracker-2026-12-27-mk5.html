@@ -430,7 +430,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk4</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk5</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -867,7 +867,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk4', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk5', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -4172,11 +4172,70 @@ const KeepAsk = (() => {
   function build(){
     const rd = !!A.rounds, out = {}; for (const h of [1, 0]) for (const r of rd ? [1, 0] : [0]) out['' + h + r] = one(!!h, !!r);
     return {kind:'ask-summary', v:1, app:A.app, rules:A.rules || [], codes:A.codes || '', rounds:A.rounds || '', never:A.never || '',
-      examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
+      can:typeof KeepDo === 'undefined' ? [] : KeepDo.can, examples:A.examples().filter(Boolean).map(e => ({q:e.q, use:e.use})), sections:A.sections.map(s => ({id:s.id, label:s.label, title:s.title || s.label, hint:s.hint || '', on:!!s.on})), out};
   }
   return {build};
 })();
 /* ==== ASK SUMMARY: end ==== */
+function doAdapter(){ const keepDay = d => { const had = DAYS[d] ? JSON.stringify(DAYS[d]) : null; return () => { if (had) DAYS[d] = JSON.parse(had); else delete DAYS[d]; touchDay(d); }; };
+  return {ready:() => !!(M && M.settings), save:() => flushSave(), draw:() => render(), actions:T => ({
+    log_food:{say:'{"name", "calories", "protein", "carbs", "fat", "meal", "date":"YYYY-MM-DD"} adds a food to the diary. Grams for the macros, which are optional. Meal is one of my meal names or its number, 1 being the first. Say that calories are an estimate when you worked them out', check(x){
+      const name = T.text(x.name, 'The food', 90), d = T.date(x.date, 60, 0), n = {kcal:Math.round(T.num(x.calories, 1, 6000, 'Calories'))}, ms = S().meals; for (const k of ['protein', 'carbs', 'fat']) if (T.has(x[k])) n[k] = Math.round(T.num(x[k], 0, 1000, k) * 10) / 10;
+      const mi = !T.has(x.meal) ? 0 : /^\d+$/.test(String(x.meal)) ? Math.round(T.num(x.meal, 1, ms.length, 'The meal')) - 1 : ms.indexOf(T.pick(x.meal, ms, 'The meal'));
+      return {title:`${ms[mi]}, ${T.day(d)}`, from:'Not logged', to:`${name}, ${n.kcal.toLocaleString('en-US')} cal${['protein', 'carbs', 'fat'].filter(k => n[k] != null).map(k => `, ${n[k]} g ${k}`).join('')}`, run(){ const back = keepDay(d), f = saveFood({name, src:'quick', base:'serving', n, units:[{l:'serving', f:1}], hidden:true}); day(d).e.push({id:uid(), f:f.id, q:1, u:'serving', m:mi, t:d === todayISO() ? nowHM() : ''}); touchDay(d); return () => { back(); delete FOODS[f.id]; save('foods'); }; }}; }},
+    log_weight:{say:'{"weight", "unit":"lb"|"kg", "date":"YYYY-MM-DD"} logs a weigh-in', check(x){
+      const u = T.pick(x.unit || wUnit(), ['lb', 'kg'], 'The unit'), v = T.num(x.weight, u === 'kg' ? 20 : 45, u === 'kg' ? 450 : 990, 'Weight'), kg = u === 'kg' ? v : v / KG_LB, d = T.date(x.date, 365, 0), old = M.weights.find(w => w.d === d);
+      return {title:`Weight, ${T.day(d)}`, from:old ? `${wShow(old.kg)} ${wUnit()}` : 'Not logged', to:`${wShow(kg)} ${wUnit()}`, run(){ const was = JSON.stringify(M.weights); M.weights = M.weights.filter(w => w.d !== d); M.weights.push(Object.assign({bf:null, waist:null}, old, {d, kg})); save('main'); return () => { M.weights = JSON.parse(was); save('main'); }; }}; }},
+    add_water:{say:'{"ounces", "date":"YYYY-MM-DD"} adds water you drank', check(x){
+      const oz = T.num(x.ounces, 1, 200, 'Ounces'), d = T.date(x.date, 60, 0), was = (DAYS[d] && DAYS[d].w) || 0, to = was + oz * 29.5735, f = ml => Math.round(ml / 29.5735) + ' oz';
+      return {title:`Water, ${T.day(d)}`, from:f(was), to:f(to), run(){ const back = keepDay(d); day(d).w = to; touchDay(d); return back; }}; }}
+  })}; }
+/* ==== CHANGES FROM ASK AI: start ====
+   The Keep's Ask AI page may suggest a change. This checks it against a fixed list of allowed edits, says exactly what would
+   change, and saves only when The Keep says the person pressed Apply. As a plain HTML file it never listens. */
+const KeepDo = (() => {
+  const A = doAdapter(), bad = m => { throw new Error(m); }, pad = n => String(n).padStart(2, '0');
+  const now = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const T = {
+    bad, now,
+    num(v, lo, hi, what){ const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*-?\$?[\d,]*\.?\d+\s*$/.test(v) ? parseFloat(v.replace(/[$,\s]/g, '')) : NaN; if (!isFinite(n) || n < lo || n > hi) bad(`${what} needs to be a number from ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.`); return n; },
+    has: v => v !== undefined && v !== null && v !== '',
+    text(v, what, max = 120){ const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; if (!s) bad(`${what} is missing.`); if (s.length > max) bad(`${what} is too long.`); if (/\[(hidden|email|link|phone|address|number|ID number)\]/.test(s)) bad(`${what} was hidden for privacy, so it can't be used.`); return s; },
+    // a real calendar date, at most `back` days ago and `ahead` days from now; left out means today
+    date(v, back, ahead){ const s = T.has(v) ? String(v) : now(); const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s), u = m && Date.UTC(+m[1], m[2] - 1, +m[3]); if (!m || new Date(u).toISOString().slice(0, 10) !== s) bad('That date can’t be read.');
+      const g = Math.round((u - Date.parse(now() + 'T00:00:00Z')) / 864e5); if (g < -back) bad('That date is too long ago.'); if (g > ahead) bad(ahead ? 'That date is too far ahead.' : 'That date is in the future.'); return s; },
+    day: s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:s.slice(0, 4) === now().slice(0, 4) ? undefined : 'numeric'}),
+    pick(v, list, what){ const s = String(v == null ? '' : v).toLowerCase().trim(), x = list.find(o => o.toLowerCase() === s); if (!x) bad(`${what} has to be one of: ${list.join(', ')}.`); return x; },
+    // exactly one match by name: the full name first, then part of it. Never guesses between two
+    find(v, list, name, what){ const s = T.text(v, what).toLowerCase(), all = list.filter(x => name(x).toLowerCase().trim() === s), part = all.length ? all : s.length > 2 ? list.filter(x => name(x).toLowerCase().includes(s)) : [];
+      if (!part.length) bad(`Couldn't find “${String(v).slice(0, 60)}”.`); if (part.length > 1) bad(`More than one match for “${String(v).slice(0, 60)}”: ${part.slice(0, 4).map(name).join(', ')}.`); return part[0]; }
+  };
+  const acts = A.actions(T);
+  function look(x){ if (!x || typeof x !== 'object' || Array.isArray(x)) bad('That change couldn’t be read.'); const a = Object.prototype.hasOwnProperty.call(acts, x.do) ? acts[x.do] : null; if (!a) bad('That kind of change isn’t allowed.'); return a.check(x); }
+  const row = r => ({title:String(r.title), from:String(r.from), to:String(r.to)}), same = (a, b) => !!b && a.title === b.title && a.from === b.from && a.to === b.to;
+  const one = x => { try { return row(look(x)); } catch(e) { return {error:e.message || 'That change couldn’t be read.'}; } };
+  let undo = null;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function store(){ A.save(); await wait(60); const P = window.PageStore; await P.flush(); for (let i = 0; i < 40 && P.pending && !P.conflicted; i++) await wait(250); if (P.conflicted || P.pending) bad('The Keep couldn’t save it. Reload the page and look before trying again.'); if (window.HomeShare && HomeShare.now) HomeShare.now(); }
+  /* seen: the rows the person was shown. If the data moved since, nothing is saved */
+  async function apply(items, seen){
+    items.forEach((x, i) => { if (!same(row(look(x)), seen[i])) bad('Something changed since you looked, so nothing was saved. Check it again.'); });
+    const back = [];
+    try { for (const x of items) back.unshift(look(x).run()); } catch(e) { for (const f of back) f(); A.save(); throw e; }
+    A.draw(); undo = back; await store(); return true;
+  }
+  async function revert(){ if (!undo) bad('There’s nothing to undo any more.'); const u = undo; undo = null; for (const f of u) f(); A.draw(); await store(); return true; }
+  let turn = Promise.resolve();
+  if (window.PageStore && window.PageStore.persistent && window.parent !== window) addEventListener('message', e => {
+    const d = e.source === window.parent && e.data && e.data.keepDo; if (!d || typeof d !== 'object') return;
+    const items = Array.isArray(d.items) ? d.items.slice(0, 12) : [], say = o => e.source.postMessage({keepDid:Object.assign({id:d.id}, o)}, '*');
+    turn = turn.then(async () => { try { for (let i = 0; i < 60 && !A.ready(); i++) await wait(100); if (!A.ready()) bad('That section didn’t finish loading.');
+      if (d.mode === 'check') say({rows:items.map(one)}); else if (d.mode === 'apply') say({ok:await apply(items, Array.isArray(d.seen) ? d.seen : [])}); else if (d.mode === 'undo') say({ok:await revert()}); }
+      catch(err) { say({error:err.message || 'That didn’t work.'}); } });
+  });
+  return {can:Object.entries(acts).map(([k, a]) => `${k}: ${a.say}`), one, apply, revert};
+})();
+/* ==== CHANGES FROM ASK AI: end ==== */
 
 
 /* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
@@ -4280,7 +4339,7 @@ function homeData(h){
     st.links.put('home-' + HOME_KEY, JSON.stringify({kind:'home-summary', v:1, app:APP_NAME, version:APP_VERSION, ...r})).then(() => { last = key; }, () => {}).then(() => { busy = false; if(again){ again = false; push(); } });
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(push, 900); };
-  window.HomeShare = {build};
+  window.HomeShare = {build, now:() => { if(st && st.links) push(); }};
   if(!st || !st.links) return;
   for(const t of ['click', 'change', 'keyup']) document.addEventListener(t, soon, true);
   document.addEventListener('visibilitychange', () => { if(document.hidden) push(); else soon(); });

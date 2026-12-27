@@ -160,6 +160,20 @@ function drawOpts(){ const L = ctx.allApps.filter(optOf).sort(inPlace); $('optP'
 window.addEventListener('message', e => { const f = sec && F.get(sec.id); if(!f || e.source !== f.el.contentWindow || !e.data || view === 'lights') return; const to = e.data.keepGo;   // only the section on screen may ask
   if((to === 'settings' && view !== 'settings' && optOf(sec)) || (to === 'section' && view === 'settings')) ctx.showTab('sec', sec.slug + (to === 'settings' ? '/settings' : '')); });
 const tellSet = f => { if(f.el.contentWindow) f.el.contentWindow.postMessage({keepSet:f.set === true}, '*'); };
+function newFrame(a){ const el = document.createElement('iframe'), f = {el, updated:a.updated}; el.title = short(a.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = a.url + '?keep=' + skin(); f.up = new Promise(r => el.addEventListener('load', () => { tellSet(f); r(); })); $('frames').append(el); return f; }
+/* Ask AI's changes: the section itself checks and saves them. This only carries the message, and only takes the answer from the frame it asked */
+const asked = new Map(); let askNo = 0;
+window.addEventListener('message', e => { const d = e.data && e.data.keepDid, w = d && asked.get(d.id); if(w && e.source === w.f.el.contentWindow){ asked.delete(d.id); clearTimeout(w.t); w.done(d); } });
+async function doIn(id, msg){
+  const a = ctx.allApps.find(x => x.id === id); if(!a) throw new Error('That section isn’t there any more.');
+  if(fresh && fresh.id === id) endFresh();
+  let f = F.get(id); if(f && f.updated !== a.updated){ dropFrame(id); f = null; }
+  if(!f){ if(msg.mode === 'undo') throw new Error('It’s too late to undo that here. Open the section to change it back.'); f = newFrame(a); f.el.hidden = true; f.set = false; }
+  F.delete(id); F.set(id, f); for(const k of [...F.keys()]) if(F.size > 3 && k !== id && !(sec && sec.id === k)) dropFrame(k);
+  const n = 'k' + (++askNo) + Math.random().toString(36).slice(2), out = await new Promise((done, no) => { const t = setTimeout(() => { asked.delete(n); no(new Error('That section didn’t answer. Open it once, then try again.')); }, 30000); asked.set(n, {f, t, done}); f.up.then(() => f.el.contentWindow && f.el.contentWindow.postMessage({keepDo:Object.assign({}, msg, {id:n})}, '*')); });
+  if(out.error){ if(/couldn’t save/.test(out.error)) dropFrame(id); throw new Error(out.error); }
+  if(msg.mode !== 'check') setTimeout(load, 1200); return out;
+}
 function showSection(){
   const isSet = view === 'settings'; $('secBack').classList.toggle('hidden', !isSet);
   $('secName').textContent = short(sec.title) + (isSet ? ' settings' : ''); showViews(); if(isHouse(sec)) askLights();
@@ -167,7 +181,7 @@ function showSection(){
   if(view !== 'lights'){
     if(fresh && fresh.id === sec.id) endFresh();
     let f = F.get(sec.id); if(f && f.updated !== sec.updated){ dropFrame(sec.id); f = null; }
-    if(!f){ const el = document.createElement('iframe'); el.title = short(sec.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = sec.url + '?keep=' + skin(); const n = f = {el, updated:sec.updated}; el.addEventListener('load', () => tellSet(n)); $('frames').append(el); }
+    if(!f) f = newFrame(sec);
     if(f.set !== isSet){ f.set = isSet; tellSet(f); }
     F.delete(sec.id); F.set(sec.id, f); while(F.size > 3) dropFrame(F.keys().next().value);
     for(const [id, x] of F) x.el.hidden = id !== sec.id;
@@ -400,7 +414,7 @@ document.addEventListener('click', e => {
 });
 const recolor = () => { for(const f of F.values()) if(f.el.contentWindow) f.el.contentWindow.postMessage({keepTheme:skin()}, '*'); };
 addEventListener('pv-theme', recolor);
-const asker = window.PVAsk({api:ctx.api, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace))});
+const asker = window.PVAsk({api:ctx.api, change:doIn, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace))});
 new MutationObserver(recolor).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 document.addEventListener('visibilitychange', () => { if(!document.hidden && ctx.me && !ctx.me.must_change) load(); });
 return {draw, load, section, closeSection, dropFrame, sectionName:() => sec ? short(sec.title) : '', short, ask:() => asker.open(), grouped, catOf, catNames:() => { const L = [...new Set([...GROUPS.map(g => g[0]), 'Other', ...ctx.apps.map(catOf)])]; return L.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)); }, settings, bounds:() => gl && gl.bounds && gl.bounds()};

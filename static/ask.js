@@ -19,7 +19,7 @@ let agent = false, conv = null, A = null, on = new Set(), q = '', hide = true, r
 function tidy(x){
   const a = ctx.app(x.app), d = x.data; if(!a) return null; const out = {};
   for(const k of ['11', '10', '01', '00']){ const o = (d.out || {})[k]; if(!o) continue; out[k] = {key:arr(o.key).filter(p => Array.isArray(p) && S(p[0]) && S(p[1])).map(p => [p[0], p[1]]), lines:Object.fromEntries(Object.entries(o.lines || {}).map(([i, l]) => [i, arr(l).map(String)]))}; }
-  return {id:a.id, a, name:ctx.short(a.title), updated:x.updated, rules:arr(d.rules).map(String), codes:S(d.codes), rounds:S(d.rounds), never:S(d.never), out,
+  return {id:a.id, a, name:ctx.short(a.title), updated:x.updated, rules:arr(d.rules).map(String), codes:S(d.codes), rounds:S(d.rounds), never:S(d.never), can:arr(d.can).filter(x => S(x)).slice(0, 12), out,
     examples:arr(d.examples).filter(e => e && S(e.q)).map(e => ({q:e.q, use:arr(e.use).map(String)})), sections:arr(d.sections).filter(s => s && S(s.id)).map(s => ({id:s.id, label:S(s.label) || s.id, title:S(s.title) || S(s.label) || s.id, hint:S(s.hint), on:!!s.on}))};
 }
 const pick = a => a.out[(hide ? '1' : '0') + (round && a.rounds ? '1' : '0')] || a.out[(hide ? '1' : '0') + '0'] || {key:[], lines:{}}, used = a => a.sections.filter(s => on.has(a.id + ':' + s.id) && (pick(a).lines[s.id] || []).length);
@@ -33,10 +33,12 @@ function build(){
     body.push(hideWords(txt)); }
   let ask = q; if(hide) for(const [c, real] of key.slice().sort((x, y) => y[1].length - x[1].length)) if(real.length > 2) ask = ask.replace(wordRe(real), () => c);
   ask = clean(ask); const now = new Date(), shownKey = key.filter(([c]) => body.some(t => t.includes(c)) || ask.includes(c));
+  const can = agent ? A.filter(a => a.can.length) : [], how = can.length ? ['', 'CHANGING THINGS', '- Only if I ask you to add, log or change something: say in a sentence what you suggest, then end with one block in exactly this form:', '```keep-changes', '[{"section": "...", "do": "...", ...}]', '```',
+    '- Use only the section names and changes listed here, at most 12. If I ask for something not listed, or something needed is missing, say so and leave the block out.', '- Nothing is saved until I look at it and approve it, so never say it is done.', ...can.flatMap(a => a.can.map(x => `- section "${a.name}", do ${x.replace(/^(\w+): /, '"$1": ')}`))] : [];
   const text = ['MY QUESTION', ask || '(type your question here)', '', 'HOW TO ANSWER', '- Start with a direct answer in one or two sentences, then the reasons, then what to do next.', '- Use the numbers below. Where a figure is already worked out, use it instead of recalculating.',
     '- Say which assumptions you make. If something you need is missing, tell me what it is instead of guessing.', ...(names.length > 1 ? ['- The data covers several parts of my life. Point out where they affect each other.'] : []), ...rules,
     ...(hide && shownKey.length ? [`- Names are replaced with codes, like "${shownKey[0][0]}". Use the codes exactly as written, and don't ask for the real names.`] : []), ...(rounded ? ['- Amounts are rounded for privacy, so totals may be slightly off.'] : []),
-    '', 'MY DATA', 'Now: ' + now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'}), ...body].join('\n');
+    ...how, '', 'MY DATA', 'Now: ' + now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'}) + (how.length ? ` (${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')})` : ''), ...body].join('\n');
   return {text, key:shownKey, names, changed:!!q.trim() && ask !== q.replace(/\s+/g, ' ').trim()};
 }
 function decode(text, key){ const m = new Map(key); if(!m.size) return text; return text.replace(new RegExp('(?<![\\p{L}\\p{N}])(' + [...m.keys()].sort((a, b) => b.length - a.length).map(reE).join('|') + ')(?![\\p{L}\\p{N}])', 'gu'), x => m.get(x) || x); }
@@ -47,15 +49,37 @@ async function doCopy(){ if(!q.trim()){ say('Pick an example or type a question 
 const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); }
 /* names in a question become the same codes the summary uses */
 function coded(t, key){ if(hide) for(const [c, real] of key.slice().sort((x, y) => y[1].length - x[1].length)) if(real.length > 2) t = t.replace(wordRe(real), () => c); return clean(t); }
+/* Changes Hermes suggests. It can only suggest: the section checks each one against its own short list and says what would change, and nothing is saved until you press Apply */
+const BLOCK = /```keep-changes\s*([\s\S]*?)(?:```|$)/g, bare = t => t.replace(BLOCK, '').trim();
+async function propose(C, text){
+  const L = [...text.matchAll(BLOCK)]; if(!L.length) return; const P = {rows:[], state:'checking', note:''}; C.P = C.P || {}; C.P[C.L.length - 1] = P; let X = [];
+  try { X = L.flatMap(m => { const j = JSON.parse(m[1]); return Array.isArray(j) ? j : [j]; }); } catch(e) { P.state = 'done'; P.note = 'Hermes suggested a change, but it couldn’t be read. Ask again.'; return drawAns(); }
+  const real = v => typeof v === 'string' ? decode(v, C.key) : v;
+  for(const x of X.slice(0, 12)){ if(!x || typeof x !== 'object') continue; const a = A.find(a => a.can.length && a.name.toLowerCase() === String(x.section || '').toLowerCase().trim()), y = Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'section').map(([k, v]) => [k, k === 'do' ? v : real(v)])); P.rows.push({a, x:y, on:!!a, err:a ? '' : 'The Keep can’t make changes there.'}); }
+  if(X.length > 12) P.note = 'Only the first 12 changes are shown.'; drawAns();
+  for(const a of new Set(P.rows.map(r => r.a).filter(Boolean))){ const R = P.rows.filter(r => r.a === a); try { const o = await ctx.change(a.id, {mode:'check', items:R.map(r => r.x)}); R.forEach((r, i) => { const w = arr(o.rows)[i] || {error:'That couldn’t be checked.'}; if(w.error){ r.err = String(w.error); r.on = false; } else r.row = {title:String(w.title), from:String(w.from), to:String(w.to)}; }); } catch(e) { R.forEach(r => { r.err = e.message; r.on = false; }); } }
+  P.state = P.rows.some(r => r.row) ? 'ask' : 'done'; if(conv !== C) return; drawAns(); const el = [...ctx.box.querySelectorAll('.chg')].pop(); if(el && el.offsetParent) el.scrollIntoView({block:'nearest'});
+}
+async function decide(C, P, what){
+  if(what === 'no'){ P.state = 'done'; P.note = 'Nothing was changed.'; return drawAns(); }
+  const undo = what === 'undo', R = P.rows.filter(r => r.row && (undo ? r.saved : r.on)), apps = [...new Set(R.map(r => r.a))]; if(!R.length) return; P.state = 'busy'; P.note = undo ? 'Undoing…' : 'Saving…'; drawAns(); const bad = [];
+  for(const a of apps){ const Q = R.filter(r => r.a === a); try { await ctx.change(a.id, undo ? {mode:'undo'} : {mode:'apply', items:Q.map(r => r.x), seen:Q.map(r => r.row)}); Q.forEach(r => { r.saved = !undo; }); } catch(e) { bad.push(`${a.name}: ${e.message}`); if(!undo) Q.forEach(r => { r.err = 'Not saved'; }); } }
+  const left = P.rows.some(r => r.saved); P.state = left && !undo ? 'saved' : 'done'; P.note = bad.length ? bad.join(' ') : undo ? 'Undone. Everything is back the way it was.' : 'Saved.'; P.bad = bad.length > 0; if(conv === C) drawAns(); setTimeout(refresh, 1800);
+}
+/* later questions should see the new numbers */
+function refresh(){ ctx.api('/api/ask').then(r => { const L = r.apps.map(tidy).filter(Boolean); A = A.map(a => L.find(x => x.id === a.id) || a); if($('#aOut')) update(); }, () => {}); }
+function card(P, i){ const live = P.state === 'ask', n = P.rows.filter(r => r.row && r.on).length;
+  return `<div class="chg" role="group" aria-label="Suggested changes"><h3>${P.state === 'saved' ? 'Changed' : live || P.state === 'busy' ? 'Change this?' : 'Suggested changes'}</h3>` + P.rows.map((r, k) => { const t = r.row ? `<span><b>${E(r.a.name)}: ${E(r.row.title)}</b><span class="was">${E(r.row.from)}</span><span class="new"><span class="sr">changes to </span>${E(r.row.to)}</span>${r.err ? `<span class="late small">${E(r.err)}</span>` : ''}</span>` : `<span><b>${E(r.a ? r.a.name : 'Can’t do this one')}</b><span class="${r.err ? 'late' : 'soft'} small">${E(r.err || 'Checking…')}</span></span>`; return live && r.row ? `<label class="cr"><input type="checkbox" data-chg="${i}:${k}"${r.on ? ' checked' : ''}>${t}</label>` : `<div class="cr">${t}</div>`; }).join('')
+    + (P.note ? `<p role="status" class="small ${P.bad ? 'late' : 'soft'}">${E(P.note)}</p>` : '') + (live ? `<p class="soft small">Nothing has been changed yet.</p><div class="row"><button type="button" class="btn primary" data-dec="${i}:yes"${n ? '' : ' disabled'}>${n > 1 ? `Apply ${n} changes` : 'Apply'}</button><button type="button" class="btn" data-dec="${i}:no">Don’t change</button></div>` : P.state === 'saved' ? `<div class="row"><button type="button" class="btn" data-dec="${i}:undo">Undo</button></div>` : '') + '</div>'; }
 function drawAns(){ const b = $('#aAns'); if(!b) return; b.hidden = !conv; if(!conv) return; const C = conv, w = C.L[C.L.length - 1].role === 'user', dt = t => decode(t, C.key), f = $('#aMore'), had = f && document.activeElement === f, typed = f ? f.value : '';
-  b.innerHTML = `<h2>Hermes</h2>` + C.L.map((m, i) => i === 0 ? `<p class="soft">${E(C.q)}</p>` : m.role === 'user' ? `<p class="soft">${E(dt(m.content))}</p>` : `<div class="ans">${md(dt(m.content))}</div>`).join('') + `<p role="status" class="small ${C.err ? 'late' : 'soft'}">${C.busy ? 'Hermes is answering. This can take a minute or two.' : E(C.err || '')}</p>`
+  b.innerHTML = `<h2>Hermes</h2>` + C.L.map((m, i) => i === 0 ? `<p class="soft">${E(C.q)}</p>` : m.role === 'user' ? `<p class="soft">${E(dt(m.content))}</p>` : `<div class="ans">${md(dt(bare(m.content)))}</div>${C.P && C.P[i] ? card(C.P[i], i) : ''}`).join('') + `<p role="status" class="small ${C.err ? 'late' : 'soft'}">${C.busy ? 'Hermes is answering. This can take a minute or two.' : E(C.err || '')}</p>`
     + (C.busy ? '' : w ? '<div class="row"><button type="button" class="btn" data-ag="again">Try again</button></div>' : C.L.length > 19 ? '<p class="soft small">Start a new question to keep going.</p>' : `<label class="alab" for="aMore">Follow-up</label><textarea id="aMore" rows="2"></textarea><div class="row"><button type="button" class="btn" data-ag="more">Ask</button></div>`);
   if($('#aMore')){ $('#aMore').value = typed; if(had) $('#aMore').focus(); } }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function run(){ const C = conv; C.busy = true; C.err = ''; drawAns(); $('#aAsk').disabled = true;
   try { const j = await ctx.api('/api/agent/ask', {method:'POST', json:{apps:C.apps, messages:C.L}}); let miss = 0;
     for(;;){ await wait(1500); let r; try { r = await ctx.api('/api/agent/job?id=' + encodeURIComponent(j.id)); miss = 0; } catch(e) { if(e.status === 404 || ++miss > 20) throw e; continue; }
-      if(r.state === 'done'){ C.L.push({role:'assistant', content:r.text}); break; } if(r.state === 'error') throw new Error(r.error); }
+      if(r.state === 'done'){ C.L.push({role:'assistant', content:r.text}); propose(C, r.text); break; } if(r.state === 'error') throw new Error(r.error); }
   } catch(e) { C.err = e.message || 'Hermes couldn’t answer.'; }
   C.busy = false; if(conv === C){ drawAns(); if($('#aAsk')) $('#aAsk').disabled = false; } }
 function askNow(){ $('#aSay2').textContent = q.trim() ? '' : 'Pick an example or type a question first.'; if(!q.trim()){ $('#aQ').focus(); return; } if(conv && conv.busy) return;
@@ -95,5 +119,7 @@ ctx.box.addEventListener('click', e => { const b = e.target.closest('[data-topic
   else { const [id, i] = b.dataset.ex.split(':').map(Number), a = A.find(x => x.id === id), x = a.examples[i]; q = x.q; $('#aQ').value = q; a.sections.forEach(s => on.delete(id + ':' + s.id)); x.use.forEach(u => on.add(id + ':' + u)); }
   say(''); update(); });
 ctx.box.addEventListener('change', e => { const p = e.target.dataset.part; if(p){ if(e.target.checked) on.add(p); else on.delete(p); update(); } });
+ctx.box.addEventListener('change', e => { const c = e.target.dataset.chg; if(c && conv && conv.P){ const [i, k] = c.split(':'); conv.P[i].rows[k].on = e.target.checked; drawAns(); const f = $(`[data-chg="${c}"]`); if(f) f.focus(); } });
+ctx.box.addEventListener('click', e => { const b = e.target.closest('[data-dec]'); if(!b || !conv || !conv.P) return; const [i, w] = b.dataset.dec.split(':'), P = conv.P[i]; if(P && P.state === (w === 'undo' ? 'saved' : 'ask')) decide(conv, P, w); });
 return {open(){ Promise.all([ctx.api('/api/ask'), ctx.api('/api/agent').catch(() => ({}))]).then(([r, g]) => { agent = !!g.connected; if(!agent) conv = null; const L = r.apps.map(tidy).filter(Boolean), o = ctx.order(L.map(x => x.a)); A = L.sort((x, y) => o.indexOf(x.a) - o.indexOf(y.a)); draw(); }).catch(ctx.fail); }};
 };
