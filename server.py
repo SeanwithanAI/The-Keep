@@ -1490,15 +1490,35 @@ def agent_run(job, k, who, messages):
         job.update(state="error", error="Something went wrong while asking Hermes.")
 
 
-def agent_start(uid, k, who, messages):
-    """Runs on its own, so a locked phone or a slow model doesn't lose the answer. Answers stay in memory for 30 minutes."""
+AGENT_TALK_MAX = 262144
+AGENT_TALK_KEYS = ("q", "key", "apps", "dec", "note", "seen")
+
+
+def agent_talk_clean(d):
+    """What the Ask AI page needs to show a conversation again: the question, the codes for names, and what was decided."""
+    if not isinstance(d, dict):
+        return None
+    d = {x: d[x] for x in AGENT_TALK_KEYS if x in d}
+    return d if len(json.dumps(d)) <= AGENT_TALK_MAX else None
+
+
+def agent_start(uid, k, who, messages, talk=None):
+    """Runs on its own, so a locked phone or a slow model doesn't lose the answer. Answers stay in memory for 30 minutes.
+    With talk (a question from the Ask AI page) the person's latest conversation stays for a day, so it can be picked up
+    after a reload or on another device. Memory only: it's never written to disk and is gone after a restart."""
     with AGENT_LOCK:
-        for i in [i for i, j in AGENT_JOBS.items() if j["at"] < now() - 1800]:
+        for i in [i for i, j in AGENT_JOBS.items() if j["at"] < now() - (86400 if j.get("talk") else 1800)]:
             del AGENT_JOBS[i]
         if sum(j["uid"] == uid and j["state"] == "wait" for j in AGENT_JOBS.values()) >= 2:
             raise HTTPError(429, "Hermes is still answering your last questions.")
         jid = secrets.token_urlsafe(16)
-        job = AGENT_JOBS[jid] = {"uid": uid, "state": "wait", "at": now(), "who": who}
+        if talk is not None:
+            for i in [i for i, j in AGENT_JOBS.items() if j["uid"] == uid and j.get("talk") is not None]:
+                if AGENT_JOBS[i]["state"] == "wait":
+                    AGENT_JOBS[i].update(talk=None, messages=None)     # still running, but no longer the one to come back to
+                else:
+                    del AGENT_JOBS[i]
+        job = AGENT_JOBS[jid] = {"uid": uid, "state": "wait", "at": now(), "who": who, "talk": talk, "messages": messages if talk is not None else None}
     threading.Thread(target=agent_run, args=(job, k, who, messages), daemon=True).start()
     return {"id": jid, "who": who}
 
@@ -1508,6 +1528,23 @@ def agent_job(uid, jid):
     if not j or j["uid"] != uid:
         raise HTTPError(404, "That answer isn't here any more. Ask again.")
     return {x: j[x] for x in ("state", "who", "text", "error") if x in j}
+
+
+def agent_talk(uid, change=None):
+    """The person's latest conversation, or {} when there is none. change: {"id", and any of dec, note, seen}."""
+    with AGENT_LOCK:
+        jid, j = next(((i, j) for i, j in AGENT_JOBS.items() if j["uid"] == uid and j.get("talk") is not None and j["at"] > now() - 86400), (None, None))
+        if change is not None:
+            if not j or change.get("id") != jid:
+                raise HTTPError(404, "That conversation isn't here any more.")
+            t = agent_talk_clean(dict(j["talk"], **{x: change[x] for x in ("dec", "note", "seen") if x in change}))
+            if t is None:
+                raise HTTPError(413, "That's too much to keep.")
+            j["talk"] = t
+            return {"ok": True}
+        if not j:
+            return {}
+        return dict({x: j[x] for x in ("state", "text", "error") if x in j}, id=jid, talk=j["talk"], messages=j["messages"])
 
 
 WEATHER_CACHE = {}
@@ -3146,14 +3183,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return None, routes
 
-    def agent_ask(self, user, kinds, messages):
+    def agent_ask(self, user, kinds, messages, talk=None):
         """More than one kind of topic, or none, goes to the private agent."""
         k, routes = self.agent_link(user["id"])
         if not k:
             raise HTTPError(409, "Connect Hermes for answers in Settings first.")
         kinds, msgs = set(kinds), agent_messages(messages)
         self.conn.commit()
-        return agent_start(user["id"], k, routes[kinds.pop() if len(kinds) == 1 else "private"], msgs)
+        return agent_start(user["id"], k, routes[kinds.pop() if len(kinds) == 1 else "private"], msgs, talk)
 
     def api_agent(self, method, path, user):
         c, uid = self.conn, user["id"]
@@ -3162,6 +3199,8 @@ class Handler(BaseHTTPRequestHandler):
             return view()
         if path == "/api/agent/job" and method != "POST":
             return self.send_json(agent_job(uid, self.q("id")))
+        if path == "/api/agent/talk" and method != "POST":
+            return self.send_json(agent_talk(uid))
         if method != "POST":
             raise HTTPError(404, "Not found")
         d = self.read_json(limit=1 << 20)
@@ -3169,8 +3208,13 @@ class Handler(BaseHTTPRequestHandler):
             raise HTTPError(400, "That couldn't be read.")
         if path == "/api/agent/ask":
             pages = [self.page_by_id(i) for i in (d.get("apps") if isinstance(d.get("apps"), list) else [])[:50] if type(i) is int]
-            return self.send_json(self.agent_ask(user, [agent_kind(p["title"]) for p in pages if p and can_view(c, user, p)], d.get("messages")))
+            return self.send_json(self.agent_ask(user, [agent_kind(p["title"]) for p in pages if p and can_view(c, user, p)], d.get("messages"), agent_talk_clean(d.get("talk"))))
+        if path == "/api/agent/talk":
+            return self.send_json(agent_talk(uid, d))
         if path == "/api/agent/disconnect":
+            with AGENT_LOCK:
+                for i in [i for i, j in AGENT_JOBS.items() if j["uid"] == uid and j.get("talk") is not None and j["state"] != "wait"]:
+                    del AGENT_JOBS[i]
             k, old = self.agent_link(uid)[0], c.execute("SELECT who, sid FROM agent_chats WHERE user_id=?", (uid,)).fetchall()
             c.execute("DELETE FROM agent_links WHERE user_id=?", (uid,))
             c.execute("DELETE FROM agent_chats WHERE user_id=?", (uid,))

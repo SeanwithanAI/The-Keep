@@ -414,7 +414,8 @@ document.addEventListener('click', e => {
 });
 const recolor = () => { for(const f of F.values()) if(f.el.contentWindow) f.el.contentWindow.postMessage({keepTheme:skin()}, '*'); };
 addEventListener('pv-theme', recolor);
-const asker = window.PVAsk({api:ctx.api, change:doIn, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace))});
+const asker = window.PVAsk({api:ctx.api, change:doIn, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace)), ready:() => ctx.allApps.length > 0});
+asker.resume();
 new MutationObserver(recolor).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 document.addEventListener('visibilitychange', () => { if(!document.hidden && ctx.me && !ctx.me.must_change) load(); });
 return {draw, load, section, closeSection, dropFrame, sectionName:() => sec ? short(sec.title) : '', short, ask:() => asker.open(), grouped, catOf, catNames:() => { const L = [...new Set([...GROUPS.map(g => g[0]), 'Other', ...ctx.apps.map(catOf)])]; return L.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)); }, settings, bounds:() => gl && gl.bounds && gl.bounds()};
