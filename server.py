@@ -39,7 +39,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-27 mk6"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-27 mk7"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1323,7 +1323,7 @@ AGENT_TOPICS = {"private": "trackers", "language": "study", "fun": "default"}
 AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house", "private")]
 AGENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
 AGENT_WAIT = int(os.environ.get("AGENT_WAIT", "300"))
-AGENT_SYSTEM = ("You are answering a question from The Keep, the user's private home app. You have no tools here, so answer only from the text below. "
+AGENT_SYSTEM = ("You are answering a question from The Keep, the user's private home app. You have no tools here, so answer only from what's below. "
                 "Names may be codes such as \"Bill A\": use them exactly as written. If the message asks for a specific reply format, follow it exactly.")
 AGENT_JOBS = {}
 AGENT_LOCK = threading.Lock()
@@ -1380,16 +1380,35 @@ def agent_check(k, who):
         raise AgentError("The %s agent still has tools turned on for API requests, so nothing was sent." % who)
 
 
+AGENT_PHOTO = re.compile(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}")
+AGENT_PHOTO_MAX = 4 << 20
+
+
 def agent_messages(L):
+    """Text both ways. The first question may also carry one photo: [{type: text}, {type: image_url}], as a data: URL
+    only, so nothing here can make Hermes fetch an address."""
     if not isinstance(L, list) or not 1 <= len(L) <= 21 or len(L) % 2 == 0:
         raise HTTPError(400, "That question couldn't be read.")
-    out = []
+    out, size = [], 0
     for i, m in enumerate(L):
         t = m.get("content") if isinstance(m, dict) else None
+        photo = None
+        if i == 0 and isinstance(t, list):
+            try:
+                (a, b), t = t, None
+                if a["type"] == "text" and b["type"] == "image_url":
+                    t, photo = a["text"], b["image_url"]["url"]
+            except (KeyError, TypeError, ValueError):
+                t = None
+            if not isinstance(photo, str) or len(photo) > AGENT_PHOTO_MAX:
+                raise HTTPError(413 if isinstance(photo, str) else 400, "That photo is too big to send." if isinstance(photo, str) else "That question couldn't be read.")
+            if not AGENT_PHOTO.fullmatch(photo):
+                raise HTTPError(400, "That photo couldn't be read.")
         if not isinstance(t, str) or not t.strip() or m.get("role") != ("assistant" if i % 2 else "user"):
             raise HTTPError(400, "That question couldn't be read.")
-        out.append({"role": m["role"], "content": t})
-    if sum(len(m["content"]) for m in out) > 200000:
+        size += len(t)
+        out.append({"role": m["role"], "content": [{"type": "text", "text": t}, {"type": "image_url", "image_url": {"url": photo}}] if photo else t})
+    if size > 200000:
         raise HTTPError(413, "That's too much to send at once. Pick fewer topics.")
     return out
 
@@ -2381,7 +2400,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def route_agent(self, method, tok):
         """A section's own question for Hermes. The section's name decides which agent gets it, not the section itself."""
-        got = self.app_message(method, tok, 1 << 20)
+        got = self.app_message(method, tok, AGENT_PHOTO_MAX + (1 << 20))
         if not got:
             return
         viewer, page, d = got

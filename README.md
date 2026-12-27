@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk6-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27--mk7-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -311,6 +311,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-27 mk7** | **Snap a meal goes to Hermes.** With Hermes connected, Snap meal and label photos in Health go straight to it, and the foods come back ready to check and add. No more copying and pasting. The first time, you see the photo and text before they're sent. |
 | **2026-12-27 mk6** | **Lifelike 3D, and walk through your house.** House has sun and shadows, real siding, roofing and floors, and modeled furniture and fixtures. Materials come from your notes and Costs list, or choose them under Edit → Outside. **Walk** goes through the rooms at eye level: drag to look, tap the floor to move, tap an outlet or appliance for its details. Anything can be marked confirmed in a picture, measured, or a best guess, and the drill check looks wider around a guess. Porches have ceilings, and their steps line up with the door. Nothing you've saved has changed. |
 | **2026-12-27 mk5** | **Menu fix.** The ⋯ menu in House and Cars opens under its button instead of at the edge of the page. |
 | **2026-12-27 mk4** | **Your own house in 3D, and one Planner.** House opens on your own plans, seen from Outside, Inside or Behind walls, and has separate looking and editing modes. The house you live in shows Upkeep; houses you're planning show Budget. The example house is gone, and lights and cameras get a page once Home Assistant is connected. Calendar, To do and Scheduled are now one Planner. The first time a section sends something to Hermes it shows you exactly what, and Health and House swap names for codes. Nothing you've saved has changed. |

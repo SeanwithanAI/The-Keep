@@ -321,7 +321,7 @@
       // Hermes, when it's connected in The Keep's settings: ask([{role: "user", content: "..."}]) -> Promise<text>
       agent: cfg.agent ? {
         ask: function (messages) {
-          return rpc(cfg.agent, { a: "ask", messages: messages }).then(function (j) {
+          return rpc(cfg.agent, { a: "ask", messages: messages }, 120000).then(function (j) {
             var misses = 0;
             return new Promise(function (done, fail) {
               (function look() {
