@@ -1,5 +1,6 @@
 /* Ask AI: one page for everything. Each section prepares a short summary from a fixed list of allowed fields; this page puts the
-   ones you pick under your question as text to copy into any AI chat. The Keep never sends it anywhere. */
+   ones you pick under your question. With Hermes connected in Settings, Ask sends it there and shows the answer here.
+   Otherwise it's text to copy into any AI chat. Nothing is sent until you press the button. */
 window.PVAsk = function (ctx) {
 'use strict';
 const E = ctx.esc, LS = 'pv-ask', CHATS = [['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app']];
@@ -12,7 +13,7 @@ const words = () => store.words.split(/[,\n]/).map(w => w.trim()).filter(w => w.
 const hideWords = t => { for(const w of words()) t = t.replace(wordRe(w), '[hidden]'); return t; };
 const clean = t => { t = hideWords(t.replace(/\s+/g, ' ').trim()); for(const [re, to] of PATTERNS) t = t.replace(re, to); return t; };
 const $ = s => ctx.box.querySelector(s), S = v => typeof v === 'string' ? v : '', arr = v => Array.isArray(v) ? v : [];
-let A = null, on = new Set(), q = '', hide = true, round = true, last = null;
+let agent = false, conv = null, A = null, on = new Set(), q = '', hide = true, round = true, last = null;
 
 /* everything in a summary was written by one of this person's apps: use only the parts we expect */
 function tidy(x){
@@ -43,6 +44,23 @@ async function copy(txt){ try { if(navigator.clipboard && isSecureContext){ awai
 function say(t, bad){ const e = $('#aSay'); e.textContent = t; e.className = 'small ' + (bad ? 'late' : 'good'); }
 async function doCopy(){ if(!q.trim()){ say('Pick an example or type a question first.', true); $('#aQ').focus(); return; } if(last.key.length){ store.key = last.key; keep(); } const ok = await copy(last.text); say(ok ? 'Copied. Paste it into your AI chat.' : 'This browser blocked copying. Select the text and copy it.', !ok); }
 
+const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); }
+/* names in a question become the same codes the summary uses */
+function coded(t, key){ if(hide) for(const [c, real] of key.slice().sort((x, y) => y[1].length - x[1].length)) if(real.length > 2) t = t.replace(wordRe(real), () => c); return clean(t); }
+function drawAns(){ const b = $('#aAns'); if(!b) return; b.hidden = !conv; if(!conv) return; const C = conv, w = C.L[C.L.length - 1].role === 'user', dt = t => decode(t, C.key), f = $('#aMore'), had = f && document.activeElement === f, typed = f ? f.value : '';
+  b.innerHTML = `<h2>Hermes</h2>` + C.L.map((m, i) => i === 0 ? `<p class="soft">${E(C.q)}</p>` : m.role === 'user' ? `<p class="soft">${E(dt(m.content))}</p>` : `<div class="ans">${md(dt(m.content))}</div>`).join('') + `<p role="status" class="small ${C.err ? 'late' : 'soft'}">${C.busy ? 'Hermes is answering. This can take a minute or two.' : E(C.err || '')}</p>`
+    + (C.busy ? '' : w ? '<div class="row"><button type="button" class="btn" data-ag="again">Try again</button></div>' : C.L.length > 19 ? '<p class="soft small">Start a new question to keep going.</p>' : `<label class="alab" for="aMore">Follow-up</label><textarea id="aMore" rows="2"></textarea><div class="row"><button type="button" class="btn" data-ag="more">Ask</button></div>`);
+  if($('#aMore')){ $('#aMore').value = typed; if(had) $('#aMore').focus(); } }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function run(){ const C = conv; C.busy = true; C.err = ''; drawAns(); $('#aAsk').disabled = true;
+  try { const j = await ctx.api('/api/agent/ask', {method:'POST', json:{apps:C.apps, messages:C.L}}); let miss = 0;
+    for(;;){ await wait(1500); let r; try { r = await ctx.api('/api/agent/job?id=' + encodeURIComponent(j.id)); miss = 0; } catch(e) { if(e.status === 404 || ++miss > 20) throw e; continue; }
+      if(r.state === 'done'){ C.L.push({role:'assistant', content:r.text}); break; } if(r.state === 'error') throw new Error(r.error); }
+  } catch(e) { C.err = e.message || 'Hermes couldn’t answer.'; }
+  C.busy = false; if(conv === C){ drawAns(); if($('#aAsk')) $('#aAsk').disabled = false; } }
+function askNow(){ $('#aSay2').textContent = q.trim() ? '' : 'Pick an example or type a question first.'; if(!q.trim()){ $('#aQ').focus(); return; } if(conv && conv.busy) return;
+  conv = {q:q.trim(), key:last.key, apps:A.filter(a => used(a).length).map(a => a.id), L:[{role:'user', content:last.text}]}; run(); $('#aAns').scrollIntoView({block:'nearest'}); }
+
 function update(){
   last = build(); $('#aOut').value = last.text; $('#aLen').textContent = last.text.length.toLocaleString('en-US') + ' characters'; $('#aSwap').hidden = !last.changed;
   $('#aNone').hidden = last.names.length > 0; $('#aBack').hidden = !(last.key.length || store.key.length);
@@ -54,15 +72,16 @@ function update(){
 function draw(){
   if(!A.length){ ctx.box.innerHTML = '<div class="pnl"><p class="soft">Nothing to ask about yet. Open a section you’ve added something to, then come back.</p></div>'; return; }
   ctx.box.innerHTML = `<div class="ask"><div class="pnl"><h2>What’s it about?</h2><div class="chips2" role="group" aria-label="Topics">${A.map(a => `<button type="button" class="chip" data-topic="${a.id}" aria-pressed="false">${E(a.name)}</button>`).join('')}</div>
-    <label class="alab" for="aQ">Your question</label><textarea id="aQ" rows="3" placeholder="Can I afford a week off in June?"></textarea><p class="soft small" id="aSwap" hidden>The copied text leaves out some details from your question, such as names or phone numbers.</p>
+    <label class="alab" for="aQ">Your question</label><textarea id="aQ" rows="3" placeholder="Can I afford a week off in June?"></textarea><p class="soft small" id="aSwap" hidden>What’s shared leaves out some details from your question, such as names or phone numbers.</p>${agent ? '<div class="row"><button type="button" class="btn primary" id="aAsk">Ask Hermes</button></div><p id="aSay2" role="status" class="small late"></p>' : ''}
     <p class="soft small">Or start with one of these</p><div class="chips2" id="aEx"></div>
     <details><summary>Choose exactly what’s shared</summary><div id="aFine"></div></details>
     <details><summary>Privacy</summary><div class="opt"><label><input type="checkbox" id="aHide"${hide ? ' checked' : ''}><span>Swap names for codes<span class="soft small block">A bill or person becomes “Bill A” or “Person A”.</span></span></label></div><div class="opt"><label><input type="checkbox" id="aRound"${round ? ' checked' : ''}><span>Round amounts</span></label></div>
       <label class="alab" for="aW">Always hide these words</label><input id="aW" autocomplete="off" placeholder="Names, employer, town, separated by commas"></details></div>
-  <div class="pnl"><div class="top"><h2>What gets copied</h2><span class="soft small" id="aLen"></span></div><textarea id="aOut" rows="16" readonly aria-label="What gets copied"></textarea><p class="soft small" id="aNone">No topic is picked, so the AI would only see your question.</p>
-    <p class="soft small">Read it before you paste it. The Keep can’t spot every personal detail, and the AI company sees what you paste.</p>
-    <div class="row"><button type="button" class="btn primary" id="aCopy">Copy</button>${CHATS.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener noreferrer" data-go>Copy, open ${n}</a>`).join('')}</div><p id="aSay" role="status" class="small"></p>
-    <details id="aBack" hidden><summary>Put the real names back in an answer</summary><textarea id="aIn" rows="4" aria-label="The AI’s answer" placeholder="Paste the answer here. It stays in this browser."></textarea><div id="aDec"></div></details></div></div>`;
+  <div class="leftcol"><div class="pnl" id="aAns" hidden></div><div class="pnl"><div class="top"><h2>${agent ? 'What gets sent' : 'What gets copied'}</h2><span class="soft small" id="aLen"></span></div><textarea id="aOut" rows="16" readonly aria-label="${agent ? 'What gets sent' : 'What gets copied'}"></textarea><p class="soft small" id="aNone">No topic is picked, so the AI would only see your question.</p>
+    <p class="soft small">${agent ? 'The Keep can’t spot every personal detail, so read it first. Hermes passes it to the AI that agent uses.' : 'Read it before you paste it. The Keep can’t spot every personal detail, and the AI company sees what you paste.'}</p>
+    ${agent ? '<details><summary>Use another AI instead</summary>' : ''}<div class="row"><button type="button" class="btn${agent ? '' : ' primary'}" id="aCopy">Copy</button>${CHATS.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener noreferrer" data-go>Copy, open ${n}</a>`).join('')}</div>${agent ? '</details>' : ''}<p id="aSay" role="status" class="small"></p>
+    <details id="aBack" hidden><summary>Put the real names back in an answer</summary><textarea id="aIn" rows="4" aria-label="The AI’s answer" placeholder="Paste the answer here. It stays in this browser."></textarea><div id="aDec"></div></details></div></div></div>`;
+  if(agent) $('#aAsk').onclick = askNow; drawAns();
   $('#aQ').value = q; $('#aW').value = store.words;
   $('#aQ').oninput = e => { q = e.target.value; say(''); update(); }; $('#aW').oninput = e => { store.words = e.target.value; keep(); update(); };
   $('#aHide').onchange = e => { hide = e.target.checked; update(); }; $('#aRound').onchange = e => { round = e.target.checked; update(); };
@@ -70,10 +89,11 @@ function draw(){
   for(const a of ctx.box.querySelectorAll('[data-go]')) a.onclick = e => { if(!q.trim()) e.preventDefault(); doCopy(); };
   update();
 }
+ctx.box.addEventListener('click', e => { const g = e.target.closest('[data-ag]'); if(!g || !conv || conv.busy) return; if(g.dataset.ag === 'more'){ const t = coded($('#aMore').value, conv.key); if(!t) return; conv.L.push({role:'user', content:t}); $('#aMore').value = ''; } run(); });
 ctx.box.addEventListener('click', e => { const b = e.target.closest('[data-topic],[data-ex]'); if(!b) return;
   if(b.dataset.topic){ const a = A.find(x => x.id === +b.dataset.topic), ids = a.sections.map(s => a.id + ':' + s.id); if(ids.some(i => on.has(i))) ids.forEach(i => on.delete(i)); else a.sections.filter(s => s.on).forEach(s => on.add(a.id + ':' + s.id)); }
   else { const [id, i] = b.dataset.ex.split(':').map(Number), a = A.find(x => x.id === id), x = a.examples[i]; q = x.q; $('#aQ').value = q; a.sections.forEach(s => on.delete(id + ':' + s.id)); x.use.forEach(u => on.add(id + ':' + u)); }
   say(''); update(); });
 ctx.box.addEventListener('change', e => { const p = e.target.dataset.part; if(p){ if(e.target.checked) on.add(p); else on.delete(p); update(); } });
-return {open(){ ctx.api('/api/ask').then(r => { const L = r.apps.map(tidy).filter(Boolean), o = ctx.order(L.map(x => x.a)); A = L.sort((x, y) => o.indexOf(x.a) - o.indexOf(y.a)); draw(); }).catch(ctx.fail); }};
+return {open(){ Promise.all([ctx.api('/api/ask'), ctx.api('/api/agent').catch(() => ({}))]).then(([r, g]) => { agent = !!g.connected; if(!agent) conv = null; const L = r.apps.map(tidy).filter(Boolean), o = ctx.order(L.map(x => x.a)); A = L.sort((x, y) => o.indexOf(x.a) - o.indexOf(y.a)); draw(); }).catch(ctx.fail); }};
 };

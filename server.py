@@ -39,7 +39,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-27"   # bump with every update: the date; a second release that day is "mk1", then mk2, mk3...
+VERSION = "2026-12-27 mk2"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -172,6 +172,9 @@ CREATE TABLE IF NOT EXISTS cal_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS ha_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS agent_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '{}');
 CREATE TABLE IF NOT EXISTS bank_links(
@@ -1263,6 +1266,119 @@ def ha_view(states, v):
     return out
 
 
+# ---- Asking Hermes. Fixed rules pick the agent, so no AI reads the question first to decide where it goes. Only an agent
+# with every tool turned off for API requests is used: a question from here can get an answer, never run anything.
+# The address and key are encrypted with secret.key and never go back to a browser.
+AGENT_TOPICS = {"private": "trackers", "language": "study", "fun": "default"}
+AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house", "private")]
+AGENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
+AGENT_WAIT = int(os.environ.get("AGENT_WAIT", "300"))
+AGENT_SYSTEM = ("You are answering a question from The Keep, the user's private home app. You have no tools here, so answer only from the text below. "
+                "Names may be codes such as \"Bill A\": use them exactly as written. If the message asks for a specific reply format, follow it exactly.")
+AGENT_JOBS = {}
+AGENT_LOCK = threading.Lock()
+
+
+class AgentError(Exception):
+    pass
+
+
+def agent_kind(title):
+    """Which rule a section falls under. Anything unknown is treated as private."""
+    return next((k for rx, k in AGENT_KINDS if re.search(rx, title, re.I)), "private")
+
+
+def agent_call(k, who, path, data=None, timeout=15):
+    req = urllib.request.Request("%s/p/%s/v1/%s" % (k["url"], who, path), data=None if data is None else json.dumps(data).encode(),
+                                 headers={"Authorization": "Bearer " + k["key"], "Content-Type": "application/json", "User-Agent": "TheKeep/%s" % VERSION})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
+            raw = r.read((2 << 20) + 1)
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            raise AgentError("Hermes didn't accept the key for the %s agent." % who)
+        if e.code == 404:
+            raise AgentError("Hermes has no agent called %s at that address." % who)
+        if e.code == 429:
+            raise AgentError("Hermes is busy. Try again in a minute.")
+        raise AgentError("Hermes answered with an error (%d)." % e.code)
+    except TimeoutError:
+        raise AgentError("Hermes took too long to answer. Try again.")
+    except Exception as e:
+        if "timed out" in str(e):
+            raise AgentError("Hermes took too long to answer. Try again.")
+        raise AgentError("Couldn't reach Hermes from your server. Check the address and that its API server is on.")
+    try:
+        if len(raw) > 2 << 20:
+            raise ValueError
+        d = json.loads(raw)
+        if not isinstance(d, dict):
+            raise ValueError
+        return d
+    except ValueError:
+        raise AgentError("That address answered, but not like Hermes does.")
+
+
+def agent_check(k, who):
+    """Refuse an agent that could do anything besides answer. Asked before every question, in case its settings changed."""
+    L = agent_call(k, who, "toolsets").get("data")
+    if not isinstance(L, list) or not L or not all(isinstance(x, dict) and type(x.get("enabled")) is bool for x in L):
+        raise AgentError("Couldn't confirm that the %s agent is answer-only, so nothing was sent." % who)
+    if any(x["enabled"] for x in L):
+        raise AgentError("The %s agent still has tools turned on for API requests, so nothing was sent." % who)
+
+
+def agent_messages(L):
+    if not isinstance(L, list) or not 1 <= len(L) <= 21 or len(L) % 2 == 0:
+        raise HTTPError(400, "That question couldn't be read.")
+    out = []
+    for i, m in enumerate(L):
+        t = m.get("content") if isinstance(m, dict) else None
+        if not isinstance(t, str) or not t.strip() or m.get("role") != ("assistant" if i % 2 else "user"):
+            raise HTTPError(400, "That question couldn't be read.")
+        out.append({"role": m["role"], "content": t})
+    if sum(len(m["content"]) for m in out) > 200000:
+        raise HTTPError(413, "That's too much to send at once. Pick fewer topics.")
+    return out
+
+
+def agent_run(job, k, who, messages):
+    try:
+        agent_check(k, who)
+        d = agent_call(k, who, "chat/completions", {"model": who, "stream": False, "messages": [{"role": "system", "content": AGENT_SYSTEM}] + messages}, AGENT_WAIT)
+        try:
+            text = d["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError):
+            text = None
+        if not isinstance(text, str) or not text.strip():
+            raise AgentError("Hermes sent back an empty answer. Try again.")
+        job.update(state="done", text=text)
+    except AgentError as e:
+        job.update(state="error", error=str(e))
+    except Exception:
+        job.update(state="error", error="Something went wrong while asking Hermes.")
+
+
+def agent_start(uid, k, who, messages):
+    """Runs on its own, so a locked phone or a slow model doesn't lose the answer. Answers stay in memory for 30 minutes."""
+    with AGENT_LOCK:
+        for i in [i for i, j in AGENT_JOBS.items() if j["at"] < now() - 1800]:
+            del AGENT_JOBS[i]
+        if sum(j["uid"] == uid and j["state"] == "wait" for j in AGENT_JOBS.values()) >= 2:
+            raise HTTPError(429, "Hermes is still answering your last questions.")
+        jid = secrets.token_urlsafe(16)
+        job = AGENT_JOBS[jid] = {"uid": uid, "state": "wait", "at": now(), "who": who}
+    threading.Thread(target=agent_run, args=(job, k, who, messages), daemon=True).start()
+    return {"id": jid, "who": who}
+
+
+def agent_job(uid, jid):
+    j = AGENT_JOBS.get(str(jid))
+    if not j or j["uid"] != uid:
+        raise HTTPError(404, "That answer isn't here any more. Ask again.")
+    return {x: j[x] for x in ("state", "who", "text", "error") if x in j}
+
+
 WEATHER_CACHE = {}
 WEATHER_LOCK = threading.Lock()
 
@@ -1864,6 +1980,9 @@ class Handler(BaseHTTPRequestHandler):
         if rel == "__link__":
             self.form_mode()
             return self.route_link(method, tok)
+        if rel == "__agent__":
+            self.form_mode()
+            return self.route_agent(method, tok)
         if rel == "__source__" and method in ("GET", "HEAD"):
             # the app's own file, exactly as stored (without PageVault's additions), for "Download this app"
             if not tok:
@@ -1962,6 +2081,8 @@ class Handler(BaseHTTPRequestHandler):
                    "home": "/a/%s/" % page["slug"]}
             if token and self.q("keep") in ("dark", "light"):     # shown inside The Keep's own menu, in its colors
                 cfg["embed"] = self.q("keep")
+                if self.agent_link(viewer["id"])[0]:
+                    cfg["agent"] = "/v/%s/__agent__" % token
             elif token and viewer:
                 cfg["nav"] = {"home": "/", "apps": nav_apps(self.conn, viewer, page, token),
                               "pos": get_prefs(self.conn, viewer["id"]).get("nav"), "save": "/v/%s/__nav__" % token}
@@ -2146,6 +2267,19 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(d, dict):
             raise HTTPError(400, "Invalid message")
         return viewer, page, d
+
+    def route_agent(self, method, tok):
+        """A section's own question for Hermes. The section's name decides which agent gets it, not the section itself."""
+        got = self.app_message(method, tok, 1 << 20)
+        if not got:
+            return
+        viewer, page, d = got
+        try:
+            if d.get("a") == "get":
+                return self.send_json(agent_job(viewer["id"], d.get("id")))
+            return self.send_json(self.agent_ask(viewer, [agent_kind(page["title"])], d.get("messages")))
+        except HTTPError as e:
+            return self.send_json({"error": e.msg if hasattr(e, "msg") else str(e)}, getattr(e, "code", 400))
 
     def route_link(self, method, tok):
         """Links: small named values one person's apps share with each other (for example A Better Language
@@ -2541,6 +2675,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/house") and method in ("GET", "HEAD", "POST"):
             return self.api_house(method, path, user)
+        if path.startswith("/api/agent") and method in ("GET", "HEAD", "POST"):
+            return self.api_agent(method, path, user)
         if path.startswith("/api/hermes") and method in ("GET", "HEAD", "POST"):
             return self.api_hermes(method, path, user)
 
@@ -2789,6 +2925,77 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/api/house/cam", "/api/house/set"):
                 raise HTTPError(502, str(e))
             self.send_json({"connected": True, "err": e.kind, "msg": str(e), "devices": [], "cameras": [], "sensors": [], "energy": {}, "roles": {}})
+
+    def agent_link(self, uid):
+        r = self.conn.execute("SELECT * FROM agent_links WHERE user_id=?", (uid,)).fetchone()
+        if not r:
+            return None, {}
+        try:
+            v = json.loads(r["v"])
+        except ValueError:
+            v = {}
+        routes = {t: v[t] if isinstance(v.get(t), str) and AGENT_NAME.fullmatch(v[t]) else w for t, w in AGENT_TOPICS.items()}
+        try:
+            return json.loads(unseal(r["enc"])), routes
+        except Exception:
+            return None, routes
+
+    def agent_ask(self, user, kinds, messages):
+        """More than one kind of topic, or none, goes to the private agent."""
+        k, routes = self.agent_link(user["id"])
+        if not k:
+            raise HTTPError(409, "Connect Hermes for answers in Settings first.")
+        kinds, msgs = set(kinds), agent_messages(messages)
+        self.conn.commit()
+        return agent_start(user["id"], k, routes[kinds.pop() if len(kinds) == 1 else "private"], msgs)
+
+    def api_agent(self, method, path, user):
+        c, uid = self.conn, user["id"]
+        view = lambda: self.send_json({"connected": bool(self.agent_link(uid)[0]), "routes": self.agent_link(uid)[1] or dict(AGENT_TOPICS), "admin": bool(user["is_admin"])})
+        if path == "/api/agent" and method != "POST":
+            return view()
+        if path == "/api/agent/job" and method != "POST":
+            return self.send_json(agent_job(uid, self.q("id")))
+        if method != "POST":
+            raise HTTPError(404, "Not found")
+        d = self.read_json(limit=1 << 20)
+        if not isinstance(d, dict):
+            raise HTTPError(400, "That couldn't be read.")
+        if path == "/api/agent/ask":
+            pages = [self.page_by_id(i) for i in (d.get("apps") if isinstance(d.get("apps"), list) else [])[:50] if type(i) is int]
+            return self.send_json(self.agent_ask(user, [agent_kind(p["title"]) for p in pages if p and can_view(c, user, p)], d.get("messages")))
+        if path == "/api/agent/disconnect":
+            c.execute("DELETE FROM agent_links WHERE user_id=?", (uid,))
+            c.commit()
+            return view()
+        if path not in ("/api/agent/connect", "/api/agent/routes"):
+            raise HTTPError(404, "Not found")
+        if not user["is_admin"]:          # the server will open this address, so only the owner may choose it
+            raise HTTPError(403, "Only the admin can connect Hermes.")
+        k, routes = self.agent_link(uid)
+        r = d.get("routes") if isinstance(d.get("routes"), dict) else {}
+        routes = {t: str(r.get(t) or routes.get(t) or w).strip().lower() for t, w in AGENT_TOPICS.items()}
+        if not all(AGENT_NAME.fullmatch(w) for w in routes.values()):
+            raise HTTPError(400, "Use an agent's name as Hermes shows it, like trackers.")
+        if path.endswith("connect"):
+            k = {"url": ha_url(d.get("url")), "key": re.sub(r"\s+", "", str(d.get("key") or ""))}
+            if not k["url"]:
+                raise HTTPError(400, "Enter the address like http://192.168.1.50:8642")
+            if not re.fullmatch(r"[\x21-\x7e]{16,500}", k["key"]):
+                raise HTTPError(400, "Paste the whole API key. It has at least 16 characters.")
+        elif not k:
+            raise HTTPError(409, "Connect Hermes first.")
+        c.commit()
+        try:
+            for who in sorted(set(routes.values())):
+                agent_check(k, who)
+        except AgentError as e:
+            t = str(e).replace(", so nothing was sent.", ".")
+            raise HTTPError(400, t + (" In Hermes, set platform_toolsets, api_server to [] for that agent, then try again." if "tools" in t else ""))
+        c.execute("INSERT INTO agent_links(user_id, enc, created, v) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enc=excluded.enc, v=excluded.v",
+                  (uid, seal(json.dumps(k)), now(), json.dumps(routes)))
+        c.commit()
+        return view()
 
     def hermes_view(self, uid):
         st = hermes_state(self.conn, uid)

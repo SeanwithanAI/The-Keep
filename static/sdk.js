@@ -318,6 +318,24 @@
         put: function (name, value) { return rpc(cfg.link, { a: "put", name: name, value: value }); },
         remove: function (name) { return rpc(cfg.link, { a: "remove", name: name }); }
       } : null,
+      // Hermes, when it's connected in The Keep's settings: ask([{role: "user", content: "..."}]) -> Promise<text>
+      agent: cfg.agent ? {
+        ask: function (messages) {
+          return rpc(cfg.agent, { a: "ask", messages: messages }).then(function (j) {
+            var misses = 0;
+            return new Promise(function (done, fail) {
+              (function look() {
+                setTimeout(function () {
+                  rpc(cfg.agent, { a: "get", id: j.id }).then(function (r) {
+                    misses = 0;
+                    if (r.state === "done") done(r.text); else if (r.state === "error") fail(new Error(r.error)); else look();
+                  }, function (e) { if (e.status === 404 || ++misses > 20) fail(e); else look(); });
+                }, 1500);
+              })();
+            });
+          });
+        }
+      } : null,
       bank: cfg.bank ? {
         status: function () { return rpc(cfg.bank, { a: "status" }); },
         connect: function (token) { return rpc(cfg.bank, { a: "connect", token: token }, 60000); },

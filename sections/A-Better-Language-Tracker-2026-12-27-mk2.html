@@ -374,7 +374,7 @@
 <body>
 <div id="nojs" style="max-width:560px;width:calc(100% - 32px);box-sizing:border-box;margin:40px auto;padding:22px 24px;border:1px solid #E4E7EC;border-radius:16px;background:#fff;color:#101828;font:15px/1.6 system-ui,-apple-system,sans-serif">
   <h1 style="font-size:24px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em">A Better Language Tracker</h1>
-  <p style="margin:0 0 14px;color:#667085;font-weight:600">Study Log &amp; Weekly Quizzes · Version 2026-12-27 · by SeanwithanAI</p>
+  <p style="margin:0 0 14px;color:#667085;font-weight:600">Study Log &amp; Weekly Quizzes · Version 2026-12-27 mk2 · by SeanwithanAI</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Language-Tracker/">seanwithanai.github.io/A-Better-Language-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -386,7 +386,7 @@
   <header>
     <div class="brand"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="A Better Language Tracker logo"><defs><linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B6FD9"/><stop offset="1" stop-color="#2c4a8a"/></linearGradient><linearGradient id="lgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lbg)"/><rect width="64" height="64" rx="15" fill="url(#lgl)"/><path d="M12 14h24a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5H24l-7 6v-6h-5a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#fff"/><path d="M30 29h22a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-4v6l-7-6H30a5 5 0 0 1-5-5V34a5 5 0 0 1 5-5z" fill="#c8442b"/><text x="24" y="32" font-size="15" font-weight="800" text-anchor="middle" fill="#2c4a8a" font-family="system-ui,sans-serif">A</text><text x="41" y="46" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="'Hiragino Sans','Noto Sans JP',system-ui,sans-serif">あ</text><circle cx="52" cy="13" r="5" fill="#fff"/><path d="M49.6 13l1.7 1.7 3.2-3.4" stroke="#2f7d4f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="bname">A Better Language Tracker<small>Study Log &amp; Weekly Quizzes</small><small class="by">by SeanwithanAI</small></span>
-      <span class="ver" id="appVer">2026-12-27</span></div>
+      <span class="ver" id="appVer">2026-12-27 mk2</span></div>
     <div class="headright">
       <span class="syncwrap"><span class="sync" id="sync" role="status">Loading…</span>
       <button type="button" class="nudge" id="nudge" hidden></button></span>
@@ -491,7 +491,7 @@ async function downloadBundle(o){
 }
 
 /* ================================================================ app */
-const APP_NAME = 'A Better Language Tracker', APP_VERSION = '2026-12-27', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Language Tracker', APP_VERSION = '2026-12-27 mk2', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Language-Tracker
 const KEY = 'langtracker-v1', THEME_KEY = 'langtracker-theme';
 const DAY = 864e5, BK_DAYS = 7;
@@ -774,7 +774,7 @@ function wireRevise(el){
     S.plan.prefs[f] = (f === 'wd' || f === 'we' || f === 'off') ? Math.round(num(i.value)) : (i.value.trim() || PREF0[f]); save(); }));
   $('modeReset').onclick = async () => { if(await ask('Replace the plan, goals and flashcard settings for ' + MODES[S.plan.mode].n + ' with a new suggested plan from your available time?', 'Replace')){ setMode(S.plan.mode, true); vSettings(); } };
   $('revAsk').oninput = e => { revAsk = e.target.value; };
-  $('revOpen').onclick = () => openClaude(revisePrompt());
+  $('revOpen').onclick = () => openClaude(revisePrompt(), 'revIn');
   $('revCopy').onclick = () => copyText(revisePrompt(), ok => toast(ok ? 'Request copied' : 'Couldn’t copy'));
   $('revRead').onclick = () => { try{ revDraft = readRevision($('revIn').value); revErr = ''; }catch(e){ revDraft = null; revErr = e.message; } vSettings(); setTimeout(() => { const c = el.querySelector('.revd') || el.querySelector('#modeCard .err'); if(c) c.scrollIntoView({block:'center'}); }, 30); };
   if($('revApply')) $('revApply').onclick = () => { const P = S.plan, D = revDraft;
@@ -1709,7 +1709,7 @@ function planCardHtml(){
 }
 function wirePlan(){
   if(!$('planOpen')) return;
-  $('planOpen').onclick = () => openClaude(planRequest().prompt);
+  $('planOpen').onclick = () => openClaude(planRequest().prompt, 'planReply');
   $('planCopy').onclick = () => copyText(planRequest().prompt, ok => { $('planCopied').textContent = ok ? '✓ Copied' : 'Open “See the prompt” and copy the text'; });
   $('planReply').oninput = e => { planText = e.target.value; };
   $('planSave').onclick = () => { planText = $('planReply').value;
@@ -1781,7 +1781,7 @@ function vQuiz(){
       <ol class="steps">
         <li><b>Get the quiz from ${esc(AIN())}.</b> ${nIds ? 'The request lists ' + nIds + ' cards you’ve learned, each with an ID, so ' + AIN() + ' builds every question from what you’ve studied, in new situations instead of copies of your cards.' : 'The request has your levels, counts and recent words.'}
           <div class="row" style="margin-top:8px"><button class="btn pri" id="openClaude">${AIB()}</button><button class="btn" id="copyPrompt">Copy request</button><span class="saved" id="copied"></span></div>
-          <p class="note" style="margin:6px 0 0">${AI().q ? 'Long requests are copied for you and ' + esc(AIN()) + ' opens in a new chat: just paste.' : 'The request is copied for you: paste it into ' + esc(AIN()) + '.'} You can pick a different AI chat in Settings. <button class="linkish" id="newReq">Make a new request</button></p>
+          <p class="note" style="margin:6px 0 0">${AI().keep ? 'Hermes answers here. Tap <b>Use this answer</b> to fill in the next step.' : AI().q ? 'Long requests are copied for you and ' + esc(AIN()) + ' opens in a new chat: just paste.' : 'The request is copied for you: paste it into ' + esc(AIN()) + '.'} You can pick a different AI chat in Settings. <button class="linkish" id="newReq">Make a new request</button></p>
           <details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">See the prompt</summary><textarea readonly rows="8" style="margin-top:6px;font-size:12.5px">${esc(prompt)}</textarea></details></li>
         <li><b>Paste the reply here</b>, then start the quiz. The tracker checks each question against the cards it sent.
           <textarea id="aiReply" rows="5" placeholder="Paste the whole reply here…" style="margin-top:6px">${esc(aiText)}</textarea>
@@ -1804,7 +1804,7 @@ function vQuiz(){
     </div>
     ${S.quiz && S.quiz.submitted ? `<div class="card"><h2>Last quiz</h2><p class="hint">${S.quiz.source === 'ai' ? 'Weekly quiz' : 'Practice'} · ${S.quiz.result ? S.quiz.result.total.c + ' / ' + S.quiz.result.total.t : ''}</p><button class="btn sm" id="reviewLast">Review answers</button></div>` : ''}`;
   wireCommon(el);
-  $('openClaude').onclick = () => openClaude(prompt);
+  $('openClaude').onclick = () => openClaude(prompt, 'aiReply');
   wirePlan();
   $('newReq').onclick = () => { quizRequest(true); vQuiz(); toast('New request made'); };
   if($('startPractice')) $('startPractice').onclick = () => { const qs = practiceQuiz(12); if(qs.length >= 3) startQuiz(qs, 'practice'); else toast('Not enough cards yet'); };
@@ -1970,7 +1970,7 @@ function jEditorHtml(e){
     <ol class="steps">
       <li><b>Get corrections from ${esc(AIN())}.</b> This saves your entry and sends it with your level${jPoints(l.id).length ? ' and the mistakes you’ve made before' : ''}.
         <div class="row" style="margin-top:8px"><button class="btn pri" id="jAsk">${AIB()}</button><button class="btn" id="jCopy">Copy request</button><button class="btn" id="jDraft">Save draft</button><span class="saved" id="jSaved"></span></div>
-        <p class="note" style="margin:6px 0 0">${AI().q ? 'Long requests are copied for you and ' + esc(AIN()) + ' opens in a new chat: just paste.' : 'The request is copied for you: paste it into ' + esc(AIN()) + '.'} To use a different AI chat, tap <b>Copy request</b> and paste it there, or pick one in Settings.</p>
+        <p class="note" style="margin:6px 0 0">${AI().keep ? 'Hermes answers here. Tap <b>Use this answer</b> to fill in the next step.' : AI().q ? 'Long requests are copied for you and ' + esc(AIN()) + ' opens in a new chat: just paste.' : 'The request is copied for you: paste it into ' + esc(AIN()) + '.'} To use a different AI chat, tap <b>Copy request</b> and paste it there, or pick one in Settings.</p>
         <details id="jSee" style="margin-top:6px"><summary class="small muted" style="cursor:pointer">See the prompt</summary><textarea readonly rows="8" id="jPrompt" style="margin-top:6px;font-size:12.5px"></textarea></details></li>
       <li><b>Paste the reply here</b> and save it.
         <textarea id="jReply" rows="4" placeholder="Paste the whole reply here…" style="margin-top:6px">${esc(jReply)}</textarea>
@@ -2057,7 +2057,7 @@ function vJournal(){
     $('jSee').ontoggle = () => { if($('jSee').open){ const g = grab(); $('jPrompt').value = g.text.trim() ? jPrompt(g) : 'Write your entry first.'; } };
     $('jIdea').onclick = () => { $('jIdeaOut').textContent = '💡 ' + jIdea($('jLang').value); };
     $('jDraft').onclick = () => { if(store()){ vJournal(); $('jSaved').textContent = '✓ Saved'; } };
-    $('jAsk').onclick = () => { const x = store(); if(!x) return; x.sent = true; save(); openClaude(jPrompt(x)); vJournal(); };
+    $('jAsk').onclick = () => { const x = store(); if(!x) return; x.sent = true; save(); openClaude(jPrompt(x), 'jReply'); vJournal(); };
     $('jCopy').onclick = () => { const x = store(); if(!x) return; x.sent = true; save(); vJournal(); copyText(jPrompt(x), ok => { $('jSaved').textContent = ok ? '✓ Copied. Paste it into any AI chat.' : 'Select the text under “See the prompt” and copy it'; if(!ok){ $('jSee').open = true; $('jPrompt').value = jPrompt(x); } }); };
     $('jReply').oninput = ev => { jReply = ev.target.value; };
     $('jSave').onclick = () => { jReply = $('jReply').value; const x = store(); if(!x) return;
@@ -2730,12 +2730,13 @@ const AIS = {
 };
 /* no AI chat is picked until you choose one: until then requests are copied for you to paste anywhere.
    Hermes opens Nous Chat unless you give the address of your own Hermes (Settings → AI chat). */
-const AI = () => { const k = S.ai, a = AIS[k]; if(!a) return {n:'your AI chat', q:null, home:null, unset:true};
+const AI = () => { if(keepHermes()) return {n:'Hermes', q:null, home:null, keep:true}; const k = S.ai, a = AIS[k]; if(!a) return {n:'your AI chat', q:null, home:null, unset:true};
   if(k === 'hermes') return Object.assign({}, a, {home: (S.aiHermesUrl || '').trim() || a.home});
   if(k === 'other') return Object.assign({}, a, {home: (S.aiOtherUrl || '').trim() || null});
   return a; }, AIN = () => AI().n;
-const AIB = () => AI().home ? 'Open ' + esc(AI().n) + ' ↗' : 'Copy for your AI chat';
-function openClaude(prompt){
+const AIB = () => AI().keep ? 'Ask Hermes' : AI().home ? 'Open ' + esc(AI().n) + ' ↗' : 'Copy for your AI chat';
+function openClaude(prompt, box){
+  if(keepHermes()) return keepSend(prompt, box);
   const A = AI(), url = A.q ? A.q + encodeURIComponent(prompt) : '';
   if(!url || url.length > 7000){
     copyText(prompt, ok => toast(ok ? (A.home ? 'Request copied. Paste it into the new ' + A.n + ' chat.' : A.unset ? 'Request copied. Paste it into your AI chat (pick one in Settings → AI chat to open it for you).' : 'Request copied. Paste it into your AI chat.') : 'Couldn’t copy. Use Copy, then paste it into ' + A.n + '.'));
@@ -2932,6 +2933,29 @@ function suggestHtml(only){
   syncStatus();
   go(location.hash.slice(1) || 'today', true);
 })();
+
+/* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
+function keepHermes(){ const p = window.PageStore; return (p && p.agent) || null; }
+function keepSend(prompt, box){
+  const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); };
+  const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, L = [{role:'user', content:prompt}];
+  d.className = 'khd'; d.setAttribute('aria-label', 'Ask Hermes'); let answer = '', busy = false;
+  const st = mk('style', '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}');
+  const out = mk('div'), say = mk('p', '', 'kq'), row = mk('div', '', 'kr'), more = mk('textarea'), sent = mk('details'), pre = mk('pre', prompt);
+  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre);
+  const btn = (t, f, c) => { const b = mk('button', t, 'btn' + (c || '')); b.type = 'button'; b.onclick = f; row.append(b); return b; };
+  const target = () => { const e = box && document.getElementById(box); return e && e.isConnected ? e : null; };
+  const use = btn('Use this answer', () => { const e = target(); if(!e) return; for(let p = e.parentElement; p; p = p.parentElement) if(p.tagName === 'DETAILS') p.open = true; e.value = answer; e.dispatchEvent(new Event('input', {bubbles:true})); end(); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }, ' pri');
+  const ask = btn('Ask', () => { const t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:t}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
+  const again = btn('Try again', () => go()), copy = btn('Copy answer', async () => { try { await navigator.clipboard.writeText(answer); copy.textContent = 'Copied'; } catch(e) { const r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Selected. Copy it now'; } });
+  btn('Close', () => end()); const end = () => { d.close(); d.remove(); };
+  const show = () => { const w = L[L.length - 1].role === 'user'; use.hidden = busy || !answer || !target(); ask.hidden = more.hidden = copy.hidden = busy || w || !answer || L.length > 19; again.hidden = busy || !w; };
+  const go = async () => { busy = true; say.textContent = 'Hermes is answering. This can take a minute or two.'; show();
+    try { const t = await keepHermes().ask(L); answer = t; L.push({role:'assistant', content:t}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
+    catch(e) { say.textContent = e.message || 'Hermes couldn’t answer.'; } busy = false; show(); };
+  for(const b of [use, ask, again, copy]) b.style.cssText = ''; st.textContent += '.khd [hidden]{display:none!important}';
+  d.append(st, mk('h2', 'Hermes'), out, say, more, row, sent); d.addEventListener('cancel', e => { e.preventDefault(); end(); }); document.body.append(d); d.showModal(); go();
+}
 
 /* HOME SUMMARY: start */
 (function(){

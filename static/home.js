@@ -297,6 +297,18 @@ $('hermesSet').addEventListener('click', e => { const b = e.target.closest('[dat
   if(h === 'connect'){ if(hermes.connected && !confirm('Make a new key? The old one stops working right away.')) return; ctx.api('/api/hermes/connect', {method:'POST', json:{}}).then(r => { newKey = r.key; hermes.connected = true; drawHermesSet(); }).catch(ctx.fail); }
   if(h === 'off' && confirm('Disconnect Hermes? Its tasks and projects disappear from Home. Nothing changes in Hermes.')) ctx.api('/api/hermes/disconnect', {method:'POST', json:{}}).then(r => { newKey = ''; hermes = r; drawHermesSet(); }).catch(ctx.fail); });
 $('hermesSet').addEventListener('change', e => { const id = e.target.dataset.htodo; if(id) ctx.api('/api/hermes/todo', {method:'POST', json:{id, on:e.target.checked}}).then(r => { hermes = r; }).catch(x => { ctx.fail(x); drawHermesSet(); }); });
+/* ---------- Settings: answers from Hermes. The key goes straight to the server and isn't kept on the page ---------- */
+const AT = [['private', 'Money, health, time off, cars, house, and mixed questions'], ['language', 'Language'], ['fun', 'Books and games']]; let agentD = null;
+function drawAgentSet(){ const d = agentD, box = $('agentSet'); box.hidden = !d || !(d.admin || d.connected); if(box.hidden) return;
+  box.innerHTML = `<h2>Answers from Hermes</h2><p class="soft">${d.connected ? 'Connected. Questions go to the agents below, and the answers show up here.' : 'Ask questions in The Keep and read the answers here, instead of copying them to an AI.'}</p>`
+    + (d.admin ? `<form id="agForm" autocomplete="off">${d.connected ? '' : `<label class="alab" for="agUrl">Hermes API address</label><input id="agUrl" inputmode="url" placeholder="http://192.168.1.50:8642"><label class="alab" for="agKey">API key</label><input id="agKey" type="password" autocomplete="new-password">`}
+      <details${d.connected ? ' open' : ''}><summary>Which agent answers</summary>${AT.map(([k, n]) => `<label class="alab" for="ag_${k}">${n}</label><input id="ag_${k}" value="${esc(d.routes[k])}" autocapitalize="none" spellcheck="false">`).join('')}</details>
+      <p class="soft small">The Keep only sends to an agent with its tools turned off for API requests, so a question can’t run or change anything.</p><p class="small late" id="agErr" role="alert"></p>
+      <div class="row"><button class="btn primary" id="agGo">${d.connected ? 'Save' : 'Connect'}</button>${d.connected ? '<button type="button" class="btn danger" id="agOff">Disconnect</button>' : ''}</div></form>` : ''); }
+const agentNew = r => { const was = agentD && agentD.connected; agentD = r; drawAgentSet(); if(was !== r.connected) for(const id of [...F.keys()]) dropFrame(id); };   /* open sections learn about it when they load again */
+$('agentSet').addEventListener('submit', e => { e.preventDefault(); const b = $('agGo'), was = b.textContent, json = {routes:Object.fromEntries(AT.map(([k]) => [k, $('ag_' + k).value]))}; if($('agUrl')){ json.url = $('agUrl').value; json.key = $('agKey').value; }
+  b.disabled = true; b.textContent = 'Checking…'; $('agErr').textContent = ''; ctx.api('/api/agent/' + (json.url === undefined ? 'routes' : 'connect'), {method:'POST', json}).then(r => { agentNew(r); ctx.toast('Hermes is ready'); }, x => { b.disabled = false; b.textContent = was; $('agErr').textContent = x.message; }); });
+$('agentSet').addEventListener('click', e => { if(e.target.id === 'agOff' && confirm('Stop getting answers from Hermes? The saved address and key are deleted here. Nothing changes in Hermes.')) ctx.api('/api/agent/disconnect', {method:'POST', json:{}}).then(agentNew).catch(ctx.fail); });
 /* ---------- Settings: connect the calendar. The password goes straight to the server and isn't kept on the page ---------- */
 function drawCalSet(){
   const ok = calD.connected, form = !ok || calD.err === 'auth';
@@ -312,7 +324,7 @@ $('calSet').addEventListener('click', e => { const b = e.target.closest('[data-c
   if(b.dataset.c === 'now'){ b.disabled = true; calPost('refresh', {force:true}).catch(x => { ctx.fail(x); drawCalSet(); }); }
   if(b.dataset.c === 'off' && confirm('Disconnect the calendar? The saved password and events are deleted here. Nothing changes in Fastmail.')) calPost('disconnect', {}).catch(ctx.fail); });
 $('calSet').addEventListener('change', e => { const id = e.target.dataset.cal; if(!id) return; document.querySelectorAll('[data-cal]').forEach(x => { x.disabled = true; }); calPost('show', {id, on:e.target.checked}).catch(x => { ctx.fail(x); drawCalSet(); }); });
-function settings(){ smart.settings(); drawCalSet(); ctx.api('/api/calendar').then(r => { calD = r; if(!$('calPw') || !$('calPw').value && !$('calEmail').value) drawCalSet(); }).catch(ctx.fail); newKey = ''; drawHermesSet(); ctx.api('/api/hermes').then(r => { hermes = r; if(!newKey) drawHermesSet(); }).catch(ctx.fail); }
+function settings(){ smart.settings(); ctx.api('/api/agent').then(r => { agentD = r; if(!$('agKey') || !$('agKey').value && !$('agUrl').value) drawAgentSet(); }).catch(ctx.fail); drawCalSet(); ctx.api('/api/calendar').then(r => { calD = r; if(!$('calPw') || !$('calPw').value && !$('calEmail').value) drawCalSet(); }).catch(ctx.fail); newKey = ''; drawHermesSet(); ctx.api('/api/hermes').then(r => { hermes = r; if(!newKey) drawHermesSet(); }).catch(ctx.fail); }
 
 let busy = false;
 document.addEventListener('click', e => {

@@ -598,7 +598,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Backlog Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk2</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Backlog-Tracker/">seanwithanai.github.io/A-Better-Backlog-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -973,7 +973,7 @@ document.getElementById('main').classList.remove('hidden');
   document.addEventListener('focusin', e => { const t = e.target; if(t && t.matches && t.matches('input,select,textarea') && t.closest(SCROLLER)){ active = t; setTimeout(keep, 350); } });
   document.addEventListener('focusout', () => { active = null; });
 })();
-const APP_NAME = 'A Better Backlog Tracker', APP_VERSION = '2026-12-27', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Backlog Tracker', APP_VERSION = '2026-12-27 mk2', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Backlog-Tracker
 const KEY = 'abbt-data-v1';
 const RAWG = 'https://api.rawg.io/api/';
@@ -2195,7 +2195,7 @@ function renderNext(){
     <div class="row" style="margin-top:10px"><button class="btn" id="qtBtn">⚡ Quick taste setup</button><span class="muted">${quickList().length ? `${quickList().length} finished game${quickList().length>1?'s':''} still to rate` : 'All your finished games are rated'}</span></div>
     ${snoozed.length ? `<div style="margin-top:8px" class="muted">${snoozed.length} game${snoozed.length>1?'s':''} snoozed for now. <a href="#" id="unsnooze">Bring them back</a></div>` : ''}
     ${nfmGames().length ? `<div style="margin-top:4px" class="muted">${nfmGames().length} game${nfmGames().length>1?'s':''} you said aren't for you. <a href="#" id="nfmList">See them</a></div>` : ''}
-    <div class="row" style="margin-top:10px"><button class="btn" id="copyTaste">📋 Copy my taste for an AI chat</button><span class="muted">Paste it into any AI chat for a second opinion. Nothing is sent anywhere by the app.</span></div>
+    <div class="row" style="margin-top:10px">${keepHermes() ? '<button class="btn" id="copyTaste">Ask Hermes what’s next</button><span class="muted">Sends your ratings and list of games to Hermes.</span>' : `<button class="btn" id="copyTaste">📋 Copy my taste for an AI chat</button><span class="muted">Paste it into any AI chat for a second opinion. Nothing is sent anywhere by the app.</span>`}</div>
   </div>`;
   h += `<h3>New games you might like</h3><div class="panel small">
     <div class="muted">Search RAWG for highly rated games matching what you enjoy, that aren't in your library yet.</div>
@@ -2265,6 +2265,7 @@ function tasteText(){
 }
 function copyTaste(){
   const t = tasteText();
+  if (keepHermes()) return keepSend(t);
   openModal(`<div class="shead"><div class="t">Copy my taste</div><button class="iconbtn" data-close>✕</button></div>
     <div class="sbody"><p class="small muted" style="margin-top:0">Your ratings, reviews and backlog as text. Paste it into any AI chat for a second opinion on what to play next. The app doesn't send it anywhere.</p>
       <textarea id="tasteTxt" readonly style="width:100%;min-height:260px;font-size:13px;line-height:1.45">${esc(t)}</textarea>
@@ -3619,6 +3620,29 @@ const KeepAsk = (() => {
 })();
 /* ==== ASK SUMMARY: end ==== */
 
+
+/* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
+function keepHermes(){ const p = window.PageStore; return (p && p.agent) || null; }
+function keepSend(prompt, box){
+  const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); };
+  const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, L = [{role:'user', content:prompt}];
+  d.className = 'khd'; d.setAttribute('aria-label', 'Ask Hermes'); let answer = '', busy = false;
+  const st = mk('style', '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}');
+  const out = mk('div'), say = mk('p', '', 'kq'), row = mk('div', '', 'kr'), more = mk('textarea'), sent = mk('details'), pre = mk('pre', prompt);
+  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre);
+  const btn = (t, f, c) => { const b = mk('button', t, 'btn' + (c || '')); b.type = 'button'; b.onclick = f; row.append(b); return b; };
+  const target = () => { const e = box && document.getElementById(box); return e && e.isConnected ? e : null; };
+  const use = btn('Use this answer', () => { const e = target(); if(!e) return; for(let p = e.parentElement; p; p = p.parentElement) if(p.tagName === 'DETAILS') p.open = true; e.value = answer; e.dispatchEvent(new Event('input', {bubbles:true})); end(); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }, ' pri');
+  const ask = btn('Ask', () => { const t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:t}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
+  const again = btn('Try again', () => go()), copy = btn('Copy answer', async () => { try { await navigator.clipboard.writeText(answer); copy.textContent = 'Copied'; } catch(e) { const r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Selected. Copy it now'; } });
+  btn('Close', () => end()); const end = () => { d.close(); d.remove(); };
+  const show = () => { const w = L[L.length - 1].role === 'user'; use.hidden = busy || !answer || !target(); ask.hidden = more.hidden = copy.hidden = busy || w || !answer || L.length > 19; again.hidden = busy || !w; };
+  const go = async () => { busy = true; say.textContent = 'Hermes is answering. This can take a minute or two.'; show();
+    try { const t = await keepHermes().ask(L); answer = t; L.push({role:'assistant', content:t}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
+    catch(e) { say.textContent = e.message || 'Hermes couldn’t answer.'; } busy = false; show(); };
+  for(const b of [use, ask, again, copy]) b.style.cssText = ''; st.textContent += '.khd [hidden]{display:none!important}';
+  d.append(st, mk('h2', 'Hermes'), out, say, more, row, sent); d.addEventListener('cancel', e => { e.preventDefault(); end(); }); document.body.append(d); d.showModal(); go();
+}
 
 /* HOME SUMMARY: start */
 (function(){

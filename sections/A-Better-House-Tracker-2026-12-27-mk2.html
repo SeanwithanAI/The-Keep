@@ -333,7 +333,7 @@ html.aqlock{overflow:hidden}
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27</span></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk2</span></span></div>
       <div class="housesel"><select id="houseSel" aria-label="House"></select></div>
       <span id="storeChip" class="deskonly"></span>
       <button type="button" class="aqbtn" data-askai aria-haspopup="dialog" aria-label="Ask AI" title="Ask AI about your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9.8 10a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .7-1 1.4M12 16.2h.01"/></svg>Ask AI</button>
@@ -359,7 +359,7 @@ html.aqlock{overflow:hidden}
 <div id="homeAsk" class="wrap row noprint" hidden></div>
 <div id="subnav" class="wrap row noprint" hidden></div>
 <main class="wrap" id="main"></main>
-<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27</span> · by SeanwithanAI</p></div>
+<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk2</span> · by SeanwithanAI</p></div>
 <nav class="bnav" id="bnav" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" hidden>
@@ -434,7 +434,7 @@ async function downloadBundle(o){
 /* ================= A Better House Tracker =================
    Floor plans, studs, cable/wire/pipe runs and equipment for a house, in 2D and 3D.
    Everything is measured in inches internally. */
-const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk2', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');
 const KEY = 'housetracker.v1';
 
@@ -3474,11 +3474,11 @@ async function roomAsk(){
   const h = H(), f = FLOOR(h), t = RM.ask.trim(), ai = S.ui.ai || {}; if(!t){ roomSay('Describe the change first.', true); return; }
   try{
     const ops = ROOMS.parse(f, t); if(ops){ roomSuggest(ops); return; }
-    if(!ai.url || !ai.model){ RM.open = 'copy'; RM.msg = 'That one needs an AI. Copy it to any AI below, or connect your own.'; RM.bad = true; renderInspector(); return; }
-    if(!/^https?:\/\//i.test(ai.url)) throw new Error('The AI server address has to start with http:// or https://.');
+    const kh = keepHermes(); if(!kh && (!ai.url || !ai.model)){ RM.open = 'copy'; RM.msg = 'That one needs an AI. Copy it to any AI below, or connect your own.'; RM.bad = true; renderInspector(); return; }
+    if(!kh && !/^https?:\/\//i.test(ai.url)) throw new Error('The AI server address has to start with http:// or https://.');
     RM.busy = true; RM.msg = ''; renderInspector(); const was = JSON.stringify(h), c = new AbortController(), tm = setTimeout(() => c.abort(), 120000); let out;
-    try{ const r = await fetch(ai.url, {method:'POST', signal:c.signal, headers:{'Content-Type':'application/json'}, body:JSON.stringify({model:ai.model, temperature:0, messages:[{role:'user', content:ROOMS.prompt(f, t)}]})}); if(!r.ok) throw 0; out = (await r.json()).choices[0].message.content; }
-    catch(e){ throw new Error('No usable answer from the AI server. Check the address and model, and that the server allows this page.'); }
+    try{ if(kh){ clearTimeout(tm); out = await kh.ask([{role:'user', content:ROOMS.prompt(f, t)}]); } else { const r = await fetch(ai.url, {method:'POST', signal:c.signal, headers:{'Content-Type':'application/json'}, body:JSON.stringify({model:ai.model, temperature:0, messages:[{role:'user', content:ROOMS.prompt(f, t)}]})}); if(!r.ok) throw 0; out = (await r.json()).choices[0].message.content; } }
+    catch(e){ if(kh) throw e; throw new Error('No usable answer from the AI server. Check the address and model, and that the server allows this page.'); }
     finally{ clearTimeout(tm); RM.busy = false; }
     if(TOOL !== 'rooms' || S.ui.tab !== 'plan') return;
     if(H() !== h && JSON.stringify(H()) !== was || FLOOR().id !== f.id || JSON.stringify(H()) !== was) throw new Error('The plan changed while the AI was working. Ask again.');
@@ -3883,6 +3883,29 @@ const KeepAsk = (() => {
 })();
 /* ==== ASK SUMMARY: end ==== */
 
+
+/* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
+function keepHermes(){ const p = window.PageStore; return (p && p.agent) || null; }
+function keepSend(prompt, box){
+  const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); };
+  const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, L = [{role:'user', content:prompt}];
+  d.className = 'khd'; d.setAttribute('aria-label', 'Ask Hermes'); let answer = '', busy = false;
+  const st = mk('style', '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}');
+  const out = mk('div'), say = mk('p', '', 'kq'), row = mk('div', '', 'kr'), more = mk('textarea'), sent = mk('details'), pre = mk('pre', prompt);
+  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre);
+  const btn = (t, f, c) => { const b = mk('button', t, 'btn' + (c || '')); b.type = 'button'; b.onclick = f; row.append(b); return b; };
+  const target = () => { const e = box && document.getElementById(box); return e && e.isConnected ? e : null; };
+  const use = btn('Use this answer', () => { const e = target(); if(!e) return; for(let p = e.parentElement; p; p = p.parentElement) if(p.tagName === 'DETAILS') p.open = true; e.value = answer; e.dispatchEvent(new Event('input', {bubbles:true})); end(); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }, ' pri');
+  const ask = btn('Ask', () => { const t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:t}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
+  const again = btn('Try again', () => go()), copy = btn('Copy answer', async () => { try { await navigator.clipboard.writeText(answer); copy.textContent = 'Copied'; } catch(e) { const r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Selected. Copy it now'; } });
+  btn('Close', () => end()); const end = () => { d.close(); d.remove(); };
+  const show = () => { const w = L[L.length - 1].role === 'user'; use.hidden = busy || !answer || !target(); ask.hidden = more.hidden = copy.hidden = busy || w || !answer || L.length > 19; again.hidden = busy || !w; };
+  const go = async () => { busy = true; say.textContent = 'Hermes is answering. This can take a minute or two.'; show();
+    try { const t = await keepHermes().ask(L); answer = t; L.push({role:'assistant', content:t}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
+    catch(e) { say.textContent = e.message || 'Hermes couldn’t answer.'; } busy = false; show(); };
+  for(const b of [use, ask, again, copy]) b.style.cssText = ''; st.textContent += '.khd [hidden]{display:none!important}';
+  d.append(st, mk('h2', 'Hermes'), out, say, more, row, sent); d.addEventListener('cancel', e => { e.preventDefault(); end(); }); document.body.append(d); d.showModal(); go();
+}
 
 /* HOME SUMMARY: start */
 (function(){
