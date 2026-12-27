@@ -39,7 +39,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-27 mk2"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-27 mk3"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -177,6 +177,9 @@ CREATE TABLE IF NOT EXISTS ha_links(
 CREATE TABLE IF NOT EXISTS agent_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS agent_chats(
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  who TEXT NOT NULL, sid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id, who, sid));
 CREATE TABLE IF NOT EXISTS bank_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, calls TEXT NOT NULL DEFAULT '[]');
@@ -1288,12 +1291,14 @@ def agent_kind(title):
     return next((k for rx, k in AGENT_KINDS if re.search(rx, title, re.I)), "private")
 
 
-def agent_call(k, who, path, data=None, timeout=15):
+def agent_call(k, who, path, data=None, timeout=15, seen=None):
     req = urllib.request.Request("%s/p/%s/v1/%s" % (k["url"], who, path), data=None if data is None else json.dumps(data).encode(),
                                  headers={"Authorization": "Bearer " + k["key"], "Content-Type": "application/json", "User-Agent": "TheKeep/%s" % VERSION})
     try:
         with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
             raw = r.read((2 << 20) + 1)
+            if seen:
+                seen(r.headers.get("X-Hermes-Session-Id") or "")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise AgentError("Hermes didn't accept the key for the %s agent." % who)
@@ -1342,10 +1347,69 @@ def agent_messages(L):
     return out
 
 
+AGENT_KEEP_DAYS = max(0, int(os.environ.get("AGENT_KEEP_DAYS", "7")))
+AGENT_SID = re.compile(r"[A-Za-z0-9_-]{4,80}")
+
+
+def agent_note(uid, who, sid):
+    """Remember which chat Hermes saved this question in, so exactly that one can be cleared later."""
+    if not AGENT_SID.fullmatch(sid):
+        return
+    c = db()
+    try:
+        c.execute("INSERT INTO agent_chats(user_id, who, sid, at) VALUES(?,?,?,?) ON CONFLICT(user_id, who, sid) DO UPDATE SET at=excluded.at", (uid, who, sid, now()))
+        c.commit()
+    except sqlite3.Error:
+        pass            # the answer matters more than the note
+    finally:
+        c.close()
+
+
+def agent_forget(k, who, sid):
+    """Delete one chat The Keep started. True once it's gone."""
+    req = urllib.request.Request("%s/p/%s/api/sessions/%s" % (k["url"], who, sid), method="DELETE",
+                                 headers={"Authorization": "Bearer " + k["key"], "User-Agent": "TheKeep/%s" % VERSION})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=15):
+            return True
+    except urllib.error.HTTPError as e:
+        return e.code == 404
+    except Exception:
+        return False
+
+
+def agent_tidy():
+    """Clear questions out of Hermes' history a week after they were last used. One it can't clear now is tried again next time."""
+    c = db()
+    try:
+        rows = c.execute("SELECT a.*, l.enc FROM agent_chats a JOIN agent_links l USING(user_id) WHERE a.at<? LIMIT 200", (now() - AGENT_KEEP_DAYS * 86400,)).fetchall()
+        for r in rows:
+            try:
+                k = json.loads(unseal(r["enc"]))
+            except Exception:
+                continue
+            if agent_forget(k, r["who"], r["sid"]):
+                c.execute("DELETE FROM agent_chats WHERE user_id=? AND who=? AND sid=? AND at=?", (r["user_id"], r["who"], r["sid"], r["at"]))
+                c.commit()
+    finally:
+        c.close()
+
+
+def agent_loop():
+    time.sleep(90)
+    while True:
+        try:
+            agent_tidy()
+        except Exception as e:
+            print("Clearing old Hermes questions failed: %s" % type(e).__name__, flush=True)
+        time.sleep(6 * 3600)
+
+
 def agent_run(job, k, who, messages):
     try:
         agent_check(k, who)
-        d = agent_call(k, who, "chat/completions", {"model": who, "stream": False, "messages": [{"role": "system", "content": AGENT_SYSTEM}] + messages}, AGENT_WAIT)
+        d = agent_call(k, who, "chat/completions", {"model": who, "stream": False, "messages": [{"role": "system", "content": AGENT_SYSTEM}] + messages}, AGENT_WAIT,
+                       lambda sid: agent_note(job["uid"], who, sid))
         try:
             text = d["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
@@ -2951,7 +3015,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_agent(self, method, path, user):
         c, uid = self.conn, user["id"]
-        view = lambda: self.send_json({"connected": bool(self.agent_link(uid)[0]), "routes": self.agent_link(uid)[1] or dict(AGENT_TOPICS), "admin": bool(user["is_admin"])})
+        view = lambda: self.send_json({"connected": bool(self.agent_link(uid)[0]), "routes": self.agent_link(uid)[1] or dict(AGENT_TOPICS), "admin": bool(user["is_admin"]), "days": AGENT_KEEP_DAYS})
         if path == "/api/agent" and method != "POST":
             return view()
         if path == "/api/agent/job" and method != "POST":
@@ -2965,8 +3029,12 @@ class Handler(BaseHTTPRequestHandler):
             pages = [self.page_by_id(i) for i in (d.get("apps") if isinstance(d.get("apps"), list) else [])[:50] if type(i) is int]
             return self.send_json(self.agent_ask(user, [agent_kind(p["title"]) for p in pages if p and can_view(c, user, p)], d.get("messages")))
         if path == "/api/agent/disconnect":
+            k, old = self.agent_link(uid)[0], c.execute("SELECT who, sid FROM agent_chats WHERE user_id=?", (uid,)).fetchall()
             c.execute("DELETE FROM agent_links WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM agent_chats WHERE user_id=?", (uid,))
             c.commit()
+            if k and old:           # last chance: after this the key is gone
+                threading.Thread(target=lambda: [agent_forget(k, r["who"], r["sid"]) for r in old], daemon=True).start()
             return view()
         if path not in ("/api/agent/connect", "/api/agent/routes"):
             raise HTTPError(404, "Not found")
@@ -3523,6 +3591,7 @@ def main():
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=agent_loop, daemon=True).start()
     print("PageVault %s listening on http://%s:%d  (data in %s)" % (VERSION, HOST, PORT, DATA_DIR), flush=True)
     try:
         httpd.serve_forever()

@@ -168,9 +168,10 @@
     manage: ["Manage apps", "Upload apps, set who can use them, and give each one a name and image."],
     people: ["People", "Accounts on this server and the apps each person can open."],
     updates: ["Updates", "Keep your apps current from your GitHub repos."],
+    options: ["Section settings", "Every section's own choices, imports and backups, in one place."],
     account: ["Account", "Your password and how your data is stored."]
   };
-  var SETTINGS = ["account", "apps", "manage", "people", "updates"], TABS = ["home", "calendar", "todo", "scheduled", "ask", "sec"].concat(SETTINGS), here = "";
+  var SETTINGS = ["account", "options", "apps", "manage", "people", "updates"], TABS = ["home", "calendar", "todo", "scheduled", "ask", "sec"].concat(SETTINGS), here = "";
   // every page has its own address (#todo, #s/ledger), so reload and the Back button work
   function showTab(name, arg, back) {
     if (TABS.indexOf(name) < 0) name = "home";
@@ -199,7 +200,7 @@
     if (name === "account") home.settings();
   }
   document.querySelectorAll("#tabs button[data-tab], #setNav button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
-  function route(back) { var m = /^#s\/([^\/]+(?:\/app)?)$/.exec(location.hash); if (m) showTab("sec", m[1], back); else showTab(location.hash.slice(1) || "home", null, back); }
+  function route(back) { var m = /^#s\/([^\/]+(?:\/(?:app|settings))?)$/.exec(location.hash); if (m) showTab("sec", m[1], back); else showTab(location.hash.slice(1) || "home", null, back); }
   window.addEventListener("popstate", function () { if (me && !me.must_change) route(true); });
   // links to an app open its section here instead of leaving The Keep
   document.addEventListener("click", function (e) {

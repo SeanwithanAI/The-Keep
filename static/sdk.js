@@ -388,6 +388,35 @@
     new MutationObserver(wear).observe(de, { attributes: true, attributeFilter: ["data-theme", "data-keep"] });
     window.addEventListener("message", function (e) { if (e.source === window.parent && e.data && (e.data.keepTheme === "dark" || e.data.keepTheme === "light")) { mode = e.data.keepTheme; wear(); } });
     document.write('<link rel="stylesheet" href="/static/skin.css">');
+    if (cfg.agent) de.setAttribute("data-agent", "");
+
+    (function () {   // its own scope: names like timer are also used by the saving code above
+    // The Keep's Settings opens a section's own settings by itself (keepSet: true) and puts the section back afterwards.
+    // Settings that are a window in the section are kept open, since closing them would leave an empty page.
+    var one = function (s) { return document.querySelector(s); }, press = function (s) { var b = one(s); if (b) b.click(); };
+    var win = { open: function () { press("#settingsBtn"); }, isOpen: function () { return !!one("#modal.on"); }, close: function () { window.closeModal(); } };
+    var tab = function (name) { return { open: function () { window.go(name); }, close: function () { press("nav.tabs button"); } }; };
+    var SETS = { health: win, book: win, backlog: win, language: tab("settings"), tax: tab("settings"),
+      ledger: { open: function () { location.hash = "data"; }, close: function () { location.hash = "overview"; } },
+      house: { open: function () { window.menuAct("backup"); }, isOpen: function () { return !!one("dialog[open]"); }, close: function () { one("dialog[open]").close(); } },
+      maintenance: { open: function () { window.openBackup(); }, isOpen: function () { return !!one("dialog[open]"); }, close: function () { one("dialog[open]").close(); } },
+      pto: { open: function () {}, close: function () {} } };
+    var setOn = false, timer = 0, shut = 0;
+    var setMode = function (on) {
+      var s = SETS[de.getAttribute("data-sec")]; if (!s || on === setOn) return;
+      setOn = on; clearInterval(timer); shut = 0;
+      if (!on) { de.removeAttribute("data-keepset"); try { if (!s.isOpen || s.isOpen()) s.close(); } catch (e) { /* already closed */ } return; }
+      de.setAttribute("data-keepset", "");
+      var tries = 0, go = function () { try { s.open(); return true; } catch (e) { return ++tries > 20; } };   // the app may still be starting
+      var first = setInterval(function () { if (!setOn) return clearInterval(first); if (document.readyState === "complete" && go()) clearInterval(first); }, 150);
+      if (s.isOpen) timer = setInterval(function () { if (s.isOpen()) shut = 0; else if (++shut > 3) { shut = 0; go(); } }, 250);
+    };
+    // a "Settings" link inside a section goes to the same page, and leaving the settings goes back to the section
+    var tell = function (on) { window.parent.postMessage({ keepGo: on ? "settings" : "section" }, "*"); };
+    document.addEventListener("click", function (e) { if (!setOn && e.target.closest && e.target.closest("[data-go=settings]")) tell(true); });
+    window.addEventListener("hashchange", function () { if (de.getAttribute("data-sec") === "ledger" && (location.hash === "#data") !== setOn) tell(!setOn); });
+    window.addEventListener("message", function (e) { if (e.source === window.parent && e.data && typeof e.data.keepSet === "boolean") setMode(e.data.keepSet); });
+    })();
   }
 
   // ---- PageVault button: back to the launcher, or switch to another app.

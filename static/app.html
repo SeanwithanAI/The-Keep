@@ -51,7 +51,7 @@
   <header class="pagehead hidden" id="pageHead"><h1 id="pageTitle"></h1><p class="muted" id="pageSub"></p></header>
 
   <nav class="seg hidden" id="setNav" aria-label="Settings sections">
-    <button data-tab="account">Account</button><button data-tab="apps">Sections</button><button data-tab="manage" class="admin-only hidden">Manage apps</button><button data-tab="people" class="admin-only hidden">People</button><button data-tab="updates" class="admin-only hidden">Updates</button>
+    <button data-tab="account">Account</button><button data-tab="options">Section settings</button><button data-tab="apps">Sections</button><button data-tab="manage" class="admin-only hidden">Manage apps</button><button data-tab="people" class="admin-only hidden">People</button><button data-tab="updates" class="admin-only hidden">Updates</button>
   </nav>
 
   <!-- FIRST SIGN-IN: choose your own password -->
@@ -70,7 +70,7 @@
 
   <!-- HOME (everyone) -->
   <section id="tab-home">
-    <header class="hhead"><div><h1 id="greet">Welcome</h1><p class="soft"><span id="today"></span><span class="wx" id="wx" aria-live="polite"></span></p></div>
+    <header class="hhead hero"><div id="scene" aria-hidden="true"></div><div><h1 id="greet">Welcome</h1><p class="soft"><span id="today"></span><span class="wx" id="wx" aria-live="polite"></span></p><p id="nextUp"></p></div>
       <button type="button" class="btn" id="custBtn">Customize</button></header>
     <div class="hcards" id="kpis"></div>
     <div class="home2"><div class="hcol"><section class="pnl" id="agP"></section></div><div class="hcol" id="wide"></div></div>
@@ -79,11 +79,12 @@
   <section id="tab-calendar" class="hidden"><div class="pnl" id="calPg"></div></section>
   <section id="tab-todo" class="hidden"><div class="pnl" id="todoPg"></div></section>
   <section id="tab-scheduled" class="hidden"><div class="pnl" id="hermesP"></div></section>
+  <section id="tab-options" class="hidden"><div class="pnl" id="optP"></div></section>
   <section id="tab-ask" class="hidden"><div id="askP"></div></section>
 
   <!-- A SECTION: The Keep's bar, then the app that does the work in a frame below it -->
   <section id="tab-sec" class="hidden">
-    <header class="secbar"><button type="button" class="iconbtn" id="secMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="secName"></h1><div class="seg hidden" id="secViews" role="group" aria-label="House views"><button type="button" data-view="overview">Overview</button><button type="button" data-view="app">Floor plan</button></div></header>
+    <header class="secbar"><button type="button" class="iconbtn" id="secMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="btn small hidden" id="secBack" href="#options">All settings</a><h1 id="secName"></h1><div class="seg hidden" id="secViews" role="group" aria-label="House views"><button type="button" data-view="overview">Overview</button><button type="button" data-view="app">Floor plan</button></div></header>
     <div id="houseV" hidden>
       <div class="seg" id="modes" role="group" aria-label="House view"></div>
       <div class="stage" id="stage"><canvas id="gl" tabindex="0" aria-label="Example 3D house. Drag or use the arrow keys to turn it."></canvas>

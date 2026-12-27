@@ -19,6 +19,8 @@ function place(a){ for(let g = 0; g < GROUPS.length; g++) for(let i = 0; i < GRO
 const glyph = a => svg(place(a)[2]);
 /* categories: a built-in guess from the app's name, unless this person moved the app */
 const catOf = a => (ctx.prefs.cats || {})[a.id] || (GROUPS[place(a)[0]] || ['Other'])[0];
+/* every area has its own color, used for the same thing everywhere: menu, Home, lists and inside its sections */
+const AREA = ['home', 'money', 'plan', 'health', 'fun'], areaOf = a => (a && AREA[GROUPS.findIndex(g => g[0] === catOf(a))]) || 'other';
 const rank = c => { const i = GROUPS.findIndex(g => g[0] === c); return i >= 0 ? i : c === 'Other' ? 99 : 50; };
 function grouped(list){
   const M = new Map(); for(const a of list){ const c = catOf(a); if(!M.has(c)) M.set(c, []); M.get(c).push(a); }
@@ -112,34 +114,35 @@ function chartCard(s){
 }
 
 /* ---------- cards ---------- */
-const kc = (attr, k, v, d, tone) => `<button type="button" class="kc" ${attr}><span class="k">${esc(k)}</span><span class="v">${v}</span><span class="d ${tone || ''}">${esc(d)}</span></button>`;
+const kc = (attr, k, v, d, tone, area, ico, pct) => `<button type="button" class="kc" ${area ? `data-area="${area}" ` : ''}${attr}><span class="k"><span>${esc(k)}</span>${ico || ''}</span><span class="v">${v}</span><span class="d ${tone || ''}">${esc(d)}</span>${pct == null ? '' : `<span class="kbar" aria-hidden="true"><i style="width:${Math.round(pct)}%"></i></span>`}</button>`;
+const I = {cal:svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>'), todo:svg('<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'), sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>')};
 function cardList(){
-  const today = ymd(new Date()), all = todos(), cal = all.filter(t => !t.done), open = cal.filter(t => !t.info), now = open.filter(t => t.due <= today), late = open.filter(t => t.due < today), up = upkeep(today).filter(t => !t.done), upNow = up.filter(t => t.due <= today).length, upNext = up.sort((a, b) => a.due < b.due ? -1 : 1)[0], U = ctx.dash.updates, w = ctx.wx, src = shared.length > 0 || hermes.connected, evs = upcoming(6);
+  const today = ymd(new Date()), all = todos(), cal = all.filter(t => !t.done), open = cal.filter(t => !t.info), now = open.filter(t => t.due <= today), late = open.filter(t => t.due < today), up = upkeep(today).filter(t => !t.done), upNow = up.filter(t => t.due <= today).length, upNext = up.sort((a, b) => a.due < b.due ? -1 : 1)[0], U = ctx.dash.updates, w = ctx.wx, src = shared.length > 0 || hermes.connected, evs = upcoming(6), dayDone = all.filter(t => t.done && !t.info).length, dayAll = dayDone + now.length;
   const deg = n => n == null ? '–' : Math.round(n) + '°', clock = s => s ? new Date(s).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit', hour12:ctx.hour12()}) : '–';
   const upAttr = `data-open="${upkeepLink() ? upkeepLink().app : (ctx.apps.find(isHouse) || {}).id || ''}"`, C = [
-    {id:'todo', size:'s', name:'To do today', draw:() => kc('data-tabto="todo"', 'To do today', src ? now.length : '–', !src ? 'Nothing added yet' : late.length ? late.length + ' late' : now.length ? 'Nothing late' : 'All done', !src ? '' : late.length ? 'late' : 'good')},
-    {id:'upkeep', size:'s', name:'House upkeep', draw:() => kc(upAttr, 'House upkeep', upkeepLink() ? upNow + ' <small>due</small>' : '–', !upkeepLink() ? 'Not connected yet' : upNext ? (upNow ? upNext.title : 'Next: ' + whenText(upNext.due, today)) : 'No jobs yet')},
-    {id:'weather', size:'s', name:'Temperature', draw:() => kc('data-wx', 'Outside', w ? deg(w.temp) : '–', w ? `High ${deg(w.hi)}, low ${deg(w.lo)}` : 'Tap to add your location')},
+    {id:'todo', size:'s', name:'To do today', draw:() => kc('data-tabto="todo"', 'To do today', src ? now.length : '–', !src ? 'Nothing added yet' : late.length ? late.length + ' late' : now.length ? 'Nothing late' : 'All done', !src ? '' : late.length ? 'late' : 'good', 'plan', I.todo, dayAll ? dayDone / dayAll * 100 : null)},
+    {id:'upkeep', size:'s', name:'House upkeep', draw:() => kc(upAttr, 'House upkeep', upkeepLink() ? upNow + ' <small>due</small>' : '–', !upkeepLink() ? 'Not connected yet' : upNext ? (upNow ? upNext.title : 'Next: ' + whenText(upNext.due, today)) : 'No jobs yet', '', 'home', upkeepLink() && appOf(upkeepLink().app) ? glyph(appOf(upkeepLink().app)) : '')},
+    {id:'weather', size:'s', name:'Temperature', draw:() => kc('data-wx', 'Outside', w ? deg(w.temp) : '–', w ? `High ${deg(w.hi)}, low ${deg(w.lo)}` : 'Tap to add your location', '', 'plan', I.sun)},
     {id:'saved', size:'s', name:'Saved data', draw:() => kc('data-tabto="account"', 'Saved data', ctx.size(ctx.dash.used).replace(/ (.+)/, ' <small>$1</small>'), 'On your own server')}
   ];
-  if(calD.connected){ const x = upcoming(13)[0]; C.push({id:'event', size:'s', name:'Next event', draw:() => kc('data-tabto="calendar"', 'Next event', x ? esc(x.e.day || !x.first ? whenText(x.d, today) : clockAt(x.t0)) : 'None', x ? (x.e.day || !x.first || x.d === today ? '' : whenText(x.d, today) + ': ') + x.e.title : 'Next two weeks')}); }
+  if(calD.connected){ const x = upcoming(13)[0]; C.push({id:'event', size:'s', name:'Next event', draw:() => kc('data-tabto="calendar"', 'Next event', x ? esc(x.e.day || !x.first ? whenText(x.d, today) : clockAt(x.t0)) : 'None', x ? (x.e.day || !x.first || x.d === today ? '' : whenText(x.d, today) + ': ') + x.e.title : 'Next two weeks', '', 'plan', I.cal)}); }
   if(ctx.me && ctx.me.is_admin) C.push({id:'updates', size:'s', name:'App updates', draw:() => kc('data-tabto="updates"', 'App updates', ctx.dash.upErr || !U || !U.connected ? '–' : U.n, ctx.dash.upErr ? 'Couldn’t check' : !U ? 'Checking' : U.alert ? 'GitHub token needs renewing' : !U.connected ? 'Not set up' : U.n ? 'Ready to install' : 'Everything is current', U && U.alert ? 'late' : '')});
   for(const s of shared){ const a = appOf(s.app), nm = a ? short(a.title) : ''; if(!a) continue;
-    for(const x of items(s)) C.push({id:'x:' + s.name + ':' + x.id, size:'s', name:nm + ': ' + x.label, draw:() => kc(`data-open="${s.app}"`, x.label, esc(x.value) + (x.unit ? ` <small>${esc(x.unit)}</small>` : ''), x.note, x.tone)});
+    for(const x of items(s)) C.push({id:'x:' + s.name + ':' + x.id, size:'s', name:nm + ': ' + x.label, draw:() => kc(`data-open="${s.app}"`, x.label, esc(x.value) + (x.unit ? ` <small>${esc(x.unit)}</small>` : ''), x.note, x.tone, areaOf(a), glyph(a), x.pct)});
     if(payOf(s)) C.push({id:'x:' + s.name + ':pay', size:'l', name:nm + ': Before payday', draw:() => payCard(s)});
     if(chartOf(s)) C.push({id:'x:' + s.name + ':chart', size:'l', name:nm + ': ' + str(s.data.chart.label, 40), draw:() => chartCard(s)}); }
   C.push({id:'week', size:'l', name:'Week ahead', draw:() => { const D = [0, 1, 2, 3, 4, 5, 6].map(i => plus(today, i)), n = cal.find(t => t.due > today && t.due <= D[6]), ev = evs[0], cap = ev && (!n || ev.d <= n.due) ? whenText(ev.d, today) + (ev.e.day ? '' : ', ' + evTime(ev).split(' – ')[0]) + ': ' + ev.e.title : n ? whenText(n.due, today) + ': ' + n.title : '';
       return `<div class="kc"><span class="k">Week ahead</span><div class="wk">${D.map((d, i) => { const c = cal.filter(t => i ? t.due === d : t.due <= d).length + evs.filter(x => x.d === d).length; return `<div class="${i ? '' : 'now'}" title="${c ? c + ' on this day' : 'Nothing due'}">${fmt(d, {weekday:'short'})}<b>${+d.slice(8)}</b><i class="${c ? 'on' : ''}"></i></div>`; }).join('')}</div><span class="d">${cap ? esc(cap) : src || calD.connected ? 'Nothing else due this week' : 'Fills in as you use The Keep'}</span></div>`; }},
-    {id:'recent', size:'l', name:'Recently opened', draw:() => { const R = ctx.apps.filter(a => a.last_open).sort((a, b) => b.last_open - a.last_open).slice(0, 4); return `<div class="kc"><span class="k">Recently opened</span>${R.length ? `<div class="rec">${R.map(a => `<a href="${esc(a.url)}">${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>` : '<p class="d">Sections you open show up here.</p>'}</div>`; }},
+    {id:'recent', size:'l', name:'Recently opened', draw:() => { const R = ctx.apps.filter(a => a.last_open).sort((a, b) => b.last_open - a.last_open).slice(0, 4); return `<div class="kc"><h2>Jump back in</h2>${R.length ? `<div class="rec">${R.map(a => `<a data-area="${areaOf(a)}" href="${esc(a.url)}">${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>` : '<p class="d">Sections you open show up here.</p>'}</div>`; }},
     {id:'outside', size:'l', name:'Weather details', draw:() => `<div class="kc"><span class="k"><span>Weather</span>${w ? `<span>${esc(ctx.wxName(w))}</span>` : ''}</span>${w ? `<dl class="wxd"><div><dt>Feels like</dt><dd>${deg(w.feels)}</dd></div><div><dt>Wind</dt><dd>${w.wind == null ? '–' : Math.round(w.wind)} ${w.units === 'c' ? 'km/h' : 'mph'}</dd></div><div><dt>Rain</dt><dd>${w.rain == null ? '–' : Math.round(w.rain) + '%'}</dd></div><div><dt>Sunset</dt><dd>${clock(w.sunset)}</dd></div></dl>` : '<button type="button" class="btn" data-wx style="margin-top:14px">Add your location</button>'}</div>`});
   return C;
 }
 const LIMIT = {s:8, l:4};
-const PICK = {s:['todo', 'x:home-health:calories', 'x:home-ledger:after', 'x:home-ledger:payday'], l:['x:home-ledger:pay']};
+const PICK = {s:['todo', 'x:home-health:calories', 'x:home-ledger:after', 'x:home-ledger:payday'], l:['x:home-ledger:pay', 'recent']};
 /* until this person picks their own cards: the first ones that have something to show */
 function chosen(){
   if(Array.isArray(ctx.prefs.cards)) return ctx.prefs.cards;
-  const has = i => i === 'event' ? calD.connected : i === 'outside' ? !!ctx.wx : i === 'upkeep' ? !!upkeepLink() : i === 'updates' ? !!(ctx.me && ctx.me.is_admin) : !i.startsWith('x:') || shared.some(s => i === 'x:' + s.name + ':chart' ? !!chartOf(s) : i === 'x:' + s.name + ':pay' ? !!payOf(s) : items(s).some(x => i === 'x:' + s.name + ':' + x.id));
+  const has = i => i === 'event' ? calD.connected : i === 'recent' ? ctx.apps.some(a => a.last_open) : i === 'outside' ? !!ctx.wx : i === 'upkeep' ? !!upkeepLink() : i === 'updates' ? !!(ctx.me && ctx.me.is_admin) : !i.startsWith('x:') || shared.some(s => i === 'x:' + s.name + ':chart' ? !!chartOf(s) : i === 'x:' + s.name + ':pay' ? !!payOf(s) : items(s).some(x => i === 'x:' + s.name + ':' + x.id));
   return [...PICK.s.filter(has).slice(0, LIMIT.s), ...PICK.l.filter(has).slice(0, LIMIT.l)];
 }
 const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c && c.size === z).slice(0, LIMIT[z]);
@@ -171,15 +174,26 @@ const isHouse = a => place(a)[0] === 0 && place(a)[1] === 0, skin = () => docume
 function dropFrame(id){ const f = F.get(id); if(f){ f.el.remove(); F.delete(id); } }
 function section(arg){
   const [slug, v] = arg.split('/'), a = ctx.allApps.find(x => x.slug === slug); if(!a) return false;
-  sec = a; view = isHouse(a) && v !== 'app' ? 'overview' : 'app'; showSection(); return true;
+  sec = a; view = v === 'settings' && optOf(a) ? v : isHouse(a) && v !== 'app' ? 'overview' : 'app'; showSection(); return true;
 }
+/* settings that belong to one section. They stay saved with that section; only the way in is here */
+const OPTS = [[/house/i, 'Back up, restore, or add houses from a file'], [/maint/i, 'Back up and restore'], [/ledger/i, 'Bank sync, imports, categories and backup'], [/\btax/i, 'Backup, and what it does and doesn’t work out'], [/\bpto\b/i, 'Hours or days, length of a day off, import and backup'],
+  [/health/i, 'Units, meals, warning colors, imports and backup'], [/language/i, 'Languages, activities, weekly plan and goals, backup'], [/book/i, 'Reading speed, categories, book lookups, import and backup'], [/backlog/i, 'Game lookups, missing art and backup']];
+const optOf = a => /^a better\s/i.test(a.title) && (OPTS.find(o => o[0].test(a.title)) || [])[1] || '';
+const optRow = a => `<a class="srow" data-area="${areaOf(a)}" href="#s/${esc(a.slug)}/settings">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(optOf(a))}</span></span></a>`;
+function drawOpts(){ const L = ctx.allApps.filter(optOf).sort(inPlace); $('optP').innerHTML = L.map(optRow).join('') || '<p class="soft">Sections with settings of their own show up here.</p>'; }
+window.addEventListener('message', e => { const f = sec && F.get(sec.id); if(!f || e.source !== f.el.contentWindow || !e.data || view === 'overview') return; const to = e.data.keepGo;   // only the section on screen may ask
+  if((to === 'settings' && view !== 'settings' && optOf(sec)) || (to === 'section' && view === 'settings')) ctx.showTab('sec', sec.slug + (to === 'settings' ? '/settings' : isHouse(sec) ? '/app' : '')); });
+const tellSet = f => { if(f.el.contentWindow) f.el.contentWindow.postMessage({keepSet:f.set === true}, '*'); };
 function showSection(){
-  $('secName').textContent = short(sec.title); $('secViews').classList.toggle('hidden', !isHouse(sec)); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-  $('houseV').hidden = view !== 'overview'; $('frames').hidden = view === 'overview'; document.body.classList.toggle('framed', view === 'app');
-  if(view === 'app'){
+  const isSet = view === 'settings'; $('secBack').classList.toggle('hidden', !isSet);
+  $('secName').textContent = short(sec.title) + (isSet ? ' settings' : ''); $('secViews').classList.toggle('hidden', !isHouse(sec) || isSet); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  $('houseV').hidden = view !== 'overview'; $('frames').hidden = view === 'overview'; document.body.classList.toggle('framed', view !== 'overview');
+  if(view !== 'overview'){
     if(fresh && fresh.id === sec.id) endFresh();
     let f = F.get(sec.id); if(f && f.updated !== sec.updated){ dropFrame(sec.id); f = null; }
-    if(!f){ const el = document.createElement('iframe'); el.title = short(sec.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = sec.url + '?keep=' + skin(); f = {el, updated:sec.updated}; $('frames').append(el); }
+    if(!f){ const el = document.createElement('iframe'); el.title = short(sec.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = sec.url + '?keep=' + skin(); const n = f = {el, updated:sec.updated}; el.addEventListener('load', () => tellSet(n)); $('frames').append(el); }
+    if(f.set !== isSet){ f.set = isSet; tellSet(f); }
     F.delete(sec.id); F.set(sec.id, f); while(F.size > 3) dropFrame(F.keys().next().value);
     for(const [id, x] of F) x.el.hidden = id !== sec.id;
   }
@@ -189,28 +203,34 @@ function closeSection(){ sec = null; document.body.classList.remove('framed'); f
 $('secViews').onclick = e => { const b = e.target.closest('[data-view]'); if(b && sec) ctx.showTab('sec', sec.slug + (b.dataset.view === 'app' ? '/app' : '')); };
 
 /* ---------- one list for Home: your calendar, reminders, chores, bills and dates together, so there's one place to check ---------- */
-let pickDay = '';
+let pickDay = '', wholeWeek = false;
 function drawAgenda(){
   const p = $('agP'), today = ymd(new Date()), back = parse(today).getDay(), start = plus(today, -back), D = Array.from({length:14}, (_, i) => plus(start, i)), end = D[13];
   if(pickDay && (pickDay < today || pickDay > end)) pickDay = '';
   const T = todos().filter(t => t.due <= end), late = T.filter(t => !t.done && t.due < today), E = evDays(today, end).filter(x => x.e.day || x.t1 * 1000 > Date.now() || x.d > today || x.t1 === x.t0), many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || '';
-  const on = d => [E.some(x => x.d === d), T.some(t => t.due === d && !t.done)], upto = pickDay || plus(today, 7);
-  const grid = `<div class="mcal" role="group" aria-label="The next two weeks">${D.slice(0, 7).map(d => `<span class="soft small">${fmt(d, {weekday:'short'})}</span>`).join('')}${D.map(d => { const [e, t] = on(d), past = d < today; return `<button type="button" data-day="${d}"${past ? ' disabled' : ''} class="${d === today ? 'now' : ''}" aria-pressed="${pickDay === d}" aria-label="${esc(fmt(d, {weekday:'long', month:'long', day:'numeric'}))}${e ? ', has events' : ''}${t ? ', has things to do' : ''}">${+d.slice(8)}<i>${!past && e ? '<b class="e"></b>' : ''}${!past && t ? '<b></b>' : ''}</i></button>`; }).join('')}</div>`;
-  const evRow = x => `<div class="item"><span class="mark evm">${svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>')}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div><span class="w">${esc(evTime(x))}</span></div>`;
+  const on = d => [E.some(x => x.d === d), T.some(t => t.due === d && !t.done)], dots = d => [...new Set([...(on(d)[0] ? ['plan'] : []), ...T.filter(t => t.due === d && !t.done).map(todoArea)])].slice(0, 4), upto = pickDay || plus(today, 7);
+  const grid = `<div class="mcal" role="group" aria-label="The next two weeks">${D.slice(0, 7).map(d => `<span class="soft small">${fmt(d, {weekday:'short'})}</span>`).join('')}${D.map(d => { const [e, t] = on(d), past = d < today; return `<button type="button" data-day="${d}"${past ? ' disabled' : ''} class="${d === today ? 'now' : ''}" aria-pressed="${pickDay === d}" aria-label="${esc(fmt(d, {weekday:'long', month:'long', day:'numeric'}))}${e ? ', has events' : ''}${t ? ', has things to do' : ''}">${+d.slice(8)}<i>${past ? '' : dots(d).map(x => `<b data-area="${x}"></b>`).join('')}</i></button>`; }).join('')}</div>`;
+  const evRow = x => `<div class="item" data-area="plan"><span class="mark">${svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>')}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div><span class="w">${esc(evTime(x))}</span></div>`;
   const tdRow = t => todoRow(t, today).replace(/<span class="w [^>]*>[^<]*<\/span><\/div>$/, `<span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : t.due < today ? whenText(t.due, today) : t.time ? esc(t.time) : ''}</span></div>`);
+  let count = 0, held = 0;   // the next few days first, so the list doesn't run far past the cards beside it
   const days = D.filter(d => d >= today && (pickDay ? d === pickDay : d <= upto)).map(d => {
     const ev = E.filter(x => x.d === d), td = T.filter(t => t.due === d), at = r => r.x ? (r.x.e.day || !r.x.first ? -1 : r.x.t0) : r.t.at || 0, rows = [...ev.map(x => ({x})), ...td.map(t => ({t}))].sort((a, b) => at(a) - at(b));
+    if(!pickDay && !wholeWeek && d > today && count >= 6){ held += rows.length; return ''; } count += rows.length;
     return rows.length || pickDay || d === today ? `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + (rows.map(r => r.x ? evRow(r.x) : tdRow(r.t)).join('') || '<p class="soft">Nothing planned.</p>') : ''; }).join('');
   const old = shared.map(s => ({a:appOf(s.app), s})).filter(o => o.a && Date.now() / 1000 - o.s.updated > 7 * 86400), stale = hermes.connected && hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
   const warn = [calD.err ? (calD.err === 'auth' ? 'Your calendar needs connecting again in Settings.' : 'The calendar couldn’t update, so newer events may be missing.') : '', stale ? 'Hermes hasn’t sent reminders since ' + ctx.when(hermes.updated) + '.' : '', old.length ? 'Not updated in over a week: ' + old.map(o => short(o.a.title)).join(', ') + '.' : ''].filter(Boolean);
   p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : '<span class="soft small">Calendar, reminders, chores and bills</span>'}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
-    + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(tdRow).join('') : '') + days) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
+    + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(tdRow).join('') : '') + days + (held || (wholeWeek && !pickDay && count > 6) ? `<p class="agmore"><button type="button" class="btn small" data-week>${held ? 'Show the whole week, ' + held + ' more' : 'Show less'}</button></p>` : '')) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
 }
 /* what comes out of checking before the next paycheck, worked out by the budget app */
 const payOf = s => { const p = s.data.payday; return p && typeof p === 'object' && Array.isArray(p.rows) && okDay(p.day) && okDay(p.until) && p.until >= ymd(new Date()) ? p : null; };
 function payCard(s){
   const p = payOf(s), today = ymd(new Date()), row = (a, b, c, l) => `<div class="prow"><span class="t">${a}</span><span>${b}</span><b class="${l ? 'late' : ''}">${c}</b></div>`;
-  return `<div class="kc pay"><div class="top"><h2>Before payday</h2><span class="soft small">${esc(whenText(p.day, today))}, ${esc(fmt(p.day, {month:'short', day:'numeric'}))}</span></div><div class="prow ph"><span>${esc(str(p.account, 40))}</span><span></span><span>Left</span></div>` + row('After pending', '', esc(str(p.now, 14)))
+  /* how today's balance splits: what stays, bills, and everyday spending */
+  const num = v => { const t = String(v == null ? '' : v), n = parseFloat(t.replace(/[^\d.]/g, '')); return isFinite(n) ? (/^\s*[-−(]/.test(t) ? -n : n) : null; };
+  const has = num(p.now), stay = num(p.left), day = p.every ? Math.abs(num(p.every) || 0) : 0, bills = has == null || stay == null ? null : has - stay - day;
+  const split = has > 0 && stay >= 0 && bills >= 0 && stay <= has ? `<div class="split" aria-hidden="true"><i class="s1" style="flex:${stay}"></i>${bills > 0 ? `<i class="s2" style="flex:${bills}"></i>` : ''}${day > 0 ? `<i class="s3" style="flex:${day}"></i>` : ''}</div><p class="skey soft small"><span><i class="s1"></i>Stays</span>${bills > 0 ? '<span><i class="s2"></i>Bills</span>' : ''}${day > 0 ? '<span><i class="s3"></i>Everyday spending</span>' : ''}</p>` : '';
+  return `<div class="kc pay" data-area="money"><div class="top"><h2>Before payday</h2><span class="soft small">${esc(whenText(p.day, today))}, ${esc(fmt(p.day, {month:'short', day:'numeric'}))}</span></div>${split}<div class="prow ph"><span>${esc(str(p.account, 40))}</span><span></span><span>Left</span></div>` + row('After pending', '', esc(str(p.now, 14)))
     + p.rows.slice(0, 14).filter(r => r && okDay(r.d)).map(r => row(`${esc(str(r.title, 60))}<span class="soft small">${esc(whenText(r.d, today))}</span>`, esc(str(r.amount, 14)), esc(str(r.left, 14)), r.low)).join('') + (p.more > 0 ? `<p class="soft small">And ${+p.more} more</p>` : '') + (p.every ? row('Everyday spending<span class="soft small">Estimate until payday</span>', esc(str(p.every, 14)), '') : '')
     + `<div class="prow pt"><span>Left by payday</span><span></span><b class="${TONE[p.tone] || ''}">${esc(str(p.left, 14))}</b></div><span class="d ${TONE[p.tone] || ''}">${esc(str(p.note, 60))}${p.pay ? `<span class="soft">, then ${esc(str(p.pay, 14))} comes in</span>` : ''}</span><button type="button" class="linkish" data-open="${s.app}">Open ${esc(short((appOf(s.app) || {title:'Budget'}).title))}</button></div>`;
 }
@@ -224,15 +244,51 @@ function refreshOld(){
 }
 function endFresh(){ if(fresh){ clearTimeout(fresh.t); fresh.el.remove(); fresh = null; } }
 
+/* ---------- the top of Home: the Keep under your own sky. Time of day, and weather if a location is set. A drawing, so it says nothing that isn't also in words ---------- */
+const SKY = {
+  night:['#0b1530', '#182a52', '#3a5486', '#22375f', '#182848', '#101c34', '#a9b6d0'], dawn:['#27447c', '#6f6c9c', '#ffc598', '#5c7196', '#41587f', '#2b3f62', '#fbe6d2'],
+  day:['#1b5488', '#2f73a8', '#a8d2e6', '#5a9f86', '#3c8268', '#28644f', '#f6f1e4'], dusk:['#2a2c62', '#74426f', '#f2925c', '#69466f', '#483861', '#30294a', '#f3d2b8']};
+let sceneWas = '';
+function drawScene(){
+  const box = $('scene'), w = ctx.wx, n = new Date(), m = n.getHours() * 60 + n.getMinutes(), mins = s => { const x = /T(\d\d):(\d\d)/.exec(s || ''); return x ? +x[1] * 60 + +x[2] : null; };
+  const up = (w && mins(w.sunrise)) ?? 420, dn = (w && mins(w.sunset)) ?? 1080, part = m < up - 40 || m > dn + 45 ? 'night' : m < up + 45 ? 'dawn' : m > dn - 45 ? 'dusk' : 'day', c = w ? +w.code : 0;
+  const snow = (c >= 71 && c <= 77) || c === 85 || c === 86, rain = !snow && c >= 51, grey = c === 3 || c >= 45, cloud = c >= 2, key = [part, c, Math.floor(m / 10)].join();
+  if(key === sceneWas) return; sceneWas = key;
+  const [s1, s2, s3, h1, h2, h3, wall] = SKY[part], lit = part !== 'day' || grey, t = Math.max(0, Math.min(1, (m - up) / Math.max(1, dn - up))), sx = 940 + t * 110, sy = 116 - Math.sin(t * Math.PI) * 42;
+  const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); }, many = (k, f) => Array.from({length:k}, (_, i) => f(i)).join('');
+  const puff = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${part === 'night' ? '#8fa3c8' : '#fff'}" opacity="${o}"><ellipse cx="0" cy="0" rx="34" ry="9"/><ellipse cx="-10" cy="-7" rx="15" ry="10"/><ellipse cx="9" cy="-10" rx="17" ry="13"/></g>`;
+  const pine = (x, y, s) => `<path d="M${x} ${y - 26 * s}l${8 * s} ${15 * s}h-${4 * s}l${7 * s} ${11 * s}h-${22 * s}l${7 * s}-${11 * s}h-${4 * s}z" fill="${h3}"/>`, win = (x, y) => `<path d="M${x} ${y + 9}v-6a3 3 0 0 1 6 0v6z" fill="${lit ? '#ffc56b' : '#50636a'}"/>`;
+  box.parentElement.style.background = `${grey ? 'linear-gradient(rgba(70,81,92,.66), rgba(70,81,92,.66)), ' : ''}${s1}`;   // on phones the sky carries on above the drawing
+  box.innerHTML = `<svg viewBox="0 0 1200 180" preserveAspectRatio="xMaxYMax slice"><defs><linearGradient id="kSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".55" stop-color="${s2}"/><stop offset="1" stop-color="${s3}"/></linearGradient><radialGradient id="kGlow"><stop offset="0" stop-color="#ffe3a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe3a8" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1200" height="180" fill="url(#kSky)"/>${part === 'night' && !grey ? many(70, i => `<circle cx="${(rnd(i + 1) * 1200).toFixed(0)}" cy="${(rnd(i + 99) * 112).toFixed(0)}" r="${(.5 + rnd(i + 7) * .9).toFixed(1)}" fill="#fff" opacity="${(.35 + rnd(i + 31) * .6).toFixed(2)}"/>`) : ''}
+    ${grey ? '' : part === 'night' ? '<circle cx="985" cy="78" r="14" fill="#f3efdc"/><circle cx="991" cy="74" r="12" fill="' + s2 + '"/>' : `<circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="46" fill="url(#kGlow)"/><circle cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" r="13" fill="#ffe2a0"/>`}
+    ${grey ? '<rect width="1200" height="180" fill="#46515c" opacity=".66"/>' : ''}${cloud ? puff(960, 84, 1, .5) + puff(1062, 70, .8, .4) + puff(720, 76, 1.200, .28) + puff(1160, 62, 1, .35) : puff(780, 80, .8, .14)}
+    <path d="M0 138Q150 104 320 128T640 122T900 126T1200 104V180H0z" fill="${h1}"/><path d="M0 156Q190 126 400 148T820 142T1200 130V180H0z" fill="${h2}"/>
+    <g fill="${wall}"><path d="M1082 78h9v6h8v-6h10v6h8v-6h9v58h-44z"/><path d="M1064 104h6v4h6v-4h6v32h-18zM1126 104h6v4h6v-4h6v32h-18z"/></g><path d="M1104 78V65" stroke="${wall}" stroke-width="1.600"/><path d="M1104 65l12 4-12 4z" fill="#f2ac52"/>
+    ${win(1090, 93)}${win(1112, 93)}<path d="M1097 137v-13a7 7 0 0 1 14 0v13z" fill="${lit ? '#ffb347' : '#4b3a2a'}"/>
+    <path d="M0 172Q240 146 520 164T960 150T1200 134V180H0z" fill="${h3}"/><path d="M1099 137q-6 14-46 20t-70 23h34q14-14 52-21t42-22z" fill="${lit ? '#f2ac52' : '#e6d3a8'}" opacity="${lit ? .5 : .75}"/>
+    ${pine(1040, 150, .9)}${pine(1024, 155, .7)}${pine(1164, 146, 1)}${pine(1182, 150, .8)}${pine(700, 166, .7)}${pine(684, 168, .55)}
+    ${rain ? '<g stroke="#cfe2f2" stroke-width="1.200" opacity=".5">' + many(90, i => { const x = rnd(i + 3) * 1200, y = rnd(i + 55) * 170; return `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-3 10"/>`; }) + '</g>' : ''}${snow ? '<g fill="#fff" opacity=".85">' + many(90, i => `<circle cx="${(560 + rnd(i + 3) * 640).toFixed(0)}" cy="${(rnd(i + 55) * 176).toFixed(0)}" r="${(1.200 + rnd(i) * 1.600).toFixed(1)}"/>`) + '</g>' : ''}</svg>`;
+}
+setInterval(() => { if(!document.hidden) drawScene(); }, 60000);
+/* the one thing to know first */
+function drawNext(){
+  const today = ymd(new Date()), T = todos().filter(t => !t.done && !t.info), late = T.filter(t => t.due < today).length, now = T.filter(t => t.due === today).length, sec = Date.now() / 1000;
+  const ev = upcoming(7).find(x => x.e.day || !x.first || x.t0 > sec), td = T.find(t => t.due > today || (t.due === today && t.at > sec)), useEv = ev && (!td || ev.d < td.due || (ev.d === td.due && (ev.e.day || !td.at || ev.t0 <= td.at)));
+  const n = useEv ? [ev.e.title, ev.d, ev.e.day || !ev.first ? '' : clockAt(ev.t0)] : td ? [td.title, td.due, td.at ? clockAt(td.at) : ''] : null, on = n && (n[1] === today ? 'today' : gap(today, n[1]) === 1 ? 'tomorrow' : fmt(n[1], gap(today, n[1]) < 7 ? {weekday:'long'} : {month:'short', day:'numeric'}));
+  $('nextUp').textContent = !loaded || failed || !(shared.length || hermes.connected || calD.connected) ? '' : (late ? late + (late === 1 ? ' thing is late. ' : ' things are late. ') : '') + (now ? now + (now === 1 ? ' thing' : ' things') + ' to do today. ' : late ? '' : 'Nothing due today. ') + (n ? 'Next up: ' + n[0] + ', ' + on + (n[2] ? ' at ' + n[2] : '') + '.' : '');
+}
+
 /* ---------- drawing ---------- */
 function menuHTML(){
   const own = [['calendar', 'Calendar', '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>'], ['todo', 'To do', '<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'], ...(hermes.connected ? [['scheduled', 'Scheduled', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>']] : [])];
   const G = grouped(ctx.apps); if(!G.some(g => g[0] === 'Planning')){ G.push(['Planning', []]); G.sort((x, y) => rank(x[0]) - rank(y[0]) || x[0].localeCompare(y[0])); }
   const cur = location.hash, on = h => cur === h ? ' class="on" aria-current="page"' : '';
-  return G.map(([c, L]) => `<div class="set" role="group" aria-label="${esc(c)}"><span class="cat" aria-hidden="true">${esc(c)}</span>${c === 'Planning' ? own.map(o => `<a href="#${o[0]}" data-tabto="${o[0]}"${on('#' + o[0])}>${svg(o[2])}<span>${o[1]}</span></a>`).join('') : ''}${L.sort(inPlace).map(a => `<a href="${esc(a.url)}"${sec && sec.id === a.id ? ' class="on" aria-current="page"' : ''}>${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>`).join('');
+  return G.map(([c, L]) => `<div class="set" role="group" aria-label="${esc(c)}"><span class="cat" aria-hidden="true">${esc(c)}</span>${c === 'Planning' ? own.map(o => `<a data-area="plan" href="#${o[0]}" data-tabto="${o[0]}"${on('#' + o[0])}>${svg(o[2])}<span>${o[1]}</span></a>`).join('') : ''}${L.sort(inPlace).map(a => `<a data-area="${areaOf(a)}" href="${esc(a.url)}"${sec && sec.id === a.id ? ' class="on" aria-current="page"' : ''}>${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>`).join('');
 }
-function drawRail(){ const m = menuHTML(); $('railApps').innerHTML = m; }
-function todoRow(t, today){ const a = appOf(t.app), s = a ? short(a.title) : ''; return `<div class="item${t.done ? ' done' : ''}">${t.tick ? `<button type="button" class="tick" role="checkbox" aria-checked="${t.done}" ${t.occ ? `data-chore="${t.cid}" data-occ="${esc(t.occ)}"` : `data-tick="${esc(t.id)}"${t.at ? ` data-at="${t.at}"` : ''}`} aria-label="${esc(t.title)}">${svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>')}</button>` : `<span class="mark">${t.info ? svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>') : a ? glyph(a) : ''}</span>`}<div><span class="t">${esc(t.title)}</span>${a ? `<a class="soft small" href="${esc(a.url)}">${esc(s)}</a>` : t.sub ? `<span class="soft small">${esc(t.sub)}</span>` : t.hermes ? `<span class="soft small">Hermes, ${esc(t.time)}</span>` : ''}</div><span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : whenText(t.due, today)}</span></div>`; }
+function drawRail(){ const m = menuHTML(); $('railApps').innerHTML = m; $('tab-sec').dataset.area = sec ? areaOf(appOf(sec.id)) : ''; }
+const todoArea = t => appOf(t.app) ? areaOf(appOf(t.app)) : 'plan';
+function todoRow(t, today){ const a = appOf(t.app), s = a ? short(a.title) : ''; return `<div class="item${t.done ? ' done' : ''}" data-area="${todoArea(t)}">${t.tick ? `<button type="button" class="tick" role="checkbox" aria-checked="${t.done}" ${t.occ ? `data-chore="${t.cid}" data-occ="${esc(t.occ)}"` : `data-tick="${esc(t.id)}"${t.at ? ` data-at="${t.at}"` : ''}`} aria-label="${esc(t.title)}">${svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>')}</button>` : `<span class="mark">${t.info ? svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>') : a ? glyph(a) : ''}</span>`}<div><span class="t">${esc(t.title)}</span>${a ? `<a class="soft small" href="${esc(a.url)}">${esc(s)}</a>` : t.sub ? `<span class="soft small">${esc(t.sub)}</span>` : t.hermes ? `<span class="soft small">Hermes, ${esc(t.time)}</span>` : ''}</div><span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : whenText(t.due, today)}</span></div>`; }
 function drawTodo(p, days, max, only){
   const today = ymd(new Date()), end = plus(today, days), L = todos().filter(t => t.due <= end && (!only || only(t)));
   p.innerHTML = (only ? '<div class="top"><h2>Upkeep</h2><span class="soft small">Next 3 months</span></div>' : '')
@@ -250,9 +306,9 @@ function drawHermes(){
 }
 function draw(){
   if(!ctx.me) return;
-  const C = cardList(); drawRail();
-  $('kpis').innerHTML = shown(C, 's').map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
-  drawAgenda(); drawCal($('calPg'), 31, 200); drawTodo($('todoPg'), 30, 200); drawHermes();
+  const C = cardList(), small = shown(C, 's'); drawRail(); drawScene(); drawNext();
+  $('kpis').style.setProperty('--n', [0, 1, 2, 3, 4, 3, 3, 4, 4][small.length]); $('kpis').innerHTML = small.map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
+  drawOpts(); drawAgenda(); drawCal($('calPg'), 31, 200); drawTodo($('todoPg'), 30, 200); drawHermes();
   if(sec && view === 'overview') drawHouse();
 }
 function load(){ return ctx.api('/api/home').then(d => { shared = d.shared; done = d.done; hermes = d.hermes || hermes; calD = d.calendar || calD; loaded = true; failed = false; draw(); calRefresh(); refreshOld(); }, () => { failed = !loaded; draw(); }); }
@@ -268,7 +324,7 @@ function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; 
 const current = () => { const C = cardList(), on = [...shown(C, 's'), ...shown(C, 'l')].map(c => c.id); return on.concat(chosen().filter(i => i.startsWith('x:') && !C.some(c => c.id === i))); };
 function fillFind(){
   const q = $('findQ').value.trim().toLowerCase(), A = ctx.apps.filter(a => (short(a.title) + ' ' + a.title + ' ' + (a.description || '') + ' ' + catOf(a)).toLowerCase().includes(q)), T = q ? todos().filter(t => !t.done && t.title.toLowerCase().includes(q)).slice(0, 12) : [], today = ymd(new Date());
-  $('found').innerHTML = [['calendar', 'Calendar'], ['todo', 'To do'], ['ask', 'Ask AI'], ['account', 'Settings']].filter(x => q && x[1].toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
+  $('found').innerHTML = [['calendar', 'Calendar'], ['todo', 'To do'], ['ask', 'Ask AI'], ['account', 'Settings']].filter(x => q && x[1].toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + (q.length > 2 ? ctx.allApps.filter(a => optOf(a).toLowerCase().includes(q)).map(a => optRow(a).replace('</b>', ' settings</b>')).join('') : '') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
 }
 function openFind(){ $('findQ').value = ''; fillFind(); $('find').showModal(); }
 $('findBtn').onclick = openFind; $('findQ').oninput = fillFind;
@@ -303,12 +359,12 @@ function drawAgentSet(){ const d = agentD, box = $('agentSet'); box.hidden = !d 
   box.innerHTML = `<h2>Answers from Hermes</h2><p class="soft">${d.connected ? 'Connected. Questions go to the agents below, and the answers show up here.' : 'Ask questions in The Keep and read the answers here, instead of copying them to an AI.'}</p>`
     + (d.admin ? `<form id="agForm" autocomplete="off">${d.connected ? '' : `<label class="alab" for="agUrl">Hermes API address</label><input id="agUrl" inputmode="url" placeholder="http://192.168.1.50:8642"><label class="alab" for="agKey">API key</label><input id="agKey" type="password" autocomplete="new-password">`}
       <details${d.connected ? ' open' : ''}><summary>Which agent answers</summary>${AT.map(([k, n]) => `<label class="alab" for="ag_${k}">${n}</label><input id="ag_${k}" value="${esc(d.routes[k])}" autocapitalize="none" spellcheck="false">`).join('')}</details>
-      <p class="soft small">The Keep only sends to an agent with its tools turned off for API requests, so a question can’t run or change anything.</p><p class="small late" id="agErr" role="alert"></p>
+      <p class="soft small">The Keep only sends to an agent with its tools turned off for API requests, so a question can’t run or change anything. Questions are cleared from Hermes’ history after ${d.days} days.</p><p class="small late" id="agErr" role="alert"></p>
       <div class="row"><button class="btn primary" id="agGo">${d.connected ? 'Save' : 'Connect'}</button>${d.connected ? '<button type="button" class="btn danger" id="agOff">Disconnect</button>' : ''}</div></form>` : ''); }
 const agentNew = r => { const was = agentD && agentD.connected; agentD = r; drawAgentSet(); if(was !== r.connected) for(const id of [...F.keys()]) dropFrame(id); };   /* open sections learn about it when they load again */
 $('agentSet').addEventListener('submit', e => { e.preventDefault(); const b = $('agGo'), was = b.textContent, json = {routes:Object.fromEntries(AT.map(([k]) => [k, $('ag_' + k).value]))}; if($('agUrl')){ json.url = $('agUrl').value; json.key = $('agKey').value; }
   b.disabled = true; b.textContent = 'Checking…'; $('agErr').textContent = ''; ctx.api('/api/agent/' + (json.url === undefined ? 'routes' : 'connect'), {method:'POST', json}).then(r => { agentNew(r); ctx.toast('Hermes is ready'); }, x => { b.disabled = false; b.textContent = was; $('agErr').textContent = x.message; }); });
-$('agentSet').addEventListener('click', e => { if(e.target.id === 'agOff' && confirm('Stop getting answers from Hermes? The saved address and key are deleted here. Nothing changes in Hermes.')) ctx.api('/api/agent/disconnect', {method:'POST', json:{}}).then(agentNew).catch(ctx.fail); });
+$('agentSet').addEventListener('click', e => { if(e.target.id === 'agOff' && confirm('Stop getting answers from Hermes? The saved address and key are deleted here, and the questions The Keep sent are cleared from Hermes.')) ctx.api('/api/agent/disconnect', {method:'POST', json:{}}).then(agentNew).catch(ctx.fail); });
 /* ---------- Settings: connect the calendar. The password goes straight to the server and isn't kept on the page ---------- */
 function drawCalSet(){
   const ok = calD.connected, form = !ok || calD.err === 'auth';
@@ -329,7 +385,8 @@ function settings(){ smart.settings(); ctx.api('/api/agent').then(r => { agentD 
 let busy = false;
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button,a[data-tabto]'); if(!b) return; const d = b.dataset; if(b.tagName === 'A') e.preventDefault();
-  if('day' in d){ pickDay = pickDay === d.day ? '' : d.day; drawAgenda(); const f = $('agP').querySelector(`[data-day="${d.day || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
+  if('week' in d){ wholeWeek = !wholeWeek; drawAgenda(); const f = $('agP').querySelector('[data-week]'); if(f) f.focus({preventScroll:true}); }
+  else if('day' in d){ pickDay = pickDay === d.day ? '' : d.day; drawAgenda(); const f = $('agP').querySelector(`[data-day="${d.day || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
   else if(d.rl) smart.room(d.rl);
   else if(d.mode){ H.mode = d.mode; draw(); $('modes').querySelector(`[data-mode="${d.mode}"]`).focus({preventScroll:true}); }
   else if(d.lev){ H.lev[d.lev] ^= 1; drawHouse(); $('legend').querySelector(`[data-lev="${d.lev}"]`).focus({preventScroll:true}); }

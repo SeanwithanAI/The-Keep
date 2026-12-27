@@ -11,6 +11,17 @@ html[data-keep] .btn.pri, html[data-keep] .btn.primary, html[data-keep] button.p
 /* The Keep already shows the name, the look and the menu, and has one Ask AI page for everything */
 html[data-keep] header .brand, html[data-keep] nav.side > .brand, html[data-keep] #theme, html[data-keep] .themeseg, html[data-keep] .themerow, html[data-keep] .themerow + hr, html[data-keep] #themeSeg, html[data-keep] [data-askai], html[data-keep] [data-go=askai] { display: none !important; }
 
+/* each section wears its area's color. House and Cars keep the amber above. Same values as --a-* in home.css */
+html[data-keep][data-theme]:is([data-sec=ledger], [data-sec=tax]) { --accent: #13704f; --accent2: #106044; --accent-soft: #dbe8e3; --tint: rgba(19,112,79,.13); --ontint: #0d4e37; }
+html[data-keep][data-theme=dark]:is([data-sec=ledger], [data-sec=tax]) { --accent: #62cfa0; --accent2: #62cfa0; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #223b35; --tint: rgba(98,207,160,.16); --ontint: #a9e5cb; }
+html[data-keep][data-theme]:is([data-sec=pto]) { --accent: #1f62ad; --accent2: #1b5495; --accent-soft: #dce6f0; --tint: rgba(31,98,173,.13); --ontint: #164579; }
+html[data-keep][data-theme=dark]:is([data-sec=pto]) { --accent: #7db9f7; --accent2: #7db9f7; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #273745; --tint: rgba(125,185,247,.16); --ontint: #b8d8fb; }
+html[data-keep][data-theme]:is([data-sec=health], [data-sec=language]) { --accent: #a82f68; --accent2: #902859; --accent-soft: #efdfe6; --tint: rgba(168,47,104,.13); --ontint: #762149; }
+html[data-keep][data-theme=dark]:is([data-sec=health], [data-sec=language]) { --accent: #f590b5; --accent2: #f590b5; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #3c3039; --tint: rgba(245,144,181,.16); --ontint: #fac2d6; }
+html[data-keep][data-theme]:is([data-sec=book], [data-sec=backlog]) { --accent: #6a45b8; --accent2: #5b3b9e; --accent-soft: #e7e2f2; --tint: rgba(106,69,184,.13); --ontint: #4a3081; }
+html[data-keep][data-theme=dark]:is([data-sec=book], [data-sec=backlog]) { --accent: #bba2f8; --accent2: #bba2f8; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #323345; --tint: rgba(187,162,248,.16); --ontint: #daccfb; }
+html[data-keep][data-theme] { --keep-pri: var(--accent); --keep-pri-ink: var(--on-accent); }
+
 /* ---------- one standard for every section. data-sec is set by home-share/build.py ---------- */
 html[data-keep] { --cond: inherit; --r: 12px; --r-card: 12px; --pad: max(24px, calc((100vw - 1180px) / 2)); }
 html[data-keep] body { font-size: 14.5px; line-height: 1.45; padding: 0; }
@@ -61,3 +72,23 @@ html[data-keep] :is(.tbadge, nav.tabs .badge) { font-family: inherit; }
   html[data-keep] :is(nav.tabs, .bnav, .tabbar)[class] { border-top-color: var(--line) !important; } html[data-keep] :is(nav.tabs button, .bnav button, .tabbar .tab) { font-size: 11px !important; font-weight: 500 !important; border-color: transparent !important; }
   html[data-keep] :is(nav.tabs button.on, .bnav button[aria-selected=true], .bnav button.on:not(.bplus), .tabbar .tab[aria-current]) { color: var(--accent) !important; }
 }
+
+/* ---------- settings live in The Keep. In a section its own gear, tab or backup entry is hidden; data-keepset shows only the settings ---------- */
+html[data-keep]:not([data-keepset]) :is(#settingsBtn, nav.tabs [data-v=settings], .bnav [data-v=settings], [data-mv=settings], #v-more [data-go=settings], .navlink[data-v=data], #menu [data-act=backup], #menu [data-m=backup]) { display: none !important; }
+html[data-keep][data-sec=pto]:not([data-keepset]) .footrow { display: none !important; }
+/* said once in The Keep, so not again here */
+html[data-keep] :is(label:has(+ #themeSeg), #themeSeg + p, #stTheme, label:has(+ #stTheme), h3:has(+ .row #stSelf), .row:has(#stSelf), #stSelfMsg, .card-b > div:has(> .themeseg), .card-b > p:has(+ div > .themeseg), h3:has(+ .row #selfBtn), .row:has(#selfBtn), .row:has(#selfBtn) + p, h3:has(+ .row #selfDl), .row:has(#selfDl), .row:has(#selfDl) + p, h3:has(+ .row [data-act=selfdl]), .row:has([data-act=selfdl]), .row:has([data-act=selfdl]) + p, .row:has(#bkZip) + p, .card:has(> #theme2)) { display: none !important; }
+html[data-keep] .row:has(#bkZip) { display: flex !important; } html[data-keep][data-sec=tax] #v-settings > .card:first-child, html[data-keep][data-agent] .card:has(> label #aiPick) { display: none !important; }
+html[data-keepset][data-sec=language] nav.tabs, html[data-keepset][data-sec=tax] nav.tabs, html[data-keepset][data-sec=ledger] .side, html[data-keepset] :is(.bnav, .tabbar, #bnav) { display: none !important; }
+html[data-keepset]:is([data-sec=language], [data-sec=tax]) .sheet { padding-top: 20px !important; }
+html[data-keepset]:is([data-sec=language], [data-sec=tax]) :is(#v-settings, .sheet) > .card { max-width: 860px; }
+/* settings that are a window in the section fill the page instead */
+html[data-keepset]:is([data-sec=health], [data-sec=book], [data-sec=backlog], [data-sec=house], [data-sec=maintenance]) body { visibility: hidden; overflow: hidden; } html[data-keepset] :is(#modal.on, dialog[open], #toast.on) { visibility: visible; }
+html[data-keepset] #modal { background: var(--bg) !important; align-items: flex-start !important; justify-content: flex-start !important; overflow: auto; } html[data-keepset] #modal .sheet { width: 100% !important; max-width: 860px !important; height: auto !important; max-height: none !important; margin: 20px var(--pad) 48px !important; border: 1px solid var(--line); border-radius: 12px !important; box-shadow: none !important; overflow: visible; }
+html[data-keepset] #modal .shead { border-radius: 12px 12px 0 0; } html[data-keepset] #modal:has(:is(#wipeBtn, #stWipe, #expBtn)) .shead { display: none; }
+html[data-keepset] dialog::backdrop { background: var(--bg) !important; } html[data-keepset] dialog[open] { box-shadow: none !important; margin-top: 20px !important; }
+html[data-keepset] dialog:is(:has(#bkDl), #bkDlg)[open] { margin-left: var(--pad) !important; border: 1px solid var(--line) !important; } html[data-keepset] dialog:has(#bkDl) #dlgFoot, html[data-keepset] #bkDlg :is(button[value=cancel], button[value=x], .x, .iconbtn, .dfoot, .dlgfoot, footer) { display: none !important; }
+html[data-keepset][data-sec=pto] :is(.calwrap, .tablewrap, .panels, #datesWrap, #holWrap, p.hint) { display: none !important; } html[data-keepset][data-sec=pto] .footrow { display: flex !important; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 520px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+@media (max-width: 860px) { html[data-keepset] #modal .sheet { margin: 12px 12px 40px !important; width: auto !important; } }
+html[data-keepset][data-sec=language] body { overflow-x: clip; }
+html[data-keepset] dialog[open], html[data-keepset] dialog[open] :is(form, .db):focus-visible { outline: 0 !important; } html[data-keep] #bkDlg :is(.flabel:has(+ .inline #selfDl), .inline:has(#selfDl), .inline:has(#selfDl) + p) { display: none !important; }

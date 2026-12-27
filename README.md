@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk2-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27--mk3-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -26,6 +26,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 
 - **Home** shows a few numbers, what leaves checking before payday, and one list of your calendar, reminders, chores and bills.
 - **House** shows a 3D house with lights, energy and cameras through Home Assistant, and your upkeep. Try it with example devices first. The 3D house is an example until your own floor plan can be shown there.
+- **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
 - **Your data stays on your server**, separately for each person who signs in.
 
@@ -159,7 +160,7 @@ With [Hermes Agent](https://github.com/NousResearch/hermes-agent) connected, Ask
 2. Publish Hermes' port `8642` on your home network only, then restart Hermes.
 3. In The Keep, open **Settings → Answers from Hermes** and enter the address and key.
 
-Fixed rules choose the agent, and you can change them: money, health, time off, cars, house and mixed questions go to `trackers`, language to `study`, books and games to `default`. Before each question The Keep checks that the agent's tools are off, and sends nothing if they aren't. The key is stored encrypted on your server. Your question goes to whatever AI model that agent uses, and Hermes keeps it in its own history.
+Fixed rules choose the agent, and you can change them: money, health, time off, cars, house and mixed questions go to `trackers`, language to `study`, books and games to `default`. Before each question The Keep checks that the agent's tools are off, and sends nothing if they aren't. The key is stored encrypted on your server. Your question goes to whatever AI model that agent uses, and The Keep clears it from Hermes' history after 7 days (set `AGENT_KEEP_DAYS` to change that).
 
 ## App updates from GitHub
 
@@ -309,6 +310,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-27 mk3** | **Color, a livelier Home, and one place for settings.** Each area has its own color in the menu, on Home and inside its sections. Home opens with a drawing of the Keep under your own time of day and weather, says what's next, and shows how your money splits before payday. Every section's settings moved to Settings → Section settings, and nothing saved has changed. Sections use the full width of the screen. Questions sent to Hermes are cleared from its history after 7 days. |
 | **2026-12-27 mk2** | **Ask Hermes from The Keep.** Ask AI and the AI buttons in Health, Language, Books, Games and House can get answers from Hermes, with follow-up questions. Fixed rules choose the agent, and only agents with their tools off are used. Copying to another AI still works. |
 | **2026-12-27** | **PageVault is now The Keep.** One app with sections instead of a launcher. Home shows your numbers, what leaves checking before payday, and one list of calendar (Fastmail, view only), reminders, chores and bills. House has a 3D view with lights, energy and cameras through Home Assistant. Reminders from Hermes can be ticked in either place. With several houses, only the one you live in counts for upkeep. Every section now shares one look in Dark and Day, and The Keep opens with a short animation. New image: `ghcr.io/seanwithanai/the-keep`. |
 | **2026-12-19 mk2** | **Download everything.** A new **Download everything** button under **Account → Your data** downloads one .zip with every app you can open. Each app gets its own folder with the app as an HTML file you can open without PageVault, your saved data as `data.json` (import it back from the app's **⋯** menu), your attachments, and any shared spaces you're part of. It also includes a README explaining what's inside. Each person only gets their own data. |
