@@ -138,7 +138,7 @@ function cardList(){
   return C;
 }
 const LIMIT = {s:8, l:4};
-const PICK = {s:['todo', 'x:home-health:calories', 'x:home-ledger:after', 'x:home-ledger:payday'], l:['x:home-ledger:pay', 'recent']};
+const PICK = {s:['x:home-health:calories'], l:['x:home-ledger:pay']};   // to-dos are in the header and the list, money is in the payday card, sections are in the menu
 /* until this person picks their own cards: the first ones that have something to show */
 function chosen(){
   if(Array.isArray(ctx.prefs.cards)) return ctx.prefs.cards;
@@ -219,20 +219,23 @@ function drawAgenda(){
     return rows.length || pickDay || d === today ? `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + (rows.map(r => r.x ? evRow(r.x) : tdRow(r.t)).join('') || '<p class="soft">Nothing planned.</p>') : ''; }).join('');
   const old = shared.map(s => ({a:appOf(s.app), s})).filter(o => o.a && Date.now() / 1000 - o.s.updated > 7 * 86400), stale = hermes.connected && hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
   const warn = [calD.err ? (calD.err === 'auth' ? 'Your calendar needs connecting again in Settings.' : 'The calendar couldn’t update, so newer events may be missing.') : '', stale ? 'Hermes hasn’t sent reminders since ' + ctx.when(hermes.updated) + '.' : '', old.length ? 'Not updated in over a week: ' + old.map(o => short(o.a.title)).join(', ') + '.' : ''].filter(Boolean);
-  p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : '<span class="soft small">Calendar, reminders, chores and bills</span>'}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
+  p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : ''}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
     + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(tdRow).join('') : '') + days + (held || (wholeWeek && !pickDay && count > 6) ? `<p class="agmore"><button type="button" class="btn small" data-week>${held ? 'Show the whole week, ' + held + ' more' : 'Show less'}</button></p>` : '')) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
 }
 /* what comes out of checking before the next paycheck, worked out by the budget app */
 const payOf = s => { const p = s.data.payday; return p && typeof p === 'object' && Array.isArray(p.rows) && okDay(p.day) && okDay(p.until) && p.until >= ymd(new Date()) ? p : null; };
+let payOpen = false; document.addEventListener('toggle', e => { if(e.target.classList && e.target.classList.contains('pdet')) payOpen = e.target.open; }, true);
 function payCard(s){
   const p = payOf(s), today = ymd(new Date()), row = (a, b, c, l) => `<div class="prow"><span class="t">${a}</span><span>${b}</span><b class="${l ? 'late' : ''}">${c}</b></div>`;
   /* how today's balance splits: what stays, bills, and everyday spending */
   const num = v => { const t = String(v == null ? '' : v), n = parseFloat(t.replace(/[^\d.]/g, '')); return isFinite(n) ? (/^\s*[-−(]/.test(t) ? -n : n) : null; };
   const has = num(p.now), stay = num(p.left), day = p.every ? Math.abs(num(p.every) || 0) : 0, bills = has == null || stay == null ? null : has - stay - day;
-  const split = has > 0 && stay >= 0 && bills >= 0 && stay <= has ? `<div class="split" aria-hidden="true"><i class="s1" style="flex:${stay}"></i>${bills > 0 ? `<i class="s2" style="flex:${bills}"></i>` : ''}${day > 0 ? `<i class="s3" style="flex:${day}"></i>` : ''}</div><p class="skey soft small"><span><i class="s1"></i>Stays</span>${bills > 0 ? '<span><i class="s2"></i>Bills</span>' : ''}${day > 0 ? '<span><i class="s3"></i>Everyday spending</span>' : ''}</p>` : '';
-  return `<div class="kc pay" data-area="money"><div class="top"><h2>Before payday</h2><span class="soft small">${esc(whenText(p.day, today))}, ${esc(fmt(p.day, {month:'short', day:'numeric'}))}</span></div>${split}<div class="prow ph"><span>${esc(str(p.account, 40))}</span><span></span><span>Left</span></div>` + row('After pending', '', esc(str(p.now, 14)))
-    + p.rows.slice(0, 14).filter(r => r && okDay(r.d)).map(r => row(`${esc(str(r.title, 60))}<span class="soft small">${esc(whenText(r.d, today))}</span>`, esc(str(r.amount, 14)), esc(str(r.left, 14)), r.low)).join('') + (p.more > 0 ? `<p class="soft small">And ${+p.more} more</p>` : '') + (p.every ? row('Everyday spending<span class="soft small">Estimate until payday</span>', esc(str(p.every, 14)), '') : '')
-    + `<div class="prow pt"><span>Left by payday</span><span></span><b class="${TONE[p.tone] || ''}">${esc(str(p.left, 14))}</b></div><span class="d ${TONE[p.tone] || ''}">${esc(str(p.note, 60))}${p.pay ? `<span class="soft">, then ${esc(str(p.pay, 14))} comes in</span>` : ''}</span><button type="button" class="linkish" data-open="${s.app}">Open ${esc(short((appOf(s.app) || {title:'Budget'}).title))}</button></div>`;
+  const cur = (/^[^\d\-−(]*/.exec(String(p.now || '').replace(/^\s*[-−(]/, '')) || [''])[0], amt = n => cur + Math.round(n).toLocaleString('en-US');
+  const split = has > 0 && stay >= 0 && bills >= 0 && stay <= has ? `<div class="split" aria-hidden="true"><i class="s1" style="flex:${stay}"></i>${bills > 0 ? `<i class="s2" style="flex:${bills}"></i>` : ''}${day > 0 ? `<i class="s3" style="flex:${day}"></i>` : ''}</div><p class="skey soft small"><span><i class="s1"></i>Stays</span>${bills > 0 ? `<span><i class="s2"></i>Bills ${esc(amt(bills))}</span>` : ''}${day > 0 ? `<span><i class="s3"></i>Everyday, about ${esc(amt(day))}</span>` : ''}</p>` : '';
+  const R = p.rows.slice(0, 14).filter(r => r && okDay(r.d)), app = short((appOf(s.app) || {title:'Budget'}).title);
+  return `<div class="kc pay" data-area="money"><div class="top"><h2>Left by payday</h2><span class="soft small">${esc(whenText(p.day, today))}, ${esc(fmt(p.day, {month:'short', day:'numeric'}))}</span></div><p class="pbig ${TONE[p.tone] === 'late' ? 'late' : ''}">${esc(str(p.left, 14))}</p><p class="soft small">${esc(str(p.now, 14))} in ${esc(str(p.account, 40))} after pending${p.pay ? `, and ${esc(str(p.pay, 14))} comes in on payday` : ''}</p>${split}${p.note ? `<span class="d ${TONE[p.tone] || ''}">${esc(str(p.note, 60))}</span>` : ''}`
+    + (R.length ? `<details class="pdet"${payOpen ? ' open' : ''}><summary>What comes out</summary>` + R.map(r => row(`${esc(str(r.title, 60))}<span class="soft small">${esc(whenText(r.d, today))}</span>`, esc(str(r.amount, 14)), esc(str(r.left, 14)), r.low)).join('') + (p.more > 0 ? `<p class="soft small">And ${+p.more} more</p>` : '') + '</details>' : '')
+    + `<button type="button" class="linkish" data-open="${s.app}">Open ${esc(app)}</button></div>`;
 }
 /* numbers that belong to one day go out of date overnight. Open those sections out of sight, one at a time, so Home is right without visiting each one */
 let fresh = null; const tried = new Map();
@@ -307,7 +310,9 @@ function drawHermes(){
 function draw(){
   if(!ctx.me) return;
   const C = cardList(), small = shown(C, 's'); drawRail(); drawScene(); drawNext();
-  $('kpis').style.setProperty('--n', [0, 1, 2, 3, 4, 3, 3, 4, 4][small.length]); $('kpis').innerHTML = small.map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
+  /* one or two numbers sit beside the list; more than that get a row of their own */
+  const beside = small.length < 3, kp = $('kpis'), col = $('wide').parentElement; if(beside !== (kp.parentElement === col)) beside ? col.prepend(kp) : $('home2').before(kp);
+  kp.style.setProperty('--n', [0, 1, 2, 3, 4, 3, 3, 4, 4][small.length]); kp.hidden = !small.length; $('kpis').innerHTML = small.map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
   drawOpts(); drawAgenda(); drawCal($('calPg'), 31, 200); drawTodo($('todoPg'), 30, 200); drawHermes();
   if(sec && view === 'overview') drawHouse();
 }
@@ -317,7 +322,7 @@ function load(){ return ctx.api('/api/home').then(d => { shared = d.shared; done
 function drawCust(){
   const C = cardList(), sec = (z, t) => { const on = shown(C, z); const row = c => { const is = on.includes(c), full = !is && on.length >= LIMIT[z]; return `<div class="opt"><label><input type="checkbox" data-card="${esc(c.id)}"${is ? ' checked' : ''}${full ? ' disabled' : ''}>${esc(c.name)}</label>${is && on[0] !== c ? `<button type="button" class="btn small" data-up="${esc(c.id)}" aria-label="Move ${esc(c.name)} earlier">Move up</button>` : ''}</div>`; }, rest = C.filter(c => c.size === z && !on.includes(c));
     return `<h3>${t}</h3>` + on.map(row).join('') + (rest.length ? `<h4>${on.length >= LIMIT[z] ? 'More cards. Untick one above to make room.' : 'More cards'}</h4>` + rest.map(row).join('') : ''); };
-  $('custIn').innerHTML = `<div class="top"><h2>Customize Home</h2><button type="button" class="btn small" data-close>Done</button></div>` + sec('s', 'Numbers, up to 8') + sec('l', 'Larger cards, up to 4');
+  $('custIn').innerHTML = `<div class="top"><h2>Customize Home</h2><button type="button" class="btn small" data-close>Done</button></div>` + sec('s', 'Numbers, up to 8') + sec('l', 'Larger cards, up to 4') + (Array.isArray(ctx.prefs.cards) ? '<p style="margin-top:16px"><button type="button" class="btn small" data-suggest>Use the suggested cards</button></p>' : '');
 }
 function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; ctx.savePrefs(); draw(); drawCust(); $('cust').scrollTop = y; }
 /* cards that are on screen now, plus chosen ones whose app isn't sharing at the moment (so they come back later) */
@@ -334,7 +339,7 @@ $('custBtn').onclick = () => { drawCust(); $('cust').showModal(); };
 const phoneMenu = () => `<div class="set">${[['home', 'Home', '<path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500"/>'], ['ask', 'Ask AI', '<path d="M20 12a8 8 0 0 1-11.600 7.100L4 20l1-4.200A8 8 0 1 1 20 12zM9 10.500h6M9 13.500h4"/>'], ['account', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>']].map(o => `<a href="#${o[0]}" data-tabto="${o[0]}">${svg(o[2])}<span>${o[1]}</span></a>`).join('')}</div>`;
 $('menuBtn').onclick = $('secMenu').onclick = () => { $('menuApps').innerHTML = (sec && view === 'app' ? phoneMenu() : '') + menuHTML(); $('menuD').showModal(); $('menuD').scrollTop = 0; };
 for(const i of ['find', 'cust', 'menuD']) $(i).addEventListener('click', e => { if(e.target === $(i)) $(i).close(); });
-$('cust').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if('close' in b.dataset) return $('cust').close();
+$('cust').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if('close' in b.dataset) return $('cust').close(); if('suggest' in b.dataset) return setCards(null);
   const L = current(), C = cardList(), c = C.find(x => x.id === b.dataset.up), same = L.filter(i => (C.find(x => x.id === i) || {}).size === c.size), p = same[same.indexOf(c.id) - 1], i = L.indexOf(p), j = L.indexOf(c.id); [L[i], L[j]] = [L[j], L[i]]; setCards(L); });
 $('cust').addEventListener('change', e => { const id = e.target.dataset.card; if(id) setCards(e.target.checked ? [...current(), id] : current().filter(x => x !== id)); });
 document.addEventListener('keydown', e => { const t = e.target, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable, k = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);

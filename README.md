@@ -164,7 +164,7 @@ Fixed rules choose the agent, and you can change them: money, health, time off, 
 
 ## App updates from GitHub
 
-The sections are in [`sections/`](sections). On the **App updates** page, enter `SeanwithanAI/The-Keep` as the repo and `sections` as the folder.
+Sections you've installed update with The Keep, so there's nothing to set up. To install one you don't have yet, they're in [`sections/`](sections): on the **App updates** page, enter `SeanwithanAI/The-Keep` as the repo and `sections` as the folder.
 
 The Keep reads app names and versions from file names:
 
@@ -310,7 +310,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
-| **2026-12-27 mk3** | **Color, a livelier Home, and one place for settings.** Each area has its own color in the menu, on Home and inside its sections. Home opens with a drawing of the Keep under your own time of day and weather, says what's next, and shows how your money splits before payday. Every section's settings moved to Settings → Section settings, and nothing saved has changed. Sections use the full width of the screen. Questions sent to Hermes are cleared from its history after 7 days. |
+| **2026-12-27 mk3** | **Color, a simpler Home, and one place for settings.** Each area has its own color in the menu, on Home and inside its sections. Home opens with a drawing of the Keep under your own time of day and weather, says what's next, and shows each thing once: one list of what's coming up, calories left, and what's left by payday. Every section's settings moved to Settings → Section settings. House has one row of controls above the plan with the rest under Options, and the plan always opens fitted to your walls. Sections now update together with The Keep, and an older file in a repo is never installed over a newer one. Questions sent to Hermes are cleared from its history after 7 days. Nothing you've saved has changed. |
 | **2026-12-27 mk2** | **Ask Hermes from The Keep.** Ask AI and the AI buttons in Health, Language, Books, Games and House can get answers from Hermes, with follow-up questions. Fixed rules choose the agent, and only agents with their tools off are used. Copying to another AI still works. |
 | **2026-12-27** | **PageVault is now The Keep.** One app with sections instead of a launcher. Home shows your numbers, what leaves checking before payday, and one list of calendar (Fastmail, view only), reminders, chores and bills. House has a 3D view with lights, energy and cameras through Home Assistant. Reminders from Hermes can be ticked in either place. With several houses, only the one you live in counts for upkeep. Every section now shares one look in Dark and Day, and The Keep opens with a short animation. New image: `ghcr.io/seanwithanai/the-keep`. |
 | **2026-12-19 mk2** | **Download everything.** A new **Download everything** button under **Account → Your data** downloads one .zip with every app you can open. Each app gets its own folder with the app as an HTML file you can open without PageVault, your saved data as `data.json` (import it back from the app's **⋯** menu), your attachments, and any shared spaces you're part of. It also includes a README explaining what's inside. Each person only gets their own data. |

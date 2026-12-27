@@ -72,6 +72,7 @@ VIEW_TOKEN_HOURS = int(os.environ.get("VIEW_TOKEN_HOURS", "24"))
 
 APP_DIR = os.path.dirname(os.path.realpath(__file__))
 STATIC_DIR = os.path.join(APP_DIR, "static")
+SECTIONS_DIR = os.path.join(APP_DIR, "sections")   # the sections this version came with
 # The name people see. Only the wording changes: folders, the image and saved data keep their own names.
 APP_NAME = os.environ.get("APP_NAME", "").strip()
 if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .-]{0,23}", APP_NAME):
@@ -696,6 +697,8 @@ def build_report(conn, groups):
             elif not app["source_sha"] and app["source_version"] and \
                     version_key(app["source_version"]) >= latest["vkey"] > ("", 0):
                 status = "current"
+            elif version_key(app["source_version"]) > latest["vkey"]:
+                status = "current"             # an older file in a repo is never an update
             else:
                 status = "update"
         report.append({
@@ -776,6 +779,50 @@ def run_update_check(conn, auto_install):
             save_token_state(conn)
             conn.commit()
             raise
+
+
+def installed_version(app):
+    """The version of an installed section: what was noted when it was added, or what its own file says."""
+    if version_key(app["source_version"]) > ("", 0):
+        return version_key(app["source_version"])
+    try:
+        with open(os.path.join(page_dir(app["id"]), app["entry"]), encoding="utf-8", errors="replace") as f:
+            m = re.search(r"\bAPP_VERSION\s*=\s*['\"]([^'\"]{1,40})['\"]", f.read())
+        return version_key(m.group(1)) if m else ("", 0)
+    except OSError:
+        return ("", 0)
+
+
+def update_sections():
+    """Bring installed sections up to the versions this program came with. Only ones already here, only to a
+    newer version, and saved data isn't touched. One with an unknown version is left alone."""
+    if not os.path.isdir(SECTIONS_DIR):
+        return []
+    conn, out = db(), []
+    try:
+        with UPDATE_LOCK:
+            for fn in sorted(os.listdir(SECTIONS_DIR)):
+                label, vkey = parse_version(fn)
+                if not fn.lower().endswith(".html") or vkey == ("", 0):
+                    continue
+                name = pretty_name(fn)
+                app = linked_app(conn, name.lower(), name)
+                if not app or not ("", 0) < installed_version(app) < vkey:
+                    continue
+                path = os.path.join(SECTIONS_DIR, fn)
+                with open(path, "rb") as f:
+                    data = f.read()
+                install_bundle(conn, path, ".html", len(data), page_id=app["id"])
+                sha = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()   # the same id GitHub gives this file
+                conn.execute("UPDATE pages SET source_key=?, source_path=?, source_sha=?, source_version=? WHERE id=?",
+                             (name.lower(), "sections/" + fn, sha, label, app["id"]))
+                conn.execute("INSERT INTO update_log(ts,page_id,title,version,path,how) VALUES(?,?,?,?,?,?)",
+                             (now(), app["id"], app["title"], label, "sections/" + fn, "auto"))
+                conn.commit()
+                out.append("%s %s" % (app["title"], label))
+    finally:
+        conn.close()
+    return out
 
 
 def save_token_state(conn):
@@ -3588,6 +3635,12 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global SECRET
     SECRET = init_storage()
+    try:
+        done = update_sections()
+        if done:
+            print("Sections updated: %s" % ", ".join(done), flush=True)
+    except Exception:
+        traceback.print_exc()       # an update that fails must never keep The Keep from starting
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=update_loop, daemon=True).start()

@@ -1,7 +1,7 @@
 # The Keep for TrueNAS (24.10 or newer)
 # New install:  Apps -> Discover Apps -> (three dots, top right) -> Install via YAML. Name it: the-keep
 # Existing app: Apps -> Installed -> the-keep -> Edit -> replace the YAML with this file.
-# Updates: TrueNAS shows "Update available" when a new version is out. Your sections and data are never touched.
+# Updates: TrueNAS shows "Update available" when a new version is out. Its sections update with it. What you've saved is never touched.
 # To use other datasets, change only the LEFT side of each "volumes" line.
 services:
   the-keep:

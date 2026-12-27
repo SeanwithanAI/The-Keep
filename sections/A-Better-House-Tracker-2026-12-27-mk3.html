@@ -333,7 +333,7 @@ html.aqlock{overflow:hidden}
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk2</span></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk3</span></span></div>
       <div class="housesel"><select id="houseSel" aria-label="House"></select></div>
       <span id="storeChip" class="deskonly"></span>
       <button type="button" class="aqbtn" data-askai aria-haspopup="dialog" aria-label="Ask AI" title="Ask AI about your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9.8 10a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .7-1 1.4M12 16.2h.01"/></svg>Ask AI</button>
@@ -359,7 +359,7 @@ html.aqlock{overflow:hidden}
 <div id="homeAsk" class="wrap row noprint" hidden></div>
 <div id="subnav" class="wrap row noprint" hidden></div>
 <main class="wrap" id="main"></main>
-<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk2</span> · by SeanwithanAI</p></div>
+<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk3</span> · by SeanwithanAI</p></div>
 <nav class="bnav" id="bnav" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" hidden>
@@ -434,7 +434,7 @@ async function downloadBundle(o){
 /* ================= A Better House Tracker =================
    Floor plans, studs, cable/wire/pipe runs and equipment for a house, in 2D and 3D.
    Everything is measured in inches internally. */
-const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk2', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk3', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');
 const KEY = 'housetracker.v1';
 
@@ -725,13 +725,26 @@ const TO = {wallT: 4.5, wallExt: false, runSpec: 'cat6', runZ: 'c', itemType: 'j
 function heightPresets(f){ const h = f ? f.height : 96; return [['c', 'Ceiling / joists above (' + fmtLen(h - 4) + ')'], ['0', 'Floor (0")'], ['-6', 'Under this floor (−6")'], ['16', 'Outlet height (16")'], ['48', 'Switch height (48")'], ['60', 'Eye level (60")']]; }
 function presetZ(v, f){ return v === 'c' ? (f ? f.height : 96) - 4 : +v; }
 
-function view(f = FLOOR()){ if(!VIEWS[f.id]) VIEWS[f.id] = fitView(f); return VIEWS[f.id]; }
+/* a floor's place on screen. It's worked out again when the drawing area changes size, unless you've moved or zoomed it yourself */
+function view(f = FLOOR()){
+  let v = VIEWS[f.id]; const h = H(), b = $('#cbox'), W = b ? b.clientWidth : 0, Hh = b ? b.clientHeight : 0;
+  if(v && v.hid && v.hid !== h.id) v = null;
+  if(v && v.fit && W && Hh && (v.fit[3] !== W || v.fit[4] !== Hh) && v.s === v.fit[0] && v.x === v.fit[1] && v.y === v.fit[2]) v = null;
+  return VIEWS[f.id] = v || fitView(f);
+}
+/* never open on an empty part of the drawing: if no wall is on screen, fit again */
+function keepInView(){
+  const f = FLOOR(), b = $('#cbox'); if(!f.walls.length || !b || !b.clientWidth) return; const v = view(f), W = b.clientWidth / v.s, Hh = b.clientHeight / v.s;
+  const X = p => v.turn ? -p[1] : p[0], Y = p => v.turn ? p[0] : p[1];
+  if(!f.walls.some(w => { const p = [w.x1, w.y1], q = [w.x2, w.y2]; return Math.max(X(p), X(q)) > v.x && Math.min(X(p), X(q)) < v.x + W && Math.max(Y(p), Y(q)) > v.y && Math.min(Y(p), Y(q)) < v.y + Hh; })) VIEWS[f.id] = fitView(f);
+}
 function planBounds(f){
   const h = H(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   for(const w of f.walls){ add(w.x1, w.y1); add(w.x2, w.y2); }
-  for(const it of h.items) if(it.f === f.id) add(it.x, it.y);
-  for(const r of h.runs) for(const p of r.pts) if(p.f === f.id) add(p.x, p.y);
+  const m = f.walls.length ? Math.max(120, (x1 - x0) / 2, (y1 - y0) / 2) : Infinity, X0 = x0 - m, X1 = x1 + m, Y0 = y0 - m, Y1 = y1 + m, near = (x, y) => { if(m === Infinity || (x >= X0 && x <= X1 && y >= Y0 && y <= Y1)) add(x, y); };   // one far-off thing doesn't shrink the house
+  for(const it of h.items) if(it.f === f.id) near(it.x, it.y);
+  for(const r of h.runs) for(const p of r.pts) if(p.f === f.id) near(p.x, p.y);
   if(f.underlay){ const u = f.underlay; add(u.x, u.y); add(u.x + u.w / u.ppi, u.y + u.h / u.ppi); }
   if(x0 === Infinity){ x0 = 0; y0 = 0; x1 = 480; y1 = 360; }
   return {x0, y0, x1, y1};
@@ -740,10 +753,10 @@ function planBounds(f){
 const wantTurn = b => isPhone() && b.x1 - b.x0 > (b.y1 - b.y0) * 1.15;
 const fromView = (v, X, Y) => v.turn ? {x:Y, y:-X} : {x:X, y:Y};
 function fitView(f){
-  let b = planBounds(f); const turn = wantTurn(b), box = $('#cbox'), W = box ? box.clientWidth : 800, Hh = box ? box.clientHeight : 600;
+  let b = planBounds(f); const turn = wantTurn(b), box = $('#cbox'), bw = box ? box.clientWidth : 0, bh = box ? box.clientHeight : 0, W = bw || 800, Hh = bh || 600;
   if(turn) b = {x0:-b.y1, x1:-b.y0, y0:b.x0, y1:b.x1};
   const pad = isPhone() ? 22 : 48, s = clamp(Math.min((W - pad * 2) / Math.max(48, b.x1 - b.x0), (Hh - pad * 2) / Math.max(48, b.y1 - b.y0)), .05, 20);
-  return {s, turn, x:(b.x0 + b.x1) / 2 - W / 2 / s, y:(b.y0 + b.y1) / 2 - Hh / 2 / s};
+  const x = (b.x0 + b.x1) / 2 - W / 2 / s, y = (b.y0 + b.y1) / 2 - Hh / 2 / s; return {s, turn, x, y, hid:H().id, fit:[s, x, y, bw, bh]};
 }
 
 /* ---------- geometry ---------- */
@@ -786,14 +799,17 @@ function snapPt(p, prev, ev, opts = {}){
 function renderPlan(){
   const h = H(), f = FLOOR(h), m = $('#main');
   const floors = sortedFloors(h).reverse();
-  m.innerHTML = `<div class="planwrap${EDITING() ? '' : ' locked'}${TOOL === 'rooms' ? ' roomsy' : ''}">
+  m.innerHTML = `<div class="planwrap${EDITING() ? '' : ' locked'}${TOOL === 'rooms' ? ' roomsy' : ''}" data-using="${TOOL}">
   <div class="toolbar tb1">
     <span class="seg" id="floorSeg">${floors.map(x => `<button data-floor="${x.id}" aria-pressed="${x.id === f.id}">${esc(x.name)}</button>`).join('')}</span>
-    <button class="btn sm" id="addFloor">＋ Floor</button>
-    <button class="btn sm ghost" id="floorSet">Floor settings</button>
+    ${viewBarHTML()}
     <span class="spacer"></span>
-    <button class="btn sm${EDITING() ? ' pri' : ''}" id="editBtn" aria-pressed="${EDITING()}" title="${EDITING() ? 'Done editing: lock the plan so nothing moves by accident' : 'Unlock the plan to draw, move and change things'}">${EDITING() ? '✓ Done editing' : '✎ Edit'}</button>
     <span class="row" id="toolBtns">${TOOLS.filter(([k]) => EDITING() || VIEW_TOOLS.includes(k)).map(([k, l, key]) => `<button class="tool" data-tool="${k}" aria-pressed="${TOOL === k}">${l} <span class="k">${key}</span></button>`).join('')}</span>
+    <button class="btn sm${EDITING() ? ' pri' : ''}" id="editBtn" aria-pressed="${EDITING()}" title="${EDITING() ? 'Done editing: lock the plan so nothing moves by accident' : 'Unlock the plan to draw, move and change things'}">${EDITING() ? '✓ Done editing' : '✎ Edit'}</button>
+    <details class="popt"><summary class="btn sm">Options</summary><div class="poptin">
+      <div class="row"><button class="btn sm" id="addFloor">Add a floor</button><button class="btn sm" id="floorSet">Floor settings</button></div>
+      <div class="lbl">Show</div><div class="layers" id="layerBox">${layerChecks()}</div>${viewMoreHTML()}
+    </div></details>
   </div>
   <div class="toolbar tb2" style="padding-top:0">
     <div class="toolopts" id="toolOpts"></div>
@@ -803,8 +819,6 @@ function renderPlan(){
       <button class="tool" id="orthoBtn" aria-pressed="${!!S.ui.ortho}" title="Keep lines straight (hold Shift to draw at an angle)">Straight lines</button>
     </div>
   </div>
-  ${viewBarHTML()}
-  <details class="laydet"><summary>Customize layers</summary><div class="layers" id="layerBox">${layerChecks()}</div></details>
   <div class="editor" style="margin-top:8px">
     <div class="canvasbox" id="cbox">
       <svg class="plan" id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -815,7 +829,7 @@ function renderPlan(){
     <aside class="side card" id="insp"></aside>
   </div>
   <div class="row mobfloor"><button class="btn sm" id="addFloor2">＋ Floor</button><button class="btn sm" id="floorSet2">Floor settings</button></div></div>`;
-  renderToolOpts(); wirePlan(); drawPlan(); renderInspector();
+  renderToolOpts(); wirePlan(); keepInView(); drawPlan(); renderInspector();
 }
 function layerChecks(){
   return KINDS.map(k => `<label><input type="checkbox" data-layer="${k.k}"${layerOn(k.k) ? ' checked' : ''}><span class="sw" style="background:${k.color}"></span>${k.label}</label>`).join('') +
@@ -858,7 +872,7 @@ function setTool(t){
   if(rooms){ SEL = null; CURSOR = null; RM.prop = RM.drag = null; RM.msg = ''; renderInspector(); }
   $$('#toolBtns .tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
   const svg = $('#plan'); if(svg) svg.classList.toggle('sel', t === 'select');
-  const pw = $('.planwrap'); if(pw) pw.classList.toggle('roomsy', t === 'rooms');
+  const pw = $('.planwrap'); if(pw){ pw.classList.toggle('roomsy', t === 'rooms'); pw.dataset.using = t; }
   renderToolOpts(); drawPlan();
 }
 function setFloor(id){
@@ -1005,7 +1019,7 @@ function wirePlan(){
   $('#addFloor').onclick = $('#addFloor2').onclick = () => floorDialog(null);
   $('#floorSet').onclick = $('#floorSet2').onclick = () => floorDialog(FLOOR());
   $('#editBtn').onclick = () => { S.ui.editMode = !EDITING(); if(!EDITING()){ if(DRAW) finishDraw(); TOOL = VIEW_TOOLS.includes(TOOL) ? TOOL : 'select'; } save(); renderPlan(); toast(EDITING() ? 'Editing: you can draw, move and change things' : 'Locked: tap and drag only look around'); };
-  $('#toolBtns').onclick = e => { const b = e.target.closest('[data-tool]'); if(b) setTool(b.dataset.tool); };
+  $('#toolBtns').onclick = e => { const b = e.target.closest('[data-tool]'); if(b) setTool(b.dataset.tool === TOOL ? 'select' : b.dataset.tool); };
   $('#snapSel').onchange = e => { S.ui.snap = +e.target.value; save(); };
   $('#orthoBtn').onclick = e => { S.ui.ortho = !S.ui.ortho; e.currentTarget.setAttribute('aria-pressed', S.ui.ortho); save(); };
   $('#layerBox').onchange = e => { const c = e.target; if(c.id === 'studChk') S.ui.showStuds = c.checked; else if(c.dataset.layer) S.ui.layers[c.dataset.layer] = c.checked; save(); drawPlan(); refreshViewBar(); };
@@ -1508,15 +1522,17 @@ function render3D(){
   const h = H(), m = $('#main');
   const fl = sortedFloors(h).reverse(); S.ui.hide3d = S.ui.hide3d || {};
   m.innerHTML = `
-  <div class="toolbar">
+  <div class="toolbar tb1 tb3d">
     <span class="layers">${fl.map(f => `<label><input type="checkbox" data-f3="${f.id}"${S.ui.hide3d[f.id] ? '' : ' checked'}>${esc(f.name)}</label>`).join('')}</span>
+    ${viewBarHTML()}
     <span class="spacer"></span>
     <label class="toolopts">See-through walls <input type="range" id="xray" min="0" max="1" step="0.05" value="${S.ui.xray}" style="width:120px"></label>
-    <button class="tool" id="explodeBtn" aria-pressed="${!!S.ui.explode}" title="Spread floors apart to see between them">Spread floors</button>
-    <button class="tool" id="topBtn">Top</button><button class="tool" id="resetBtn">Reset view</button>
+    <button class="tool" id="resetBtn">Reset view</button>
+    <details class="popt"><summary class="btn sm">Options</summary><div class="poptin">
+      <div class="row"><button class="tool" id="topBtn">From above</button><button class="tool" id="explodeBtn" aria-pressed="${!!S.ui.explode}">Spread floors</button></div>
+      <div class="lbl">Show</div><div class="layers" id="layerBox">${layerChecks().replace(/<label><input type="checkbox" data-layer="(underlay|ghost)"[^]*?<\/label>/g, '')}<label><input type="checkbox" id="mdlChk"${S.ui.hideModels ? '' : ' checked'}>3D models</label></div>${viewMoreHTML()}
+    </div></details>
   </div>
-  ${viewBarHTML()}
-  <details class="laydet"><summary>Customize layers</summary><div class="layers" id="layerBox">${layerChecks().replace(/<label><input type="checkbox" data-layer="(underlay|ghost)"[^]*?<\/label>/g, '')}<label><input type="checkbox" id="mdlChk"${S.ui.hideModels ? '' : ' checked'}>3D models</label></div></details>
   <div class="editor" style="margin-top:8px">
     <div class="canvasbox" id="cbox3"><canvas class="gl" id="gl"></canvas><div class="overlay">Drag to turn · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a run or item for details</div></div>
     <aside class="side card" id="insp3"></aside>
@@ -2660,10 +2676,16 @@ const allViews = () => [...STD_VIEWS, ...myViews()];
 function viewMatches(v){ return KINDS.every(k => layerOn(k.k) === (!v.kinds || v.kinds.includes(k.k))) && !!S.ui.showStuds === !!v.studs; }
 function currentView(){ return allViews().find(v => v.id === S.ui.view && viewMatches(v)) || allViews().find(viewMatches) || null; }
 function viewBarHTML(){
-  const cur = currentView(), mine = myViews().some(v => cur && v.id === cur.id);
-  return `<div class="viewbar"><span class="vlbl">View</span><span class="seg" id="viewSeg">${allViews().map(v => `<button data-view="${v.id}" aria-pressed="${!!cur && cur.id === v.id}"${v.hint ? ` title="${esc(v.hint)}"` : ''}>${esc(v.name)}</button>`).join('')}</span>
-    <button class="btn sm ghost" data-vact="save" title="Save the layers you have on as a view of your own">＋ Save as my view</button>${mine ? `<button class="btn sm ghost" data-vact="del">Delete “${esc(cur.name)}”</button>` : ''}${cur ? '' : '<span class="muted" style="font-size:.8rem">Custom mix</span>'}</div>`;
+  const cur = currentView();
+  return `<label class="viewbar"><span class="vlbl">View</span><select id="viewSel">${cur ? '' : '<option value="" selected>My own mix</option>'}${allViews().map(v => `<option value="${v.id}"${cur && cur.id === v.id ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>`;
 }
+function viewMoreHTML(){
+  const cur = currentView(), mine = myViews().some(v => cur && v.id === cur.id);
+  return `<div class="viewbar vmore row"><button class="btn sm" data-vact="save">Save this as a view</button>${mine ? `<button class="btn sm ghost" data-vact="del">Delete “${esc(cur.name)}”</button>` : ''}</div>`;
+}
+document.addEventListener('change', e => { if(e.target.id !== 'viewSel') return; const v = allViews().find(x => x.id === e.target.value); if(v) applyView(v); });
+document.addEventListener('pointerdown', e => { for(const d of $$('.popt[open]')) if(!d.contains(e.target)) d.open = false; }, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') for(const d of $$('.popt[open]')) d.open = false; });
 function applyView(v){
   for(const k of KINDS) S.ui.layers[k.k] = !v.kinds || v.kinds.includes(k.k);
   S.ui.showStuds = !!v.studs; S.ui.view = v.id; if(window.V3) V3.dirty = true; save(); renderAll();
@@ -2700,7 +2722,7 @@ function cab3D(it, segBox, G, Y){
   if(it.type === 'closet'){ const [x1, y1, x2, y2] = bx(); segBox(G(COLOR3D.closet, 1), x1, y1, x2, y2, d, z0 + 66, z0 + 67); segBox(G('#9aa0a6', 1), x1, y1, x2, y2, 1.2, z0 + 62, z0 + 63.2); return; }
   const [x1, y1, x2, y2] = bx(); segBox(G(COLOR3D[it.type], 1), x1, y1, x2, y2, d, z0, z0 + (+it.h || f[2]));   // it.h: a taller or shorter cabinet
 }
-function refreshViewBar(){ const el = $('.viewbar'); if(el) el.outerHTML = viewBarHTML(); }
+function refreshViewBar(){ const el = $('.viewbar:not(.vmore)'), m = $('.vmore'); if(el) el.outerHTML = viewBarHTML(); if(m) m.outerHTML = viewMoreHTML(); }
 
 /* ================= furniture, and seats around islands and tables =================
    seats = how many people sit there; they're drawn as chairs or stools around it (both long sides, then the ends). */

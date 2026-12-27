@@ -11,6 +11,7 @@ LABEL org.opencontainers.image.title="The Keep" \
 WORKDIR /app
 COPY server.py ./
 COPY static ./static
+COPY sections ./sections
 
 # 568 is the TrueNAS "apps" user. Owning the empty /data and /apps folders means
 # plain Docker named volumes start out writable with no extra setup.
