@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk5-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27--mk6-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -25,7 +25,7 @@
 The Keep used to be called **PageVault**. It's now one app with sections: **House, Cars, Budget, Planner, Time off, Health, Language, Books and Games**. Most sections are trackers that also work by themselves as a single HTML file.
 
 - **Home** shows a few numbers, what leaves checking before payday, and one list of your calendar, reminders, chores and bills.
-- **House** draws your own plans in 3D: from outside, inside each floor, or behind the walls. Upkeep sits beside it, and Edit has the drawing tools. Lights, energy and cameras come in through Home Assistant.
+- **House** draws your own plans in 3D: from outside, inside each floor, on a walk through the rooms, or behind the walls. Upkeep sits beside it, and Edit has the drawing tools. Lights, energy and cameras come in through Home Assistant.
 - **Planner** is one page for your calendar, to-dos and what Hermes has scheduled.
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
@@ -311,6 +311,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-27 mk6** | **Lifelike 3D, and walk through your house.** House has sun and shadows, real siding, roofing and floors, and modeled furniture and fixtures. Materials come from your notes and Costs list, or choose them under Edit → Outside. **Walk** goes through the rooms at eye level: drag to look, tap the floor to move, tap an outlet or appliance for its details. Anything can be marked confirmed in a picture, measured, or a best guess, and the drill check looks wider around a guess. Porches have ceilings, and their steps line up with the door. Nothing you've saved has changed. |
 | **2026-12-27 mk5** | **Menu fix.** The ⋯ menu in House and Cars opens under its button instead of at the edge of the page. |
 | **2026-12-27 mk4** | **Your own house in 3D, and one Planner.** House opens on your own plans, seen from Outside, Inside or Behind walls, and has separate looking and editing modes. The house you live in shows Upkeep; houses you're planning show Budget. The example house is gone, and lights and cameras get a page once Home Assistant is connected. Calendar, To do and Scheduled are now one Planner. The first time a section sends something to Hermes it shows you exactly what, and Health and House swap names for codes. Nothing you've saved has changed. |
 | **2026-12-27 mk3** | **Color, a simpler Home, and one place for settings.** Each area has its own color in the menu, on Home and inside its sections. Home opens with a drawing of the Keep under your own time of day and weather, says what's next, and shows each thing once: one list of what's coming up, calories left, and what's left by payday. Every section's settings moved to Settings → Section settings. House has one row of controls above the plan with the rest under Options, and the plan always opens fitted to your walls. Sections now update together with The Keep, and an older file in a repo is never installed over a newer one. Questions sent to Hermes are cleared from its history after 7 days. Nothing you've saved has changed. |
