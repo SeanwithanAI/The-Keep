@@ -82,15 +82,6 @@ function evDays(from, to){
 }
 const evTime = x => x.e.day || (!x.first && !x.last) ? 'All day' : !x.first ? 'Until ' + clockAt(x.t1) : x.last && x.t1 > x.t0 ? clockAt(x.t0) + ' – ' + clockAt(x.t1) : clockAt(x.t0);
 const upcoming = days => { const today = ymd(new Date()), now = Date.now() / 1000; return evDays(today, plus(today, days)).filter(x => x.e.day || x.t1 > now || (x.t1 === x.t0 && x.t0 > now - 900)); };
-function drawCal(p, days, max){
-  if(!calD.connected){ p.innerHTML = '<p class="soft">Connect your Fastmail calendar to see your events here.</p><p><button type="button" class="btn" data-tabto="account">Open Settings</button></p>'; return; }
-  const today = ymd(new Date()), L = upcoming(days), many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || ''; let last = '';
-  const note = calD.err ? (calD.err === 'auth' ? 'Fastmail stopped accepting the app password. Connect again in Settings.' : calD.msg) : calD.partial ? 'Some repeating events may be missing.' : '';
-  p.innerHTML = `<p class="soft small">${calD.updated ? 'Updated ' + esc(ctx.when(calD.updated)) : ''}</p>` + (note ? `<p class="small late">${esc(note)}</p>` : '')
-    + (L.length ? L.slice(0, max).map(x => { const h = x.d === last ? '' : `<h3 class="day">${esc(x.d === today || x.d === plus(today, 1) ? whenText(x.d, today) : fmt(x.d, {weekday:'long', month:'short', day:'numeric'}))}</h3>`; last = x.d;
-      return h + `<div class="ev"><span class="soft small">${esc(evTime(x))}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div></div>`; }).join('') + (L.length > max ? `<p class="soft small">And ${L.length - max} more</p>` : '')
-    : calD.updated ? `<p class="soft">Nothing in the next month.</p>` : '');
-}
 function calRefresh(){
   if(!calD.connected || calD.err === 'auth' || Date.now() / 1000 - calD.updated < 600) return;
   ctx.api('/api/calendar/refresh', {method:'POST', json:{}}).then(r => { calD = r; draw(); }, () => {});   // keep showing what we have
@@ -120,12 +111,12 @@ function cardList(){
   const today = ymd(new Date()), all = todos(), cal = all.filter(t => !t.done), open = cal.filter(t => !t.info), now = open.filter(t => t.due <= today), late = open.filter(t => t.due < today), up = upkeep(today).filter(t => !t.done), upNow = up.filter(t => t.due <= today).length, upNext = up.sort((a, b) => a.due < b.due ? -1 : 1)[0], U = ctx.dash.updates, w = ctx.wx, src = shared.length > 0 || hermes.connected, evs = upcoming(6), dayDone = all.filter(t => t.done && !t.info).length, dayAll = dayDone + now.length;
   const deg = n => n == null ? '–' : Math.round(n) + '°', clock = s => s ? new Date(s).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit', hour12:ctx.hour12()}) : '–';
   const upAttr = `data-open="${upkeepLink() ? upkeepLink().app : (ctx.apps.find(isHouse) || {}).id || ''}"`, C = [
-    {id:'todo', size:'s', name:'To do today', draw:() => kc('data-tabto="todo"', 'To do today', src ? now.length : '–', !src ? 'Nothing added yet' : late.length ? late.length + ' late' : now.length ? 'Nothing late' : 'All done', !src ? '' : late.length ? 'late' : 'good', 'plan', I.todo, dayAll ? dayDone / dayAll * 100 : null)},
+    {id:'todo', size:'s', name:'To do today', draw:() => kc('data-tabto="planner"', 'To do today', src ? now.length : '–', !src ? 'Nothing added yet' : late.length ? late.length + ' late' : now.length ? 'Nothing late' : 'All done', !src ? '' : late.length ? 'late' : 'good', 'plan', I.todo, dayAll ? dayDone / dayAll * 100 : null)},
     {id:'upkeep', size:'s', name:'House upkeep', draw:() => kc(upAttr, 'House upkeep', upkeepLink() ? upNow + ' <small>due</small>' : '–', !upkeepLink() ? 'Not connected yet' : upNext ? (upNow ? upNext.title : 'Next: ' + whenText(upNext.due, today)) : 'No jobs yet', '', 'home', upkeepLink() && appOf(upkeepLink().app) ? glyph(appOf(upkeepLink().app)) : '')},
     {id:'weather', size:'s', name:'Temperature', draw:() => kc('data-wx', 'Outside', w ? deg(w.temp) : '–', w ? `High ${deg(w.hi)}, low ${deg(w.lo)}` : 'Tap to add your location', '', 'plan', I.sun)},
     {id:'saved', size:'s', name:'Saved data', draw:() => kc('data-tabto="account"', 'Saved data', ctx.size(ctx.dash.used).replace(/ (.+)/, ' <small>$1</small>'), 'On your own server')}
   ];
-  if(calD.connected){ const x = upcoming(13)[0]; C.push({id:'event', size:'s', name:'Next event', draw:() => kc('data-tabto="calendar"', 'Next event', x ? esc(x.e.day || !x.first ? whenText(x.d, today) : clockAt(x.t0)) : 'None', x ? (x.e.day || !x.first || x.d === today ? '' : whenText(x.d, today) + ': ') + x.e.title : 'Next two weeks', '', 'plan', I.cal)}); }
+  if(calD.connected){ const x = upcoming(13)[0]; C.push({id:'event', size:'s', name:'Next event', draw:() => kc('data-tabto="planner"', 'Next event', x ? esc(x.e.day || !x.first ? whenText(x.d, today) : clockAt(x.t0)) : 'None', x ? (x.e.day || !x.first || x.d === today ? '' : whenText(x.d, today) + ': ') + x.e.title : 'Next two weeks', '', 'plan', I.cal)}); }
   if(ctx.me && ctx.me.is_admin) C.push({id:'updates', size:'s', name:'App updates', draw:() => kc('data-tabto="updates"', 'App updates', ctx.dash.upErr || !U || !U.connected ? '–' : U.n, ctx.dash.upErr ? 'Couldn’t check' : !U ? 'Checking' : U.alert ? 'GitHub token needs renewing' : !U.connected ? 'Not set up' : U.n ? 'Ready to install' : 'Everything is current', U && U.alert ? 'late' : '')});
   for(const s of shared){ const a = appOf(s.app), nm = a ? short(a.title) : ''; if(!a) continue;
     for(const x of items(s)) C.push({id:'x:' + s.name + ':' + x.id, size:'s', name:nm + ': ' + x.label, draw:() => kc(`data-open="${s.app}"`, x.label, esc(x.value) + (x.unit ? ` <small>${esc(x.unit)}</small>` : ''), x.note, x.tone, areaOf(a), glyph(a), x.pct)});
@@ -147,26 +138,10 @@ function chosen(){
 }
 const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c && c.size === z).slice(0, LIMIT[z]);
 
-/* ---------- house ---------- */
-const H = {mode:'outside', lev:[1, 1, 1]}; let gl = null, modelWas = '';
-const smart = window.PVSmart({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, H, box:$('smartP'), admin:() => !!(ctx.me && ctx.me.is_admin), visible:() => !!sec && view === 'overview' && !$('houseV').hidden && !!$('houseV').offsetParent,
-  onmodel:h => { const f = document.activeElement && document.activeElement.dataset.rl; if($('tags').innerHTML !== h) $('tags').innerHTML = $('gl').hidden ? '' : h; if(f){ const b = $('tags').querySelector(`[data-rl="${f}"]`); if(b) b.focus({preventScroll:true}); } const c = $('lightsK'); if(c){ const [v, s] = smart.card(); c.querySelector('.v').textContent = v; c.querySelector('.d').textContent = s; } const m = h + JSON.stringify([H.lights, H.show]); if(gl && m !== modelWas){ modelWas = m; gl.request(); } }});
-const LEV = [['Confirmed', 'Seen in a photo or an open wall', '<path d="M1 7h42" stroke="currentColor" stroke-width="3.500"/>'], ['Likely', 'Fits the outlets and studs', '<path d="M1 7h42" stroke="currentColor" stroke-width="3.500" stroke-dasharray="7 5"/>'], ['Guess', 'Only the two ends are known', '<path d="M1 7h42" stroke="currentColor" stroke-width="12" opacity=".35"/>']];
-function drawHouse(){
-  if(!gl){
-    try { gl = window.PVHouse($('gl'), H); }
-    catch(e){ gl = {request(){}}; $('gl').hidden = true; $('stage').classList.add('flat'); $('modes').hidden = true; console.warn('3D house unavailable:', e.message); }
-  }
-  $('modes').innerHTML = [['outside', 'Outside'], ['inside', 'Inside'], ['walls', 'Behind walls']].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${H.mode === k}">${n}</button>`).join('');
-  const L = $('legend'), today = ymd(new Date()), late = upkeep(today).filter(t => !t.done && t.due < today).sort((a, b) => a.due < b.due ? -1 : 1)[0];
-  L.hidden = H.mode === 'outside';
-  L.innerHTML = H.mode === 'inside' ? '<h2>Example house</h2><p class="d">Tap a room to switch its lights. Your own floor plan can’t show up here yet.</p>' : '<h2>Example wiring and pipes</h2><p class="d">These aren’t your real walls. Don’t drill by them.</p>' + LEV.map((l, i) => `<button type="button" class="lev" data-lev="${i}" aria-pressed="${!!H.lev[i]}"><svg viewBox="0 0 44 14" aria-hidden="true">${l[2]}</svg><span><b>${l[0]}</b><span>${l[1]}</span></span></button>`).join('') + '<div class="keys"><span><i style="background:#eda12f"></i>Power</span><span><i style="background:#3f97e8"></i>Water</span><span><i style="background:#35b27c"></i>Network</span></div>';
-  $('calls').innerHTML = H.mode === 'outside' && late && !$('gl').hidden ? `<button type="button" class="call" data-jump="hUpP"><span>${esc(late.title.length > 34 ? late.title.slice(0, 33) + '…' : late.title)}, ${whenText(late.due, today)}</span></button>` : '';
-  const up = upkeep(today).filter(t => !t.done).sort((a, b) => a.due < b.due ? -1 : 1), now = up.filter(t => t.due <= today), lt = up.filter(t => t.due < today).length, nx = up.find(t => t.due > today), on = !!upkeepLink(), w = ctx.wx, dg = n => n == null ? '–' : Math.round(n) + '°';
-  $('hKpis').innerHTML = kc('data-jump="hUpP"', 'Jobs due', on ? now.length : '–', !on ? 'Not connected yet' : lt ? lt + ' late' : 'Nothing late', lt ? 'late' : on ? 'good' : '') + kc('data-jump="hUpP"', 'Next job', on && nx ? esc(whenText(nx.due, today)) : '–', nx ? nx.title : 'Nothing planned') + kc('id="lightsK" data-jump="smartP"', 'Lights', smart.card()[0], smart.card()[1]) + kc('data-wx', 'Outside', w ? dg(w.temp) : '–', w ? `High ${dg(w.hi)}, low ${dg(w.lo)}` : 'Tap to add your location');
-  drawTodo($('hUpP'), 92, 60, t => t.app === (upkeepLink() || {}).app && !t.info);
-  smart.draw(); gl.request();
-}
+/* ---------- lights, energy and cameras: a page beside the house, only once Home Assistant is connected ---------- */
+const smart = window.PVSmart({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, H:{}, box:$('smartP'), admin:() => !!(ctx.me && ctx.me.is_admin), visible:() => !!sec && view === 'lights' && !$('houseV').hidden, onmodel:() => {}});
+let haveLights = null; const askLights = () => ctx.api('/api/house').then(r => { const was = haveLights; haveLights = !!r.connected; if(was !== haveLights && sec && isHouse(sec) && view !== 'settings'){ if(!haveLights && view === 'lights') ctx.showTab('sec', sec.slug); else showViews(); } }, () => {});
+const showViews = () => { $('secViews').classList.toggle('hidden', !isHouse(sec) || view === 'settings' || !haveLights); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view)); };
 
 /* ---------- sections: each one is an app in a frame. The last three stay open in the background so nothing is lost and switching is quick ---------- */
 let sec = null, view = ''; const F = new Map();
@@ -174,7 +149,7 @@ const isHouse = a => place(a)[0] === 0 && place(a)[1] === 0, skin = () => docume
 function dropFrame(id){ const f = F.get(id); if(f){ f.el.remove(); F.delete(id); } }
 function section(arg){
   const [slug, v] = arg.split('/'), a = ctx.allApps.find(x => x.slug === slug); if(!a) return false;
-  sec = a; view = v === 'settings' && optOf(a) ? v : isHouse(a) && v !== 'app' ? 'overview' : 'app'; showSection(); return true;
+  sec = a; view = v === 'settings' && optOf(a) ? v : isHouse(a) && v === 'lights' && haveLights !== false ? v : 'app'; showSection(); return true;
 }
 /* settings that belong to one section. They stay saved with that section; only the way in is here */
 const OPTS = [[/house/i, 'Back up, restore, or add houses from a file'], [/maint/i, 'Back up and restore'], [/ledger/i, 'Bank sync, imports, categories and backup'], [/\btax/i, 'Backup, and what it does and doesn’t work out'], [/\bpto\b/i, 'Hours or days, length of a day off, import and backup'],
@@ -182,14 +157,14 @@ const OPTS = [[/house/i, 'Back up, restore, or add houses from a file'], [/maint
 const optOf = a => /^a better\s/i.test(a.title) && (OPTS.find(o => o[0].test(a.title)) || [])[1] || '';
 const optRow = a => `<a class="srow" data-area="${areaOf(a)}" href="#s/${esc(a.slug)}/settings">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(optOf(a))}</span></span></a>`;
 function drawOpts(){ const L = ctx.allApps.filter(optOf).sort(inPlace); $('optP').innerHTML = L.map(optRow).join('') || '<p class="soft">Sections with settings of their own show up here.</p>'; }
-window.addEventListener('message', e => { const f = sec && F.get(sec.id); if(!f || e.source !== f.el.contentWindow || !e.data || view === 'overview') return; const to = e.data.keepGo;   // only the section on screen may ask
-  if((to === 'settings' && view !== 'settings' && optOf(sec)) || (to === 'section' && view === 'settings')) ctx.showTab('sec', sec.slug + (to === 'settings' ? '/settings' : isHouse(sec) ? '/app' : '')); });
+window.addEventListener('message', e => { const f = sec && F.get(sec.id); if(!f || e.source !== f.el.contentWindow || !e.data || view === 'lights') return; const to = e.data.keepGo;   // only the section on screen may ask
+  if((to === 'settings' && view !== 'settings' && optOf(sec)) || (to === 'section' && view === 'settings')) ctx.showTab('sec', sec.slug + (to === 'settings' ? '/settings' : '')); });
 const tellSet = f => { if(f.el.contentWindow) f.el.contentWindow.postMessage({keepSet:f.set === true}, '*'); };
 function showSection(){
   const isSet = view === 'settings'; $('secBack').classList.toggle('hidden', !isSet);
-  $('secName').textContent = short(sec.title) + (isSet ? ' settings' : ''); $('secViews').classList.toggle('hidden', !isHouse(sec) || isSet); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-  $('houseV').hidden = view !== 'overview'; $('frames').hidden = view === 'overview'; document.body.classList.toggle('framed', view !== 'overview');
-  if(view !== 'overview'){
+  $('secName').textContent = short(sec.title) + (isSet ? ' settings' : ''); showViews(); if(isHouse(sec)) askLights();
+  $('houseV').hidden = view !== 'lights'; $('frames').hidden = view === 'lights'; document.body.classList.toggle('framed', view !== 'lights');
+  if(view !== 'lights'){
     if(fresh && fresh.id === sec.id) endFresh();
     let f = F.get(sec.id); if(f && f.updated !== sec.updated){ dropFrame(sec.id); f = null; }
     if(!f){ const el = document.createElement('iframe'); el.title = short(sec.title); el.allow = 'clipboard-write *; fullscreen *'; el.src = sec.url + '?keep=' + skin(); const n = f = {el, updated:sec.updated}; el.addEventListener('load', () => tellSet(n)); $('frames').append(el); }
@@ -197,30 +172,31 @@ function showSection(){
     F.delete(sec.id); F.set(sec.id, f); while(F.size > 3) dropFrame(F.keys().next().value);
     for(const [id, x] of F) x.el.hidden = id !== sec.id;
   }
-  drawRail(); if(view === 'overview') setTimeout(() => { drawHouse(); smart.open(); });
+  drawRail(); if(view === 'lights') setTimeout(() => smart.open());
 }
 function closeSection(){ sec = null; document.body.classList.remove('framed'); for(const x of F.values()) x.el.hidden = true; }
-$('secViews').onclick = e => { const b = e.target.closest('[data-view]'); if(b && sec) ctx.showTab('sec', sec.slug + (b.dataset.view === 'app' ? '/app' : '')); };
+$('secViews').onclick = e => { const b = e.target.closest('[data-view]'); if(b && sec) ctx.showTab('sec', sec.slug + (b.dataset.view === 'lights' ? '/lights' : '')); };
 
 /* ---------- one list for Home: your calendar, reminders, chores, bills and dates together, so there's one place to check ---------- */
 let pickDay = '', wholeWeek = false;
+const evRow = (many, nm) => x => `<div class="item" data-area="plan"><span class="mark">${svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>')}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div><span class="w">${esc(evTime(x))}</span></div>`;
+const tdRow = today => t => todoRow(t, today).replace(/<span class="w [^>]*>[^<]*<\/span><\/div>$/, `<span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : t.due < today ? whenText(t.due, today) : t.time ? esc(t.time) : ''}</span></div>`);
 function drawAgenda(){
   const p = $('agP'), today = ymd(new Date()), back = parse(today).getDay(), start = plus(today, -back), D = Array.from({length:14}, (_, i) => plus(start, i)), end = D[13];
   if(pickDay && (pickDay < today || pickDay > end)) pickDay = '';
   const T = todos().filter(t => t.due <= end), late = T.filter(t => !t.done && t.due < today), E = evDays(today, end).filter(x => x.e.day || x.t1 * 1000 > Date.now() || x.d > today || x.t1 === x.t0), many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || '';
   const on = d => [E.some(x => x.d === d), T.some(t => t.due === d && !t.done)], dots = d => [...new Set([...(on(d)[0] ? ['plan'] : []), ...T.filter(t => t.due === d && !t.done).map(todoArea)])].slice(0, 4), upto = pickDay || plus(today, 7);
   const grid = `<div class="mcal" role="group" aria-label="The next two weeks">${D.slice(0, 7).map(d => `<span class="soft small">${fmt(d, {weekday:'short'})}</span>`).join('')}${D.map(d => { const [e, t] = on(d), past = d < today; return `<button type="button" data-day="${d}"${past ? ' disabled' : ''} class="${d === today ? 'now' : ''}" aria-pressed="${pickDay === d}" aria-label="${esc(fmt(d, {weekday:'long', month:'long', day:'numeric'}))}${e ? ', has events' : ''}${t ? ', has things to do' : ''}">${+d.slice(8)}<i>${past ? '' : dots(d).map(x => `<b data-area="${x}"></b>`).join('')}</i></button>`; }).join('')}</div>`;
-  const evRow = x => `<div class="item" data-area="plan"><span class="mark">${svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>')}</span><div><span class="t">${esc(x.e.title)}</span>${x.e.where || many ? `<span class="soft small">${esc([x.e.where, many ? nm(x.e.cal) : ''].filter(Boolean).join(', '))}</span>` : ''}</div><span class="w">${esc(evTime(x))}</span></div>`;
-  const tdRow = t => todoRow(t, today).replace(/<span class="w [^>]*>[^<]*<\/span><\/div>$/, `<span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : t.due < today ? whenText(t.due, today) : t.time ? esc(t.time) : ''}</span></div>`);
+  const EVR = evRow(many, nm), TDR = tdRow(today);
   let count = 0, held = 0;   // the next few days first, so the list doesn't run far past the cards beside it
   const days = D.filter(d => d >= today && (pickDay ? d === pickDay : d <= upto)).map(d => {
     const ev = E.filter(x => x.d === d), td = T.filter(t => t.due === d), at = r => r.x ? (r.x.e.day || !r.x.first ? -1 : r.x.t0) : r.t.at || 0, rows = [...ev.map(x => ({x})), ...td.map(t => ({t}))].sort((a, b) => at(a) - at(b));
     if(!pickDay && !wholeWeek && d > today && count >= 6){ held += rows.length; return ''; } count += rows.length;
-    return rows.length || pickDay || d === today ? `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + (rows.map(r => r.x ? evRow(r.x) : tdRow(r.t)).join('') || '<p class="soft">Nothing planned.</p>') : ''; }).join('');
+    return rows.length || pickDay || d === today ? `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + (rows.map(r => r.x ? EVR(r.x) : TDR(r.t)).join('') || '<p class="soft">Nothing planned.</p>') : ''; }).join('');
   const old = shared.map(s => ({a:appOf(s.app), s})).filter(o => o.a && Date.now() / 1000 - o.s.updated > 7 * 86400), stale = hermes.connected && hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
   const warn = [calD.err ? (calD.err === 'auth' ? 'Your calendar needs connecting again in Settings.' : 'The calendar couldn’t update, so newer events may be missing.') : '', stale ? 'Hermes hasn’t sent reminders since ' + ctx.when(hermes.updated) + '.' : '', old.length ? 'Not updated in over a week: ' + old.map(o => short(o.a.title)).join(', ') + '.' : ''].filter(Boolean);
-  p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : ''}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
-    + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(tdRow).join('') : '') + days + (held || (wholeWeek && !pickDay && count > 6) ? `<p class="agmore"><button type="button" class="btn small" data-week>${held ? 'Show the whole week, ' + held + ' more' : 'Show less'}</button></p>` : '')) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
+  p.innerHTML = `<div class="top"><h2>${pickDay ? 'One day' : 'Coming up'}</h2>${pickDay ? '<button type="button" class="linkish" data-day="">Show the week</button>' : '<button type="button" class="linkish" data-tabto="planner">Open Planner</button>'}</div>` + grid + (warn.length ? `<p class="small late">${esc(warn.join(' '))}</p>` : '')
+    + (failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !pickDay ? '<h3 class="day">Late</h3>' + late.map(TDR).join('') : '') + days + (held || (wholeWeek && !pickDay && count > 6) ? `<p class="agmore"><button type="button" class="btn small" data-week>${held ? 'Show the whole week, ' + held + ' more' : 'Show less'}</button></p>` : '')) + (loaded && !calD.connected ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : '');
 }
 /* what comes out of checking before the next paycheck, worked out by the budget app */
 const payOf = s => { const p = s.data.payday; return p && typeof p === 'object' && Array.isArray(p.rows) && okDay(p.day) && okDay(p.until) && p.until >= ymd(new Date()) ? p : null; };
@@ -284,7 +260,7 @@ function drawNext(){
 
 /* ---------- drawing ---------- */
 function menuHTML(){
-  const own = [['calendar', 'Calendar', '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>'], ['todo', 'To do', '<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'], ...(hermes.connected ? [['scheduled', 'Scheduled', '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>']] : [])];
+  const own = [['planner', 'Planner', '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7M8.500 15.500l2 2 4-4"/>']];
   const G = grouped(ctx.apps); if(!G.some(g => g[0] === 'Planning')){ G.push(['Planning', []]); G.sort((x, y) => rank(x[0]) - rank(y[0]) || x[0].localeCompare(y[0])); }
   const cur = location.hash, on = h => cur === h ? ' class="on" aria-current="page"' : '';
   return G.map(([c, L]) => `<div class="set" role="group" aria-label="${esc(c)}"><span class="cat" aria-hidden="true">${esc(c)}</span>${c === 'Planning' ? own.map(o => `<a data-area="plan" href="#${o[0]}" data-tabto="${o[0]}"${on('#' + o[0])}>${svg(o[2])}<span>${o[1]}</span></a>`).join('') : ''}${L.sort(inPlace).map(a => `<a data-area="${areaOf(a)}" href="${esc(a.url)}"${sec && sec.id === a.id ? ' class="on" aria-current="page"' : ''}>${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>`).join('');
@@ -292,15 +268,29 @@ function menuHTML(){
 function drawRail(){ const m = menuHTML(); $('railApps').innerHTML = m; $('tab-sec').dataset.area = sec ? areaOf(appOf(sec.id)) : ''; }
 const todoArea = t => appOf(t.app) ? areaOf(appOf(t.app)) : 'plan';
 function todoRow(t, today){ const a = appOf(t.app), s = a ? short(a.title) : ''; return `<div class="item${t.done ? ' done' : ''}" data-area="${todoArea(t)}">${t.tick ? `<button type="button" class="tick" role="checkbox" aria-checked="${t.done}" ${t.occ ? `data-chore="${t.cid}" data-occ="${esc(t.occ)}"` : `data-tick="${esc(t.id)}"${t.at ? ` data-at="${t.at}"` : ''}`} aria-label="${esc(t.title)}">${svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>')}</button>` : `<span class="mark">${t.info ? svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>') : a ? glyph(a) : ''}</span>`}<div><span class="t">${esc(t.title)}</span>${a ? `<a class="soft small" href="${esc(a.url)}">${esc(s)}</a>` : t.sub ? `<span class="soft small">${esc(t.sub)}</span>` : t.hermes ? `<span class="soft small">Hermes, ${esc(t.time)}</span>` : ''}</div><span class="w ${!t.done && t.due < today ? 'late' : ''}">${t.done ? 'Done' : whenText(t.due, today)}</span></div>`; }
-function drawTodo(p, days, max, only){
-  const today = ymd(new Date()), end = plus(today, days), L = todos().filter(t => t.due <= end && (!only || only(t)));
-  p.innerHTML = (only ? '<div class="top"><h2>Upkeep</h2><span class="soft small">Next 3 months</span></div>' : '')
-    + (failed ? '<p class="soft">Couldn’t load your to-dos. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : L.length ? L.slice(0, max).map(t => todoRow(t, today)).join('') + (L.length > max ? `<p class="soft small">And ${L.length - max} more</p>` : '')
-    : only ? (upkeepLink() ? '<p class="soft">No jobs due.</p>' : '<p class="soft">To see upkeep here, open Floor plan once. If you have more than one house, choose the one you live in.</p>') : `<p class="soft">${shared.length || hermes.connected ? 'Nothing due in the next 30 days.' : 'To-dos show up here once you’ve added something to a section.'}</p>`);
+/* Planner: your calendar, to-dos and what Hermes runs, on one page. A month to look around in, then the list */
+let planSee = 'all', planDay = '', planAll = false;
+function drawPlanner(){
+  const p = $('planP'); if($('tab-planner').classList.contains('hidden')) return;
+  const today = ymd(new Date()), start = plus(today, -parse(today).getDay()), D = Array.from({length:35}, (_, i) => plus(start, i)), end = D[34], many = calD.cals.filter(c => c.on).length > 1, nm = id => (calD.cals.find(c => c.id === id) || {}).name || '', EVR = evRow(many, nm), TDR = tdRow(today);
+  if(planDay && (planDay < today || planDay > end)) planDay = '';
+  const E = planSee === 'todo' ? [] : evDays(today, end).filter(x => x.e.day || x.t1 * 1000 > Date.now() || x.d > today || x.t1 === x.t0), T = planSee === 'events' ? [] : todos().filter(t => t.due <= end), late = T.filter(t => !t.done && t.due < today);
+  const dots = d => [...new Set([...(E.some(x => x.d === d) ? ['plan'] : []), ...T.filter(t => t.due === d && !t.done).map(todoArea)])].slice(0, 4);
+  const months = [...new Set([fmt(today, {month:'long'}), fmt(end, {month:'long'})])].join(' and ');
+  const grid = `<div class="mcal" role="group" aria-label="The next five weeks">${D.slice(0, 7).map(d => `<span class="soft small">${fmt(d, {weekday:'short'})}</span>`).join('')}${D.map(d => { const past = d < today, o = past ? [] : dots(d); return `<button type="button" data-pday="${d}"${past ? ' disabled' : ''} class="${d === today ? 'now' : ''}" aria-pressed="${planDay === d}" aria-label="${esc(fmt(d, {weekday:'long', month:'long', day:'numeric'}))}${o.length ? ', has something planned' : ''}">${+d.slice(8)}<i>${o.map(x => `<b data-area="${x}"></b>`).join('')}</i></button>`; }).join('')}</div>`;
+  let n = 0, held = 0; const list = D.filter(d => d >= today && (!planDay || d === planDay)).map(d => { const at = r => r.x ? (r.x.e.day || !r.x.first ? -1 : r.x.t0) : r.t.at || 0, rows = [...E.filter(x => x.d === d).map(x => ({x})), ...T.filter(t => t.due === d).map(t => ({t}))].sort((a, b) => at(a) - at(b));
+    if(!rows.length) return planDay || d === today ? `<h3 class="day">${esc(d === today ? 'Today, ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3><p class="soft">Nothing planned.</p>` : ''; if(!planDay && !planAll && n >= 25){ held += rows.length; return ''; } n += rows.length;
+    return `<h3 class="day">${esc(gap(today, d) < 2 ? whenText(d, today) + ', ' + fmt(d, {month:'short', day:'numeric'}) : fmt(d, {weekday:'long', month:'short', day:'numeric'}))}</h3>` + rows.map(r => r.x ? EVR(r.x) : TDR(r.t)).join(''); }).join('');
+  const note = calD.err ? (calD.err === 'auth' ? 'Fastmail stopped accepting the app password. Connect again in Settings.' : calD.msg) : calD.partial ? 'Some repeating events may be missing.' : '';
+  p.innerHTML = `<div class="plan2"><div class="pcol"><section class="pnl pcal"><div class="top"><h2>${esc(months)}</h2>${planDay ? '<button type="button" class="linkish" data-pday="">Show every day</button>' : ''}</div>${grid}</section><section class="pnl phermes" id="hermesP"></section></div>
+    <section class="pnl plist"><div class="seg" role="group" aria-label="What to show">${[['all', 'Everything'], ['events', 'Calendar'], ['todo', 'To do']].map(([k, t]) => `<button type="button" data-see="${k}" aria-pressed="${planSee === k}">${t}</button>`).join('')}</div>${note ? `<p class="small late">${esc(note)}</p>` : ''}
+    ${failed ? '<p class="soft">Couldn’t load this. Reload the page to try again.</p>' : !loaded ? '<p class="soft">Loading…</p>' : (late.length && !planDay ? '<h3 class="day">Late</h3>' + late.map(TDR).join('') : '') + (list || (late.length ? '' : `<p class="soft">Nothing in the next five weeks.</p>`)) + (held || (planAll && n > 25) ? `<p class="agmore"><button type="button" class="btn small" data-pall>${held ? 'Show ' + held + ' more' : 'Show less'}</button></p>` : '')}
+    ${loaded && !calD.connected && planSee !== 'todo' ? '<p class="soft small hint">Your own events aren’t here yet. <button type="button" class="linkish" data-tabto="account">Connect your calendar</button></p>' : ''}</section></div>`;
+  drawHermes();
 }
 /* scheduled tasks and projects. The same job set up in several profiles shows as one line */
 function drawHermes(){
-  const p = $('hermesP'); if(!hermes.connected){ p.innerHTML = '<p class="soft">Connect Hermes in Settings to see your scheduled tasks here.</p>'; return; }
+  const p = $('hermesP'); p.hidden = !hermes.connected; if(p.hidden) return;
   const G = new Map(); for(const t of hermes.tasks){ const k = [t.title, t.next, t.paused].join('|'), g = G.get(k); if(g) g.who.push(t.profile); else G.set(k, {...t, who:[t.profile]}); }
   const today = ymd(new Date()), T = [...G.values()].sort((a, b) => a.paused - b.paused || (a.next || 1e12) - (b.next || 1e12)), who = w => w.length > 2 ? w.length + ' profiles' : w.map(x => x === 'default' ? 'Main profile' : x.charAt(0).toUpperCase() + x.slice(1)).join(' and '), when = t => t.paused ? 'Paused' : t.often ? 'Runs often' : t.next ? whenText(ymd(new Date(t.next * 1000)), today).replace(/^\d+ days? late$/, 'Overdue') + ', ' + clockAt(t.next) : 'Not scheduled';
   const old = hermes.updated && Date.now() / 1000 - hermes.updated > 3600;
@@ -313,8 +303,7 @@ function draw(){
   /* one or two numbers sit beside the list; more than that get a row of their own */
   const beside = small.length < 3, kp = $('kpis'), col = $('wide').parentElement; if(beside !== (kp.parentElement === col)) beside ? col.prepend(kp) : $('home2').before(kp);
   kp.style.setProperty('--n', [0, 1, 2, 3, 4, 3, 3, 4, 4][small.length]); kp.hidden = !small.length; $('kpis').innerHTML = small.map(c => c.draw()).join(''); $('wide').innerHTML = shown(C, 'l').map(c => c.draw()).join('');
-  drawOpts(); drawAgenda(); drawCal($('calPg'), 31, 200); drawTodo($('todoPg'), 30, 200); drawHermes();
-  if(sec && view === 'overview') drawHouse();
+  drawOpts(); drawAgenda(); drawPlanner();
 }
 function load(){ return ctx.api('/api/home').then(d => { shared = d.shared; done = d.done; hermes = d.hermes || hermes; calD = d.calendar || calD; loaded = true; failed = false; draw(); calRefresh(); refreshOld(); }, () => { failed = !loaded; draw(); }); }
 
@@ -329,7 +318,7 @@ function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; 
 const current = () => { const C = cardList(), on = [...shown(C, 's'), ...shown(C, 'l')].map(c => c.id); return on.concat(chosen().filter(i => i.startsWith('x:') && !C.some(c => c.id === i))); };
 function fillFind(){
   const q = $('findQ').value.trim().toLowerCase(), A = ctx.apps.filter(a => (short(a.title) + ' ' + a.title + ' ' + (a.description || '') + ' ' + catOf(a)).toLowerCase().includes(q)), T = q ? todos().filter(t => !t.done && t.title.toLowerCase().includes(q)).slice(0, 12) : [], today = ymd(new Date());
-  $('found').innerHTML = [['calendar', 'Calendar'], ['todo', 'To do'], ['ask', 'Ask AI'], ['account', 'Settings']].filter(x => q && x[1].toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + (q.length > 2 ? ctx.allApps.filter(a => optOf(a).toLowerCase().includes(q)).map(a => optRow(a).replace('</b>', ' settings</b>')).join('') : '') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
+  $('found').innerHTML = [['planner', 'Planner', 'calendar to do list scheduled hermes'], ['ask', 'Ask AI', ''], ['account', 'Settings', '']].filter(x => q && (x[1] + ' ' + x[2]).toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + (q.length > 2 ? ctx.allApps.filter(a => optOf(a).toLowerCase().includes(q)).map(a => optRow(a).replace('</b>', ' settings</b>')).join('') : '') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
 }
 function openFind(){ $('findQ').value = ''; fillFind(); $('find').showModal(); }
 $('findBtn').onclick = openFind; $('findQ').oninput = fillFind;
@@ -390,12 +379,11 @@ function settings(){ smart.settings(); ctx.api('/api/agent').then(r => { agentD 
 let busy = false;
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button,a[data-tabto]'); if(!b) return; const d = b.dataset; if(b.tagName === 'A') e.preventDefault();
-  if('week' in d){ wholeWeek = !wholeWeek; drawAgenda(); const f = $('agP').querySelector('[data-week]'); if(f) f.focus({preventScroll:true}); }
+  if('see' in d){ planSee = d.see; drawPlanner(); const f = $('planP').querySelector(`[data-see=${d.see}]`); if(f) f.focus({preventScroll:true}); }
+  else if('pall' in d){ planAll = !planAll; drawPlanner(); }
+  else if('pday' in d){ planDay = planDay === d.pday ? '' : d.pday; drawPlanner(); const f = $('planP').querySelector(`.mcal [data-pday="${d.pday || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
+  else if('week' in d){ wholeWeek = !wholeWeek; drawAgenda(); const f = $('agP').querySelector('[data-week]'); if(f) f.focus({preventScroll:true}); }
   else if('day' in d){ pickDay = pickDay === d.day ? '' : d.day; drawAgenda(); const f = $('agP').querySelector(`[data-day="${d.day || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
-  else if(d.rl) smart.room(d.rl);
-  else if(d.mode){ H.mode = d.mode; draw(); $('modes').querySelector(`[data-mode="${d.mode}"]`).focus({preventScroll:true}); }
-  else if(d.lev){ H.lev[d.lev] ^= 1; drawHouse(); $('legend').querySelector(`[data-lev="${d.lev}"]`).focus({preventScroll:true}); }
-  else if(d.jump) $(d.jump).scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   else if(d.tabto) ctx.showTab(d.tabto);
   else if('wx' in d) ctx.weatherSettings();
   else if(d.open){ const a = appOf(+d.open); if(a) ctx.showTab('sec', a.slug); }
@@ -410,7 +398,7 @@ document.addEventListener('click', e => {
     ctx.api('/api/home/upkeep', {method:'POST', json:{id:t.id, date:today, on:!t.done}}).then(r => { done = r.done; const u = upkeepLink(); if(u) dropFrame(u.app); })   /* the House Tracker logs it when it opens again */.catch(ctx.fail).then(() => { busy = false; draw(); const f = [...document.querySelectorAll('[data-tick]')].find(x => x.offsetParent && x.dataset.tick === t.id); if(f) f.focus({preventScroll:true}); });
   }
 });
-const recolor = () => { if(gl) gl.request(); for(const f of F.values()) if(f.el.contentWindow) f.el.contentWindow.postMessage({keepTheme:skin()}, '*'); };
+const recolor = () => { for(const f of F.values()) if(f.el.contentWindow) f.el.contentWindow.postMessage({keepTheme:skin()}, '*'); };
 addEventListener('pv-theme', recolor);
 const asker = window.PVAsk({api:ctx.api, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace))});
 new MutationObserver(recolor).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});

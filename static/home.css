@@ -126,3 +126,7 @@ body.framed .main { padding: 0; max-width: none; } body.framed .secbar { padding
   .stage { padding-top: 350px; } #gl { height: 340px; } .more2 { grid-template-columns: minmax(0, 1fr); } .apps2 { columns: 1; } .kc .v { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Planner */
+.plan2 { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 14px; align-items: start; } .pcol { display: grid; gap: 14px; min-width: 0; } .plist > .seg { margin-bottom: 6px; }
+@media (max-width: 1000px) { .plan2 { grid-template-columns: minmax(0, 1fr); } .pcol { display: contents; } .phermes { order: 3; } }

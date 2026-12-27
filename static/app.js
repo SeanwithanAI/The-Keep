@@ -160,9 +160,7 @@
 
   // ---------- tabs
   var PAGES = {
-    calendar: ["Calendar", "The next month from Fastmail."],
-    todo: ["To do", "Everything due in the next 30 days."],
-    scheduled: ["Scheduled", "What Hermes runs for you, and your projects there."],
+    planner: ["Planner", "Your calendar, to-dos and scheduled tasks for the next five weeks."],
     ask: ["Ask AI", "One question across everything in The Keep."],
     apps: ["Sections", "Arrange, back up or hide the parts of The Keep."],
     manage: ["Manage apps", "Upload apps, set who can use them, and give each one a name and image."],
@@ -171,9 +169,10 @@
     options: ["Section settings", "Every section's own choices, imports and backups, in one place."],
     account: ["Account", "Your password and how your data is stored."]
   };
-  var SETTINGS = ["account", "options", "apps", "manage", "people", "updates"], TABS = ["home", "calendar", "todo", "scheduled", "ask", "sec"].concat(SETTINGS), here = "";
+  var SETTINGS = ["account", "options", "apps", "manage", "people", "updates"], TABS = ["home", "planner", "ask", "sec"].concat(SETTINGS), here = "";
   // every page has its own address (#todo, #s/ledger), so reload and the Back button work
   function showTab(name, arg, back) {
+    if (/^(calendar|todo|scheduled)$/.test(name)) name = "planner";   // older links
     if (TABS.indexOf(name) < 0) name = "home";
     if (name === "sec" && !(arg && home.section(arg))) { name = "home"; arg = null; }
     var pg = PAGES[name], set = SETTINGS.indexOf(name) >= 0, hash = name === "home" ? "" : name === "sec" ? "#s/" + arg : "#" + name;
@@ -200,7 +199,7 @@
     if (name === "account") home.settings();
   }
   document.querySelectorAll("#tabs button[data-tab], #setNav button").forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
-  function route(back) { var m = /^#s\/([^\/]+(?:\/(?:app|settings))?)$/.exec(location.hash); if (m) showTab("sec", m[1], back); else showTab(location.hash.slice(1) || "home", null, back); }
+  function route(back) { var m = /^#s\/([^\/]+(?:\/(?:app|settings|lights))?)$/.exec(location.hash); if (m) showTab("sec", m[1], back); else showTab(location.hash.slice(1) || "home", null, back); }
   window.addEventListener("popstate", function () { if (me && !me.must_change) route(true); });
   // links to an app open its section here instead of leaving The Keep
   document.addEventListener("click", function (e) {

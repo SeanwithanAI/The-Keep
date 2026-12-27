@@ -333,10 +333,11 @@ html.aqlock{overflow:hidden}
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk3</span></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk4</span></span></div>
       <div class="housesel"><select id="houseSel" aria-label="House"></select></div>
       <span id="storeChip" class="deskonly"></span>
       <button type="button" class="aqbtn" data-askai aria-haspopup="dialog" aria-label="Ask AI" title="Ask AI about your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9.8 10a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .7-1 1.4M12 16.2h.01"/></svg>Ask AI</button>
+      <button class="btn sm" id="modeBtn" hidden>Edit</button>
       <button class="iconbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button class="iconbtn" id="menuBtn" aria-label="Menu" aria-haspopup="true">⋯</button>
@@ -359,7 +360,7 @@ html.aqlock{overflow:hidden}
 <div id="homeAsk" class="wrap row noprint" hidden></div>
 <div id="subnav" class="wrap row noprint" hidden></div>
 <main class="wrap" id="main"></main>
-<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk3</span> · by SeanwithanAI</p></div>
+<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk4</span> · by SeanwithanAI</p></div>
 <nav class="bnav" id="bnav" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" hidden>
@@ -434,7 +435,7 @@ async function downloadBundle(o){
 /* ================= A Better House Tracker =================
    Floor plans, studs, cable/wire/pipe runs and equipment for a house, in 2D and 3D.
    Everything is measured in inches internally. */
-const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk3', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk4', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');
 const KEY = 'housetracker.v1';
 
@@ -805,7 +806,7 @@ function renderPlan(){
     ${viewBarHTML()}
     <span class="spacer"></span>
     <span class="row" id="toolBtns">${TOOLS.filter(([k]) => EDITING() || VIEW_TOOLS.includes(k)).map(([k, l, key]) => `<button class="tool" data-tool="${k}" aria-pressed="${TOOL === k}">${l} <span class="k">${key}</span></button>`).join('')}</span>
-    <button class="btn sm${EDITING() ? ' pri' : ''}" id="editBtn" aria-pressed="${EDITING()}" title="${EDITING() ? 'Done editing: lock the plan so nothing moves by accident' : 'Unlock the plan to draw, move and change things'}">${EDITING() ? '✓ Done editing' : '✎ Edit'}</button>
+
     <details class="popt"><summary class="btn sm">Options</summary><div class="poptin">
       <div class="row"><button class="btn sm" id="addFloor">Add a floor</button><button class="btn sm" id="floorSet">Floor settings</button></div>
       <div class="lbl">Show</div><div class="layers" id="layerBox">${layerChecks()}</div>${viewMoreHTML()}
@@ -1018,7 +1019,7 @@ function wirePlan(){
   $('#floorSeg').onclick = e => { const b = e.target.closest('[data-floor]'); if(b) setFloor(b.dataset.floor); };
   $('#addFloor').onclick = $('#addFloor2').onclick = () => floorDialog(null);
   $('#floorSet').onclick = $('#floorSet2').onclick = () => floorDialog(FLOOR());
-  $('#editBtn').onclick = () => { S.ui.editMode = !EDITING(); if(!EDITING()){ if(DRAW) finishDraw(); TOOL = VIEW_TOOLS.includes(TOOL) ? TOOL : 'select'; } save(); renderPlan(); toast(EDITING() ? 'Editing: you can draw, move and change things' : 'Locked: tap and drag only look around'); };
+
   $('#toolBtns').onclick = e => { const b = e.target.closest('[data-tool]'); if(b) setTool(b.dataset.tool === TOOL ? 'select' : b.dataset.tool); };
   $('#snapSel').onchange = e => { S.ui.snap = +e.target.value; save(); };
   $('#orthoBtn').onclick = e => { S.ui.ortho = !S.ui.ortho; e.currentTarget.setAttribute('aria-pressed', S.ui.ortho); save(); };
@@ -1269,7 +1270,7 @@ function floorPanelHTML(f){
 function wireInspector(el){
   const h = H(), f = FLOOR(h);
   if(!EDITING()){ el.querySelectorAll('input,select,textarea,button').forEach(x => { if(x.dataset.act !== 'wallView') x.disabled = true; });
-    el.insertAdjacentHTML('afterbegin', '<div class="lockmsg">Locked. Tap <b>✎ Edit</b> above the plan to make changes.</div>'); }
+    el.insertAdjacentHTML('afterbegin', '<div class="lockmsg">To change something, press <b>Edit</b> at the top.</div>'); }
   el.oninput = e => { const t = e.target; if(t.dataset.ul){ f.underlay[t.dataset.ul] = +t.value; drawPlan(); clearTimeout(wireInspector._t); wireInspector._t = setTimeout(() => save(), 400); } };
   el.onchange = e => {
     const t = e.target; if(t.dataset.ul) return;
@@ -1390,7 +1391,7 @@ const MODELS = {
       const b = planBounds(f), id = uid();
       MODELS.cache[id] = mesh;
       change(() => { h.models.push({id, name:file.name.replace(/\.[^.]+$/, ''), ref, fmt, f:f.id, x:r2(b.x0), y:r2(b.y0), z:0, rot:0, scale:1, units, up:fmt === 'stl' ? 'z' : 'y', color:'#9aa7ad', opacity:.6, show:true}); SEL = {t:'model', id}; });
-      toast('Model added (' + Math.round(mesh.pos.length / 9).toLocaleString() + ' triangles). Check its units and position, then open the 3D tab.', 6000);
+      toast('Model added (' + Math.round(mesh.pos.length / 9).toLocaleString() + ' triangles). Check its units and position, then press Done editing and open House.', 6000);
     }catch(e){ toastLong('Couldn’t read that model: ' + e.message); }
   },
   async ensure(mdl){
@@ -1518,12 +1519,46 @@ const V3 = {
   gl:null, prog:null, cv:null, dirty:true, meshes:[], picks:[], cam:{yaw:.75, pitch:.6, dist:1200, tx:0, ty:60, tz:0}, raf:0, sel:null,
   request(){ if(!V3.gl || V3.raf) return; V3.raf = requestAnimationFrame(() => { V3.raf = 0; V3.draw(); }); }
 };
+const lookNow = () => { const h = H(), out = h.floors.some(f => f.walls.some(w => w.ext)); return ['outside', 'inside', 'walls'].includes(S.ui.look) ? S.ui.look : out ? 'outside' : 'inside'; };
+const outNow = () => S.ui.tab === 'exterior' || (S.ui.tab === '3d' && lookNow() === 'outside'), inNow = () => S.ui.tab === '3d' && lookNow() === 'inside';
+/* the floor shown in Inside: the one picked, or the main one */
+function inFloor(){ const h = H(), F = sortedFloors(h).filter(f => f.walls.length); return F.find(f => f.id === S.ui.inFloor) || F.find(f => f.elev >= -24 && f.walls.some(w => w.ext)) || F[0] || h.floors[0]; }
+/* each room's floor as triangles. False when the plan has no closed rooms */
+function floorShapes(f, tri){
+  let n = 0, R = []; try{ R = ROOMS.list(f); }catch(e){ return false; }
+  for(const r of R){ const P = r.poly.map(p => [p[0], p[1]]).filter((p, i, A) => { const q = A[(i + 1) % A.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > .01; }); if(P.length < 3) continue;
+    const X = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) < 0) P.reverse();
+    let left = 400; while(P.length > 2 && left--){ let cut = false;
+      for(let i = 0; i < P.length; i++){ const a = P[(i + P.length - 1) % P.length], b = P[i], c = P[(i + 1) % P.length], x = X(a, b, c); if(x < -1e-6) continue; if(x > 1e-6 && P.some(p => p !== a && p !== b && p !== c && X(a, b, p) > 1e-6 && X(b, c, p) > 1e-6 && X(c, a, p) > 1e-6)) continue; if(x > 1e-6){ tri(a, b, c); n++; } P.splice(i, 1); cut = true; break; }
+      if(!cut) break; } }
+  return n > 0;
+}
+function lookCam(){
+  const k = lookNow(); if(k === 'outside') return extCam(0.42); if(k === 'walls') return resetCam();
+  const f = inFloor(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for(const w of f.walls){ x0 = Math.min(x0, w.x1, w.x2); x1 = Math.max(x1, w.x1, w.x2); y0 = Math.min(y0, w.y1, w.y2); y1 = Math.max(y1, w.y1, w.y2); } if(x0 === Infinity) return resetCam();
+  const cv = V3.cv, asp = cv && cv.clientWidth && cv.clientHeight ? cv.clientWidth / cv.clientHeight : 1.5, t = Math.tan(Math.PI / 8), w = x1 - x0, d = y1 - y0;
+  Object.assign(V3.cam, {tx:(x0 + x1) / 2, ty:Y3(f.id, 0), tz:(y0 + y1) / 2, yaw:0, pitch:1.02, dist:Math.max(w * 1.12 / (2 * t * asp), d * 1.05 / (2 * t)) + d * .35 + 60});
+}
+/* room names over the 3D rooms, as text you can read at any angle */
+function roomNames(cm){
+  const b = $('#lab3'), f = inFloor(); if(!b) return; const W = V3.cv.clientWidth, Hh = V3.cv.clientHeight, y = Y3(f.id, 20), M = cm.M, taken = [];
+  b.innerHTML = f.labels.map(l => { const p = [l.x, y, l.y, 1], c = i => M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i], w = c(3); if(w <= 0) return ''; const x = (c(0) / w + 1) / 2 * W, z = (1 - c(1) / w) / 2 * Hh, half = String(l.text).length * 4 + 6;
+    if(x < 0 || x > W || z < 0 || z > Hh || taken.some(t => Math.abs(t[1] - z) < 20 && Math.abs(t[0] - x) < t[2] + half)) return ''; taken.push([x, z, half]); return `<span style="left:${x.toFixed(0)}px;top:${z.toFixed(0)}px">${esc(l.text)}</span>`; }).join('');
+}
 function render3D(){
-  const h = H(), m = $('#main');
+  const h = H(), m = $('#main'), look = lookNow();
   const fl = sortedFloors(h).reverse(); S.ui.hide3d = S.ui.hide3d || {};
+  const seg = `<span class="seg" id="lookSeg" role="group" aria-label="What to show">${[['outside', 'Outside'], ['inside', 'Inside'], ['walls', 'Behind walls']].map(([k, n]) => `<button data-look="${k}" aria-pressed="${look === k}">${n}</button>`).join('')}</span>`;
+  const stubs = '<div hidden><input id="xray" type="range"><button id="explodeBtn"></button><button id="topBtn"></button><div id="layerBox"></div></div>';
+  m.onclick = e => { const b = e.target.closest('[data-look],[data-in],[data-turn]'); if(!b) return; if(b.dataset.turn){ extCam(b.dataset.turn === 'back' ? Math.PI + 0.42 : 0.42); V3.request(); return; } if(b.dataset.look) S.ui.look = b.dataset.look; else S.ui.inFloor = b.dataset.in; V3.sel = null; save(); render3D(); };
+  if(!h.floors.some(f => f.walls.length) || (look === 'outside' && !h.floors.some(f => f.walls.some(w => w.ext)))){
+    m.innerHTML = `<div class="toolbar tb1">${seg}</div><div class="card empty" style="margin-top:12px"><h2>${look === 'outside' ? 'No outside walls marked yet' : 'No walls yet'}</h2><p>${look === 'outside' ? 'Press Edit, pick an outside wall on the plan and tick “Exterior wall”.' : 'Press Edit to draw the walls. They show up here in 3D.'}</p></div>`; return; }
   m.innerHTML = `
   <div class="toolbar tb1 tb3d">
-    <span class="layers">${fl.map(f => `<label><input type="checkbox" data-f3="${f.id}"${S.ui.hide3d[f.id] ? '' : ' checked'}>${esc(f.name)}</label>`).join('')}</span>
+    ${seg}
+    ${look === 'outside' ? `<span class="spacer"></span><button class="tool" data-turn="front">${walkSite(h) ? 'Walk-out side' : 'Front'}</button><button class="tool" data-turn="back">${walkSite(h) ? 'Uphill side' : 'Back'}</button><button class="tool" id="resetBtn" hidden></button>`
+    : look === 'inside' ? `${fl.filter(f => f.walls.length).length > 1 ? `<span class="seg" role="group" aria-label="Floor">${fl.filter(f => f.walls.length).map(f => `<button data-in="${f.id}" aria-pressed="${f.id === inFloor().id}">${esc(f.name)}</button>`).join('')}</span>` : ''}<span class="spacer"></span><button class="tool" id="resetBtn">Reset view</button>`
+    : `<span class="layers">${fl.map(f => `<label><input type="checkbox" data-f3="${f.id}"${S.ui.hide3d[f.id] ? '' : ' checked'}>${esc(f.name)}</label>`).join('')}</span>
     ${viewBarHTML()}
     <span class="spacer"></span>
     <label class="toolopts">See-through walls <input type="range" id="xray" min="0" max="1" step="0.05" value="${S.ui.xray}" style="width:120px"></label>
@@ -1531,17 +1566,18 @@ function render3D(){
     <details class="popt"><summary class="btn sm">Options</summary><div class="poptin">
       <div class="row"><button class="tool" id="topBtn">From above</button><button class="tool" id="explodeBtn" aria-pressed="${!!S.ui.explode}">Spread floors</button></div>
       <div class="lbl">Show</div><div class="layers" id="layerBox">${layerChecks().replace(/<label><input type="checkbox" data-layer="(underlay|ghost)"[^]*?<\/label>/g, '')}<label><input type="checkbox" id="mdlChk"${S.ui.hideModels ? '' : ' checked'}>3D models</label></div>${viewMoreHTML()}
-    </div></details>
-  </div>
-  <div class="editor" style="margin-top:8px">
-    <div class="canvasbox" id="cbox3"><canvas class="gl" id="gl"></canvas><div class="overlay">Drag to turn · Right-drag or two fingers to pan · Scroll or pinch to zoom · Click a run or item for details</div></div>
+    </div></details>`}
+  </div>${look === 'walls' ? '' : stubs}
+  <div class="editor look-${look}" style="margin-top:8px">
+    <div class="canvasbox" id="cbox3"><canvas class="gl" id="gl" aria-label="3D view of ${esc(h.name)}"></canvas><div id="lab3" aria-hidden="true"></div><div class="overlay">${isPhone() ? 'Drag to turn, pinch to zoom' : 'Drag to turn, scroll to zoom'}${look === 'outside' ? '' : ', tap something for details'}</div></div>
     <aside class="side card" id="insp3"></aside>
   </div>`;
   info3D();
+  if(V3.gl){ const x = V3.gl.getExtension('WEBGL_lose_context'); if(x) x.loseContext(); V3.gl = null; } V3.meshes = [];
   const cv = $('#gl'), gl = cv.getContext('webgl', {antialias:true, preserveDrawingBuffer:true});
-  if(!gl){ $('#cbox3').innerHTML = '<div class="empty"><h2>3D isn’t available</h2><p>This browser or device has WebGL turned off. The plan and wall views still work.</p></div>'; return; }
+  if(!gl){ $('#cbox3').innerHTML = '<div class="empty"><h2>3D isn’t available</h2><p>This browser or device has WebGL turned off. The plan still works.</p></div>'; return; }
   V3.gl = gl; V3.cv = cv; V3.prog = makeProg(gl); V3.dirty = true;
-  if(!V3.camHouse || V3.camHouse !== h.id){ resetCam(); V3.camHouse = h.id; }
+  const ck = h.id + look + (look === 'inside' ? inFloor().id : ''); if(V3.camHouse !== ck){ lookCam(); V3.camHouse = ck; }
   wire3D(); resize3D(); V3.request();
 }
 function info3D(){
@@ -1549,8 +1585,9 @@ function info3D(){
   let html = '';
   if(s && s.t === 'run'){ const r = h.runs.find(x => x.id === s.id); if(r){ const fr = h.items.find(i => i.id === r.from), to = h.items.find(i => i.id === r.to);
     html = `<h2>${esc(r.name)}</h2><div class="stack" style="margin-top:8px"><div><span class="sw" style="background:${runColor(r)}"></span>${esc(spec(r.spec).name)}</div><div class="strip" style="padding:0"><span>Length <b class="num">${fmtFt(runLength(r))}</b></span>${r.location ? `<span>${esc(r.location)}</span>` : ''}${r.conduit && r.conduit !== 'None' ? `<span>Conduit ${esc(r.conduit)}</span>` : ''}</div>${fr || to ? `<div class="muted">${esc(fr ? fr.name : '—')} → ${esc(to ? to.name : '—')}</div>` : ''}${r.notes ? `<div>${esc(r.notes)}</div>` : ''}<button class="btn sm" data-go="run:${r.id}">Edit on the plan</button></div>`; } }
-  else if(s && s.t === 'item'){ const it = h.items.find(x => x.id === s.id); if(it){ html = `<h2>${esc(it.name)}</h2><div class="stack" style="margin-top:8px"><div class="muted">${esc((ITYPE[it.type] || ITYPE.note).label)} · ${esc(floorById(it.f).name)} · ${fmtLen(it.z)} up</div>${it.notes ? `<div>${esc(it.notes)}</div>` : ''}<button class="btn sm" data-go="item:${it.id}">Edit on the plan</button></div>`; } }
-  if(!html) html = `<h2>3D view</h2><p class="hint">Walls, studs, every run and item, and any 3D models you've added, at their real heights. Make walls see-through to look inside them, or spread the floors apart.</p>
+  else if(s && s.t === 'item'){ const it = h.items.find(x => x.id === s.id); if(it){ html = `<h2>${esc(it.name)}</h2><div class="stack" style="margin-top:8px"><div class="muted">${esc((ITYPE[it.type] || ITYPE.note).label)} · ${esc(floorById(it.f).name)} · ${fmtLen(it.z)} up</div>${it.notes ? `<div>${esc(it.notes)}</div>` : ''}<button class="btn sm" data-go="item:${it.id}">Show on the plan</button></div>`; } }
+  el.hidden = !html && lookNow() !== 'walls';
+  if(!html) html = `<h2>Behind the walls</h2><p class="hint">Walls, studs, every run and item, and any 3D models you've added, at their real heights. Make walls see-through to look inside them, or spread the floors apart.</p>
     <div class="legend" style="margin-top:10px">${KINDS.map(k => `<span><span class="sw" style="background:${k.color}"></span>${k.label}</span>`).join('')}</div>
     <p class="hint">Pipes and cables are drawn at their real size (made a bit thicker when tiny so you can see them).</p>`;
   el.innerHTML = html;
@@ -1596,28 +1633,30 @@ function build3D(){
       const o0 = o(t0), o1 = o(t1), pa0 = a.map((v, k) => v + o0[k] * r), pa1 = a.map((v, k) => v + o1[k] * r), pb0 = b.map((v, k) => v + o0[k] * r), pb1 = b.map((v, k) => v + o1[k] * r);
       quad(g, pa0, pb0, pb1, pa1); }
   };
-  if(S.ui.tab === 'exterior'){ extBuild(G, segBox, quad, tri); return finish3D(groups, picks); }
-  const show = f => !(S.ui.hide3d && S.ui.hide3d[f.id]);
-  const xa = S.ui.xray, wallA = clamp(1 - xa * .95, .05, 1);
+  if(outNow()){ extBuild(G, segBox, quad, tri); return finish3D(groups, picks); }
+  const inn = inNow(), CUT = 50;   // Inside is one floor, cut off at about chest height so you can see into the rooms
+  const show = f => inn ? f.id === inFloor().id : !(S.ui.hide3d && S.ui.hide3d[f.id]);
+  const xa = inn ? 0 : S.ui.xray, wallA = clamp(1 - xa * .95, .05, 1);
   for(const f of h.floors){ if(!show(f)) continue;
     const base = Y3(f.id, 0);
     // floor slab under the walls
-    if(f.walls.length){ let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for(const w of f.walls){ x0 = Math.min(x0, w.x1, w.x2); x1 = Math.max(x1, w.x1, w.x2); y0 = Math.min(y0, w.y1, w.y2); y1 = Math.max(y1, w.y1, w.y2); }
+    if(inn && floorShapes(f, (a, b, c) => tri(G('#c8b08c', 1), [a[0], base, a[1]], [b[0], base, b[1]], [c[0], base, c[1]]))){ /* drawn room by room */ }
+    else if(f.walls.length){ let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for(const w of f.walls){ x0 = Math.min(x0, w.x1, w.x2); x1 = Math.max(x1, w.x1, w.x2); y0 = Math.min(y0, w.y1, w.y2); y1 = Math.max(y1, w.y1, w.y2); }
       segBox(G('#b9c2c6', clamp(wallA, .15, 1)), x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, y1 - y0, base - 1.5, base - .2); }
     for(const w of f.walls){
-      const top = base + (w.height || f.height);
+      const top = base + (inn ? Math.min(CUT, w.height || f.height) : w.height || f.height);
       const wg = G(w.ext ? '#d8d2c4' : '#eceae4', wallA); wallPieces(w, base, top, (x1, y1, x2, y2, z0, z1) => segBox(wg, x1, y1, x2, y2, w.t, z0, z1));
-      for(const o of w.openings || []) if(o.type === 'window' || o.type === 'slider'){ const F = wallFrame(w), [ax, ay] = F.at(o.u - o.w / 2), [bx, by] = F.at(o.u + o.w / 2); segBox(G('#9cc3d5', .35), ax, ay, bx, by, 1, base + o.sill, base + o.sill + o.h); }
-      if(S.ui.showStuds && layerOn('structure') && (w.studs ?? 16) > 0){ const L = wallLen(w), g = G('#b07a3c', 1);
+      for(const o of w.openings || []) if(o.type === 'window' || o.type === 'slider'){ const F = wallFrame(w), [ax, ay] = F.at(o.u - o.w / 2), [bx, by] = F.at(o.u + o.w / 2); if(base + o.sill < top) segBox(G('#9cc3d5', .35), ax, ay, bx, by, 1, base + o.sill, Math.min(top, base + o.sill + o.h)); }
+      if(!inn && S.ui.showStuds && layerOn('structure') && (w.studs ?? 16) > 0){ const L = wallLen(w), g = G('#b07a3c', 1);
         for(const u of studsOf(w)){ const t = u / L, cx = w.x1 + (w.x2 - w.x1) * t, cy = w.y1 + (w.y2 - w.y1) * t, ux = (w.x2 - w.x1) / L, uy = (w.y2 - w.y1) / L;
           segBox(g, cx - ux * .75, cy - uy * .75, cx + ux * .75, cy + uy * .75, Math.max(1, w.t - 1), base + 1.5, top - 3); }
         segBox(g, w.x1, w.y1, w.x2, w.y2, Math.max(1, w.t - 1), base, base + 1.5); segBox(g, w.x1, w.y1, w.x2, w.y2, Math.max(1, w.t - 1), top - 3, top); }
     }
   }
-  for(const r of h.runs){ if(!layerOn(runKind(r))) continue; const sp = spec(r.spec), rad = Math.max((sp.dia || .3) / 2, 1.1), g = G(runColor(r), 1);
+  for(const r of h.runs){ if(inn || !layerOn(runKind(r))) continue; const sp = spec(r.spec), rad = Math.max((sp.dia || .3) / 2, 1.1), g = G(runColor(r), 1);
     for(let i = 1; i < r.pts.length; i++){ const a = r.pts[i - 1], b = r.pts[i]; const fa = floorById(a.f), fb = floorById(b.f); if(!fa || !fb || !show(fa) || !show(fb)) continue;
       const A = [a.x, Y3(a.f, a.z), a.y], B = [b.x, Y3(b.f, b.z), b.y]; tube(g, A, B, rad); picks.push({t:'run', id:r.id, a:A, b:B, r:rad}); } }
-  for(const it of h.items){ const f = floorById(it.f); if(!f || !show(f) || !layerOn(itemKind(it))) continue; const s = ['rack', 'panel', 'furnace', 'wh', 'nas', 'ups'].includes(it.type) ? 14 : 5;
+  for(const it of h.items){ const f = floorById(it.f); if(!f || !show(f) || (inn ? !FOOT[it.type] : !layerOn(itemKind(it)))) continue; const s = ['rack', 'panel', 'furnace', 'wh', 'nas', 'ups'].includes(it.type) ? 14 : 5;
     const P = [it.x, Y3(it.f, it.z), it.y]; if(item3D(it, segBox, G, Y3)){ const ft = FOOT[it.type]; P[1] += ft[2] / 2; picks.push({t:'item', id:it.id, a:P, b:P, r:Math.max(it.w || ft[0], it.d || ft[1]) / 2}); continue; } cube(G(KIND[itemKind(it)].color, 1), P[0], P[1], P[2], s); picks.push({t:'item', id:it.id, a:P, b:P, r:s}); }
   if(!S.ui.hideModels) for(const mdl of h.models){ const f = floorById(mdl.f); if(mdl.show === false || !f || !show(f)) continue;
     const mesh = MODELS.cache[mdl.id]; if(!mesh){ MODELS.ensure(mdl); continue; } if(mesh.missing) continue;
@@ -1653,10 +1692,10 @@ function camMats(){
   return {M, eye:[ex, ey, ez], right:[xx, xy, xz], up:[yx, yy, yz], fwd:[-zx, -zy, -zz], f, asp};
 }
 V3.draw = function(){
-  const gl = V3.gl; if(!gl || !document.body.contains(V3.cv)) return;
+  const gl = V3.gl; if(!gl || !document.body.contains(V3.cv) || !V3.cv.clientWidth) return;
   if(V3.dirty) build3D();
   const dark = getComputedStyle(document.documentElement).getPropertyValue('--plan').trim();
-  const bg = S.ui.tab === 'exterior' ? hexRGB('#cfe0ec') : hexRGB(dark && dark.startsWith('#') ? dark : '#f9fbfa');
+  const bg = outNow() ? hexRGB('#cfe0ec') : hexRGB(dark && dark.startsWith('#') ? dark : '#f9fbfa');
   gl.viewport(0, 0, V3.cv.width, V3.cv.height); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const P = V3.prog, cm = camMats(); gl.useProgram(P.pr); gl.uniformMatrix4fv(P.m, false, new Float32Array(cm.M));
   const l = [.4, .8, .45], ll = Math.hypot(...l); gl.uniform3f(P.l, l[0] / ll, l[1] / ll, l[2] / ll);
@@ -1665,6 +1704,7 @@ V3.draw = function(){
     gl.uniform4f(P.c, m.col[0], m.col[1], m.col[2], m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
   gl.disable(gl.BLEND); gl.depthMask(true); for(const m of V3.meshes) if(m.a >= 1) drawM(m);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for(const m of V3.meshes) if(m.a < 1) drawM(m); gl.depthMask(true);
+  if(inNow()) roomNames(cm);
   // selection highlight
   if(V3.sel){ const pk = V3.picks.filter(p => p.t === V3.sel.t && p.id === V3.sel.id); if(pk.length){ /* drawn as a glow by redrawing nearby? keep simple: outline via thicker tube */ } }
 };
@@ -1674,7 +1714,7 @@ function wire3D(){
   $('#xray').oninput = e => { S.ui.xray = +e.target.value; V3.dirty = true; V3.request(); clearTimeout(wire3D._t); wire3D._t = setTimeout(save, 400); };
   $('#explodeBtn').onclick = e => { S.ui.explode = !S.ui.explode; e.currentTarget.setAttribute('aria-pressed', S.ui.explode); V3.dirty = true; save(); V3.request(); };
   $('#topBtn').onclick = () => { c.pitch = 1.55; c.yaw = 0; V3.request(); };
-  $('#resetBtn').onclick = () => { resetCam(); V3.request(); };
+  $('#resetBtn').onclick = () => { lookCam(); V3.request(); };
   $$('[data-f3]').forEach(x => x.onchange = () => { S.ui.hide3d[x.dataset.f3] = !x.checked; V3.dirty = true; save(); V3.request(); });
   $('#layerBox').onchange = e => { const t = e.target; if(t.id === 'studChk') S.ui.showStuds = t.checked; else if(t.id === 'mdlChk') S.ui.hideModels = !t.checked; else if(t.dataset.layer) S.ui.layers[t.dataset.layer] = t.checked; V3.dirty = true; save(); V3.request(); refreshViewBar(); };
   cv.oncontextmenu = e => e.preventDefault();
@@ -2058,7 +2098,7 @@ function inflHTML(h, c, T){
     <table class="tbl mobi" style="margin-top:10px"><thead><tr><th>Build in</th><th class="r">Materials</th><th class="r">Hired labor</th><th class="r">Estimated total</th><th class="r">More than today</th></tr></thead><tbody>
     ${rows.map(p => `<tr${p.years && p.years === Math.round(+r.yrs || 0) ? ' style="background:var(--hl, rgba(14,116,144,.08))"' : ''}><td class="full" data-label="Build in"><b>${p.years ? p.years + ' year' + (p.years === 1 ? '' : 's') + ' (' + (y0 + p.years) + ')' : 'Today' + (c.asOf ? ' (' + esc(c.asOf) + ')' : '')}</b></td>
       <td data-label="Materials" class="r num">${fmt$(p.mat)}</td><td data-label="Hired labor" class="r num">${fmt$(p.lab)}</td><td data-label="Estimated total" class="r num"><b>${fmt$(p.total)}</b></td>
-      <td data-label="More than today" class="r num">${p.years ? '+' + fmt$(p.more) + ` <span class="muted">(${(p.more / T.total * 100).toFixed(0)}%)</span>` : '—'}</td></tr>`).join('')}
+      <td data-label="More than today" class="r num">${p.years ? '+' + fmt$(p.more) + ` <span class="muted">(${T.total ? (p.more / T.total * 100).toFixed(0) : 0}%)</span>` : '—'}</td></tr>`).join('')}
     </tbody></table>
     <p class="hint">A guess, not a forecast: prices can jump (tariffs, fuel, storms) or flatten. Waiting also changes your loan rate, so weigh both.</p></div>`;
 }
@@ -3050,11 +3090,11 @@ function houseDialog(hh){
 function helpDialog(){
   openDlg('How to use it', `<div class="stack help">
     <p><b>1. Floor plan.</b> On the Plan tab, open <i>Floor plan image</i> on the right to add a picture of your plan, then <i>Set scale</i> by clicking both ends of a wall you know the length of. Trace the walls with the <b>Wall</b> tool (or just draw them; snap and straight lines help). Use <b>＋ Floor</b> for the basement and upstairs.</p>
-    <p><b>Change the layout.</b> Tap <b>✎ Edit</b>, then <b>Rooms</b>. Drag a room onto another to swap them, or select one and drag a round handle to resize it. You can also type what you want, such as “make the office 2 ft wider”. Outside walls never move. On a phone, tap a room and use the panel under the plan.</p>
+    <p><b>Change the layout.</b> Press <b>Edit</b>, then <b>Rooms</b>. Drag a room onto another to swap them, or select one and drag a round handle to resize it. You can also type what you want, such as “make the office 2 ft wider”. Outside walls never move. On a phone, tap a room and use the panel under the plan.</p>
     <p><b>2. Equipment.</b> Pick the <b>Item</b> tool and a type (switch, jack, camera, outlet, panel, valve…). Wall items snap into the wall. Set the exact height in the panel on the right.</p>
     <p><b>3. Runs.</b> Pick the <b>Run</b> tool, a cable or pipe type and a height (ceiling, under the floor, outlet height…). Click an item to start on it, click along the path, and click another item to finish. To go to another floor, switch floors in the middle of the run: a riser is added. Changing the height while drawing adds a drop inside the wall.</p>
     <p><b>4. Look before you drill.</b> <b>Wall view</b> shows one wall from the front with its studs and everything in it. Tap a spot for a drill check. On the plan, the <b>Drill check</b> tool does the same from above.</p>
-    <p><b>5. 3D.</b> The 3D tab shows it all at real heights. Make walls see-through, spread the floors apart, and add a 3D model (GLB, glTF, OBJ or STL) of the house from SketchUp, Blender or a phone scanning app.</p>
+    <p><b>5. House.</b> See it from the outside, look into the rooms, or choose Behind walls to see every run at its real height. In Edit you can also add a 3D model (GLB, glTF, OBJ or STL) of the house from SketchUp, Blender or a phone scanning app.</p>
     <p><b>6. Next house.</b> Make a second house in the ⋯ menu and plan conduit and drops before the drywall goes up. Lists shows how many runs are easy to upgrade and what to buy.</p>
     <p class="hint">Keys: V select · W wall · R run · I item · T label · B rooms · M measure · D drill check · Enter finish · Esc cancel · Delete · Ctrl+Z undo. Drag empty space to pan; scroll or pinch to zoom. Hold Shift to draw at an angle, Alt to skip snapping.</p>
     <p class="hint">Only what you map is shown. Plans and estimated studs can be off, so always check with a stud finder or wire detector before you drill.</p></div>`,
@@ -3499,7 +3539,7 @@ async function roomAsk(){
     const kh = keepHermes(); if(!kh && (!ai.url || !ai.model)){ RM.open = 'copy'; RM.msg = 'That one needs an AI. Copy it to any AI below, or connect your own.'; RM.bad = true; renderInspector(); return; }
     if(!kh && !/^https?:\/\//i.test(ai.url)) throw new Error('The AI server address has to start with http:// or https://.');
     RM.busy = true; RM.msg = ''; renderInspector(); const was = JSON.stringify(h), c = new AbortController(), tm = setTimeout(() => c.abort(), 120000); let out;
-    try{ if(kh){ clearTimeout(tm); out = await kh.ask([{role:'user', content:ROOMS.prompt(f, t)}]); } else { const r = await fetch(ai.url, {method:'POST', signal:c.signal, headers:{'Content-Type':'application/json'}, body:JSON.stringify({model:ai.model, temperature:0, messages:[{role:'user', content:ROOMS.prompt(f, t)}]})}); if(!r.ok) throw 0; out = (await r.json()).choices[0].message.content; } }
+    try{ if(kh){ clearTimeout(tm); out = await keepAskOnce(ROOMS.prompt(f, t)); } else { const r = await fetch(ai.url, {method:'POST', signal:c.signal, headers:{'Content-Type':'application/json'}, body:JSON.stringify({model:ai.model, temperature:0, messages:[{role:'user', content:ROOMS.prompt(f, t)}]})}); if(!r.ok) throw 0; out = (await r.json()).choices[0].message.content; } }
     catch(e){ if(kh) throw e; throw new Error('No usable answer from the AI server. Check the address and model, and that the server allows this page.'); }
     finally{ clearTimeout(tm); RM.busy = false; }
     if(TOOL !== 'rooms' || S.ui.tab !== 'plan') return;
@@ -3532,24 +3572,37 @@ function wireRooms(el){
 }
 
 /* ================= shell: tabs, header, keys, start-up ================= */
-const TABS = [['plan', 'Plan', '▦'], ['3d', '3D', '◈'], ['wall', 'Wall view', '▥'], ['exterior', 'Outside', '⌂'], ['upkeep', 'Upkeep', '✓'], ['mats', 'Materials', '☰']];
+/* looking and editing are separate: the everyday tabs only look, and Edit brings up the tools */
+const isPlanHouse = () => S.houses.length > 1 && !!HOME() && HOME() !== H();
+const tabsNow = () => EDITING() ? [['plan', 'Plan', '▦'], ['wall', 'Wall view', '▥'], ['exterior', 'Outside', '⌂'], ['mats', 'Materials', '☰']] : [['3d', 'House', '⌂'], ['plan', 'Plan', '▦'], isPlanHouse() ? ['cost', 'Budget', '$'] : ['upkeep', 'Upkeep', '✓']];
+const tabOn = k => S.ui.tab === k || (EDITING() ? k === 'mats' && inMore(S.ui.tab) : k === 'plan' && S.ui.tab === 'wall');
+/* going to a page that belongs to the other mode switches to it */
+function fitMode(){ const t = S.ui.tab; if(EDITING() ? t === '3d' || t === 'upkeep' : ['exterior', 'mats', 'lists', 'library'].includes(t) || (t === 'cost' && !isPlanHouse())){ S.ui.editMode = !EDITING(); TOOL = 'select'; } if(!EDITING() && t === 'upkeep' && isPlanHouse()) S.ui.tab = 'cost'; }
+function toggleMode(){
+  if(!H()) return; if(DRAW) finishDraw(); const t = S.ui.tab; S.ui.editMode = !EDITING(); TOOL = 'select'; SEL = null; RM.prop = RM.drag = null;
+  if(EDITING()) S.ui.tab = t === '3d' && lookNow() === 'outside' ? 'exterior' : t === 'wall' || t === 'cost' ? t : 'plan'; else { if(t === 'exterior') S.ui.look = 'outside'; S.ui.tab = t === 'plan' || t === 'wall' ? t : t === 'cost' && isPlanHouse() ? t : '3d'; }
+  save(); renderAll(); window.scrollTo(0, 0);
+}
+let OPENED = false;
 const MORE = [['mats', 'Shopping list'], ['cost', 'Costs'], ['lists', 'All runs and items'], ['library', 'Cable types']];   // these share the Materials tab
 const inMore = t => MORE.some(m => m[0] === t);
-function setTab(t){ if(DRAW) finishDraw(); S.ui.tab = t; save(); renderAll(); window.scrollTo(0, 0); }
+function setTab(t){ if(DRAW) finishDraw(); S.ui.tab = t; fitMode(); save(); renderAll(); window.scrollTo(0, 0); }
 function applyTheme(){ const t = S.ui.theme; if(t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; $$('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); }
 function renderHeader(){
   const sel = $('#houseSel'); sel.innerHTML = S.houses.map(h => `<option value="${h.id}"${h.id === S.activeId ? ' selected' : ''}>${esc(h.name)}${S.houses.length > 1 && h === HOME() ? ' (home)' : ''}</option>`).join('') + '<option value="__new">＋ New house…</option>';
   sel.parentElement.style.visibility = S.houses.length ? '' : 'hidden';
   const due = H() ? dueCount() : 0, badge = k => k === 'upkeep' && due ? `<i class="tbadge">${due}</i>` : '';
-  const tb = TABS.map(([k, l, ic]) => `<button role="tab" data-tab="${k}" aria-selected="${S.ui.tab === k || k === 'mats' && inMore(S.ui.tab)}">${l}${badge(k)}</button>`).join('');
-  $('#tabs').innerHTML = tb; $('#bnav').innerHTML = TABS.map(([k, l, ic]) => `<button role="tab" data-tab="${k}" aria-selected="${S.ui.tab === k || k === 'mats' && inMore(S.ui.tab)}"><span>${ic}${badge(k)}</span>${l}</button>`).join('');
-  const sn = $('#subnav'); sn.hidden = !H() || !inMore(S.ui.tab); sn.innerHTML = MORE.map(([k, l]) => `<button class="btn sm${S.ui.tab === k ? ' pri' : ' ghost'}" data-tab="${k}"${S.ui.tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
+  const mb = $('#modeBtn'); mb.hidden = !H(); mb.textContent = EDITING() ? 'Done editing' : 'Edit'; mb.classList.toggle('pri', EDITING()); $('#undoBtn').hidden = $('#redoBtn').hidden = !EDITING();
+  const tb = tabsNow().map(([k, l, ic]) => `<button role="tab" data-tab="${k}" aria-selected="${tabOn(k)}">${l}${badge(k)}</button>`).join('');
+  $('#tabs').innerHTML = tb; $('#bnav').innerHTML = tabsNow().map(([k, l, ic]) => `<button role="tab" data-tab="${k}" aria-selected="${tabOn(k)}"><span>${ic}${badge(k)}</span>${l}</button>`).join('');
+  const sn = $('#subnav'); sn.hidden = !H() || !EDITING() || !inMore(S.ui.tab); sn.innerHTML = MORE.map(([k, l]) => `<button class="btn sm${S.ui.tab === k ? ' pri' : ' ghost'}" data-tab="${k}"${S.ui.tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('');
   const ha = $('#homeAsk'), need = !!PV && S.houses.length > 1 && !HOME(); ha.hidden = !need; ha.innerHTML = need ? `<label class="row"><b>Which house do you live in?</b> <select id="haSel" class="sel-sm">${homeOpts()}</select></label><span class="muted">Only its upkeep goes on your to-do list.</span>` : '';
   updStoreChip(); updUndo(); applyTheme();
 }
 function renderAll(){
   if(PV && document.documentElement.hasAttribute('data-keep') && !S.upkeep.asked){ S.upkeep.asked = true; S.upkeep.share = true; save(); }   // The Keep has a to-do list, so start sharing
-  renderHeader();
+  if(!OPENED && H()){ OPENED = true; S.ui.editMode = false; S.ui.tab = H().floors.some(f => f.walls.length) ? '3d' : 'plan'; }
+  fitMode(); renderHeader();
   const m = $('#main'); m.onclick = null; m.onchange = null;
   if(!H()){ m.innerHTML = `<div class="card empty" style="margin-top:16px"><h2>Map what's behind your walls</h2>
     <p>Draw or trace your floor plan, add network gear, outlets, pipes and every cable run, then see it in 3D or wall by wall before you drill.</p>
@@ -3558,7 +3611,7 @@ function renderAll(){
   const t = S.ui.tab;
   if(t === '3d') render3D(); else if(t === 'wall') renderWall(); else if(t === 'mats') renderMats(); else if(t === 'lists') renderLists(); else if(t === 'upkeep') renderUpkeep(); else if(t === 'cost') renderCost(); else if(t === 'exterior') renderExterior(); else if(t === 'library') renderLibrary(); else { S.ui.tab = 'plan'; renderPlan(); }
 }
-function addExample(){ const h = exampleHouse(); if(S.houses.length === 1) S.homeId = S.houses[0].id; S.houses.push(h); S.activeId = h.id; S.ui.tab = 'plan'; SEL = null; V3.dirty = true; save(); renderAll(); toast('Example house added. Try the 3D and Wall view tabs.'); }
+function addExample(){ const h = exampleHouse(); if(S.houses.length === 1) S.homeId = S.houses[0].id; S.houses.push(h); S.activeId = h.id; S.ui.tab = EDITING() ? 'plan' : '3d'; SEL = null; V3.dirty = true; save(); renderAll(); toast('Example house added. Try the 3D and Wall view tabs.'); }
 function menuAct(a){
   $('#menu').classList.remove('open'); const h = H();
   if(a === 'newHouse') houseDialog(null);
@@ -3580,6 +3633,7 @@ function menuAct(a){
   else if(a === 'help') helpDialog();
 }
 function wireShell(){
+  $('#modeBtn').onclick = toggleMode;
   const nav = e => { const b = e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); }; $('#subnav').onclick = nav; $('#homeAsk').onchange = e => setHome(e.target.value);
   $('#tabs').onclick = nav; $('#bnav').onclick = nav;
   $('#houseSel').onchange = e => { const v = e.target.value; if(v === '__new'){ e.target.value = S.activeId; houseDialog(null); return; } if(DRAW) DRAW = null; S.activeId = v; SEL = null; V3.dirty = true; save(); renderAll(); };
@@ -3908,22 +3962,58 @@ const KeepAsk = (() => {
 
 /* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
 function keepHermes(){ const p = window.PageStore; return (p && p.agent) || null; }
-function keepSend(prompt, box){
+/* people's names, and room names you made up, become codes before anything is sent. The answer gets the real names back here */
+const KEEP_ROOM = /^(?:the|a|an|and|of|with|to|main|master|primary|guest|spare|front|back|side|upper|lower|upstairs|downstairs|north|south|east|west|left|right|big|small|large|half|full|open|finished|unfinished|future|new|old|attached|detached|covered|screened|\d+(?:st|nd|rd|th|car)?|bed|bedrooms?|bath|bathrooms?|powder|ensuite|en|suite|toilet|shower|wc|kitchen|kitchenette|pantry|dining|living|family|great|sitting|rec|recreation|game|games|media|theater|movie|play|playroom|music|craft|sewing|hobby|kids?|child|children|nursery|baby|teen|office|study|den|library|work|workshop|shop|gym|exercise|laundry|mud|mudroom|utility|mechanical|mech|furnace|boiler|electrical|server|network|storage|closets?|walk|in|linen|coat|hall|hallway|landing|foyer|entry|entryway|entrance|vestibule|stairs?|stairwell|stairway|loft|attic|basement|cellar|crawl|crawlspace|bonus|flex|room|rooms|area|space|nook|breakfast|bar|wet|wine|sauna|spa|pool|patio|porch|deck|balcony|sunroom|sun|garage|carport|shed|barn|yard|bunk|lounge|elevator|island|fireplace|bay|mother|law|apartment|unit|floor|level)$/i;
+function keepNames(t){
+  const out = new Map(), add = (n, k) => { n = String(n).trim(); if(n.length > 1 && ![...out.keys()].some(x => x.toLowerCase() === n.toLowerCase())) out.set(n, k); };
+  const sec = document.documentElement.dataset.sec; if(sec !== 'house' && sec !== 'health') return out;
+  for(const n of keepHide()) add(n, 'Name');
+  if(sec === 'house') try{ for(const h of S.houses) for(const f of h.floors) for(const l of f.labels || []) if(String(l.text).split(/[^\p{L}\p{N}]+/u).some(w => w && !KEEP_ROOM.test(w) && !/^s$/i.test(w))) add(l.text, 'Room'); }catch(e){}
+  const not = /^(?:Farmer|World|Child|Captain|Runner|Swimmer|Waiter|Bowler|Butcher|Dead|Devil|Kid|Today|Yesterday|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|It|That|What|Here|There|Let|He|She|Who|Where|How|When|Everyone|One|Doctor|Trainer|Coach|Mom|Dad|Woman|Man|Women|Men|Children|Kids|Guest|Master)$/;
+  for(const m of t.matchAll(/(?<!\p{L})(\p{Lu}\p{Ll}+)(?=['’]s(?!\p{L}))/gu)) if(!not.test(m[1])) add(m[1], 'Person');
+  for(const m of t.matchAll(/(?<!\p{L})(?:Dr\.?|Doctor|Coach|Trainer|coach|trainer|Mr\.?|Mrs\.?|Ms\.?)\s+(\p{Lu}\p{Ll}+(?:\s\p{Lu}\p{Ll}+)?)/gu)) add(m[1], 'Person');
+  return out;
+}
+const keepRead = k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }, keepSave = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+const keepHide = () => keepRead('keep-hide-names').split(',').map(x => x.trim()).filter(x => x.length > 1).slice(0, 40);
+function keepCode(t){
+  const N = {}, key = [], esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), low = t.toLowerCase();
+  for(const [n, k] of [...keepNames(t)].sort((a, b) => b[0].length - a[0].length)){ if(!low.includes(n.toLowerCase())) continue; let c; do { N[k] = (N[k] || 0) + 1; c = k + ' ' + (N[k] > 26 ? N[k] : String.fromCharCode(64 + N[k])); } while(low.includes(c.toLowerCase())); key.push([c, n]); }
+  const swap = (s, from, to) => { if(!key.length) return s; const m = new Map(key.map(p => [p[from].toLowerCase(), p[to]])); return s.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + key.map(p => esc(p[from])).sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}\\p{N}])', 'giu'), x => m.get(x.toLowerCase()) || x); };
+  return {key, code:s => swap(s, 1, 0), real:s => swap(s, 0, 1)};
+}
+/* the first time each section sends something, show exactly what. Resolves false if you decide not to */
+function keepLook(prompt){
+  if(keepRead('keep-send-seen') === '1') return Promise.resolve(true);
+  return new Promise(done => { const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, sec = document.documentElement.dataset.sec, swaps = sec === 'house' || sec === 'health';
+    d.className = 'khd'; d.setAttribute('aria-labelledby', 'klTitle'); const h = mk('h2', 'This is what gets sent'); h.id = 'klTitle'; const pre = mk('pre'), hid = mk('p', '', 'kq'), say = mk('p', 'Hermes gets the text below and nothing else. You’ll see this the first time only. After that, each answer has a “What was sent” line.', 'kq');
+    const fill = () => { const c = keepCode(prompt), o = c.code(prompt), K = c.key.filter(k => o.includes(k[0])); pre.textContent = o; hid.textContent = K.length ? 'Only you see this: ' + K.map(k => k[0] + ' is ' + k[1]).join(', ') + '.' : 'No names found to swap.'; };
+    const row = mk('div', '', 'kr'), ok = mk('button', 'Send', 'btn pri'), no = mk('button', 'Don’t send', 'btn'); ok.type = no.type = 'button'; const end = v => { d.close(); d.remove(); done(v); };
+    ok.onclick = () => { keepSave('keep-send-seen', '1'); end(true); }; no.onclick = () => end(false); d.addEventListener('cancel', e => { e.preventDefault(); end(false); }); row.append(ok, no);
+    d.append(keepStyle(), h, say, pre); if(swaps){ const l = mk('label', 'Other names to hide', 'kl'), i = mk('input'); i.id = 'klHide'; i.placeholder = 'Separate them with commas'; i.value = keepHide().join(', '); i.autocomplete = 'off'; i.oninput = () => { keepSave('keep-hide-names', i.value); fill(); }; l.append(i); d.append(hid, l); } d.append(row); fill(); document.body.append(d); d.showModal(); ok.focus(); });
+}
+/* one question, one answer, with the look and the codes */
+async function keepAskOnce(prompt){ if(!await keepLook(prompt)) throw new Error('Nothing was sent.'); const c = keepCode(prompt); return c.real(await keepHermes().ask([{role:'user', content:c.code(prompt)}])); }
+/* a name that first turns up in a follow-up */
+function keepLeft(t){ for(const [n, k] of keepNames(t)) t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu'), k === 'Room' ? 'a room' : 'someone'); return t; }
+function keepStyle(){ const s = document.createElement('style'); s.textContent = '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}.khd .kl{display:block;margin:12px 0 0;color:var(--muted)}.khd .kl input{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,var(--card));color:var(--text,var(--ink))}.khd pre{max-height:38vh;overflow:auto}'; return s; }
+async function keepSend(prompt, box){
+  if(!await keepLook(prompt)) return; const cc = keepCode(prompt); prompt = cc.code(prompt);
   const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); };
   const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, L = [{role:'user', content:prompt}];
   d.className = 'khd'; d.setAttribute('aria-label', 'Ask Hermes'); let answer = '', busy = false;
-  const st = mk('style', '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}');
+  const st = keepStyle();
   const out = mk('div'), say = mk('p', '', 'kq'), row = mk('div', '', 'kr'), more = mk('textarea'), sent = mk('details'), pre = mk('pre', prompt);
-  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre);
+  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre); { const b = mk('button', 'Show me before sending next time', 'btn'); b.type = 'button'; b.onclick = () => { keepSave('keep-send-seen', ''); b.textContent = 'You’ll see it first next time'; b.disabled = true; }; sent.append(b); }
   const btn = (t, f, c) => { const b = mk('button', t, 'btn' + (c || '')); b.type = 'button'; b.onclick = f; row.append(b); return b; };
   const target = () => { const e = box && document.getElementById(box); return e && e.isConnected ? e : null; };
   const use = btn('Use this answer', () => { const e = target(); if(!e) return; for(let p = e.parentElement; p; p = p.parentElement) if(p.tagName === 'DETAILS') p.open = true; e.value = answer; e.dispatchEvent(new Event('input', {bubbles:true})); end(); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }, ' pri');
-  const ask = btn('Ask', () => { const t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:t}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
+  const ask = btn('Ask', () => { let t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:keepLeft(cc.code(t))}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
   const again = btn('Try again', () => go()), copy = btn('Copy answer', async () => { try { await navigator.clipboard.writeText(answer); copy.textContent = 'Copied'; } catch(e) { const r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Selected. Copy it now'; } });
   btn('Close', () => end()); const end = () => { d.close(); d.remove(); };
   const show = () => { const w = L[L.length - 1].role === 'user'; use.hidden = busy || !answer || !target(); ask.hidden = more.hidden = copy.hidden = busy || w || !answer || L.length > 19; again.hidden = busy || !w; };
   const go = async () => { busy = true; say.textContent = 'Hermes is answering. This can take a minute or two.'; show();
-    try { const t = await keepHermes().ask(L); answer = t; L.push({role:'assistant', content:t}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
+    try { const raw = await keepHermes().ask(L), t = cc.real(raw); answer = t; L.push({role:'assistant', content:raw}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
     catch(e) { say.textContent = e.message || 'Hermes couldn’t answer.'; } busy = false; show(); };
   for(const b of [use, ask, again, copy]) b.style.cssText = ''; st.textContent += '.khd [hidden]{display:none!important}';
   d.append(st, mk('h2', 'Hermes'), out, say, more, row, sent); d.addEventListener('cancel', e => { e.preventDefault(); end(); }); document.body.append(d); d.showModal(); go();

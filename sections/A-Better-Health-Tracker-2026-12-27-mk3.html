@@ -430,7 +430,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk2</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk3</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -867,7 +867,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk2', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk3', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -2366,7 +2366,7 @@ function copyLiftForAI(){
     <label class="f" for="aiGoal">About you and your goal (saved for next time)</label><textarea id="aiGoal" rows="3" placeholder="e.g. Losing fat while keeping strength; dumbbells go up in 5 lb steps">${esc(L.goal)}</textarea>
     <label class="f" for="aiTxt">${keepHermes() ? 'What gets sent' : 'What gets copied'}</label><textarea id="aiTxt" rows="10" readonly></textarea>
   </div><div class="sfoot"><button class="btn pri block" id="aiCopy">${keepHermes() ? 'Ask Hermes' : 'Copy'}</button></div>`);
-  const fill = () => { $('#aiTxt').value = liftAIText(); }; fill();
+  const fill = () => { { const t = liftAIText(); $('#aiTxt').value = keepHermes() ? keepCode(t).code(t) : t; } }; fill();
   $('#aiGoal').oninput = () => { L.goal = $('#aiGoal').value; save('main'); fill(); };
   $('#aiCopy').onclick = async () => {
     const txt = liftAIText(), ta = $('#aiTxt'); if (keepHermes()) return keepSend(txt);
@@ -4177,22 +4177,58 @@ const KeepAsk = (() => {
 
 /* ---- Asking Hermes from inside The Keep. As a plain HTML file, or with Hermes not connected, the copy buttons work as before. ---- */
 function keepHermes(){ const p = window.PageStore; return (p && p.agent) || null; }
-function keepSend(prompt, box){
+/* people's names, and room names you made up, become codes before anything is sent. The answer gets the real names back here */
+const KEEP_ROOM = /^(?:the|a|an|and|of|with|to|main|master|primary|guest|spare|front|back|side|upper|lower|upstairs|downstairs|north|south|east|west|left|right|big|small|large|half|full|open|finished|unfinished|future|new|old|attached|detached|covered|screened|\d+(?:st|nd|rd|th|car)?|bed|bedrooms?|bath|bathrooms?|powder|ensuite|en|suite|toilet|shower|wc|kitchen|kitchenette|pantry|dining|living|family|great|sitting|rec|recreation|game|games|media|theater|movie|play|playroom|music|craft|sewing|hobby|kids?|child|children|nursery|baby|teen|office|study|den|library|work|workshop|shop|gym|exercise|laundry|mud|mudroom|utility|mechanical|mech|furnace|boiler|electrical|server|network|storage|closets?|walk|in|linen|coat|hall|hallway|landing|foyer|entry|entryway|entrance|vestibule|stairs?|stairwell|stairway|loft|attic|basement|cellar|crawl|crawlspace|bonus|flex|room|rooms|area|space|nook|breakfast|bar|wet|wine|sauna|spa|pool|patio|porch|deck|balcony|sunroom|sun|garage|carport|shed|barn|yard|bunk|lounge|elevator|island|fireplace|bay|mother|law|apartment|unit|floor|level)$/i;
+function keepNames(t){
+  const out = new Map(), add = (n, k) => { n = String(n).trim(); if(n.length > 1 && ![...out.keys()].some(x => x.toLowerCase() === n.toLowerCase())) out.set(n, k); };
+  const sec = document.documentElement.dataset.sec; if(sec !== 'house' && sec !== 'health') return out;
+  for(const n of keepHide()) add(n, 'Name');
+  if(sec === 'house') try{ for(const h of S.houses) for(const f of h.floors) for(const l of f.labels || []) if(String(l.text).split(/[^\p{L}\p{N}]+/u).some(w => w && !KEEP_ROOM.test(w) && !/^s$/i.test(w))) add(l.text, 'Room'); }catch(e){}
+  const not = /^(?:Farmer|World|Child|Captain|Runner|Swimmer|Waiter|Bowler|Butcher|Dead|Devil|Kid|Today|Yesterday|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|It|That|What|Here|There|Let|He|She|Who|Where|How|When|Everyone|One|Doctor|Trainer|Coach|Mom|Dad|Woman|Man|Women|Men|Children|Kids|Guest|Master)$/;
+  for(const m of t.matchAll(/(?<!\p{L})(\p{Lu}\p{Ll}+)(?=['’]s(?!\p{L}))/gu)) if(!not.test(m[1])) add(m[1], 'Person');
+  for(const m of t.matchAll(/(?<!\p{L})(?:Dr\.?|Doctor|Coach|Trainer|coach|trainer|Mr\.?|Mrs\.?|Ms\.?)\s+(\p{Lu}\p{Ll}+(?:\s\p{Lu}\p{Ll}+)?)/gu)) add(m[1], 'Person');
+  return out;
+}
+const keepRead = k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }, keepSave = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+const keepHide = () => keepRead('keep-hide-names').split(',').map(x => x.trim()).filter(x => x.length > 1).slice(0, 40);
+function keepCode(t){
+  const N = {}, key = [], esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), low = t.toLowerCase();
+  for(const [n, k] of [...keepNames(t)].sort((a, b) => b[0].length - a[0].length)){ if(!low.includes(n.toLowerCase())) continue; let c; do { N[k] = (N[k] || 0) + 1; c = k + ' ' + (N[k] > 26 ? N[k] : String.fromCharCode(64 + N[k])); } while(low.includes(c.toLowerCase())); key.push([c, n]); }
+  const swap = (s, from, to) => { if(!key.length) return s; const m = new Map(key.map(p => [p[from].toLowerCase(), p[to]])); return s.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + key.map(p => esc(p[from])).sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}\\p{N}])', 'giu'), x => m.get(x.toLowerCase()) || x); };
+  return {key, code:s => swap(s, 1, 0), real:s => swap(s, 0, 1)};
+}
+/* the first time each section sends something, show exactly what. Resolves false if you decide not to */
+function keepLook(prompt){
+  if(keepRead('keep-send-seen') === '1') return Promise.resolve(true);
+  return new Promise(done => { const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, sec = document.documentElement.dataset.sec, swaps = sec === 'house' || sec === 'health';
+    d.className = 'khd'; d.setAttribute('aria-labelledby', 'klTitle'); const h = mk('h2', 'This is what gets sent'); h.id = 'klTitle'; const pre = mk('pre'), hid = mk('p', '', 'kq'), say = mk('p', 'Hermes gets the text below and nothing else. You’ll see this the first time only. After that, each answer has a “What was sent” line.', 'kq');
+    const fill = () => { const c = keepCode(prompt), o = c.code(prompt), K = c.key.filter(k => o.includes(k[0])); pre.textContent = o; hid.textContent = K.length ? 'Only you see this: ' + K.map(k => k[0] + ' is ' + k[1]).join(', ') + '.' : 'No names found to swap.'; };
+    const row = mk('div', '', 'kr'), ok = mk('button', 'Send', 'btn pri'), no = mk('button', 'Don’t send', 'btn'); ok.type = no.type = 'button'; const end = v => { d.close(); d.remove(); done(v); };
+    ok.onclick = () => { keepSave('keep-send-seen', '1'); end(true); }; no.onclick = () => end(false); d.addEventListener('cancel', e => { e.preventDefault(); end(false); }); row.append(ok, no);
+    d.append(keepStyle(), h, say, pre); if(swaps){ const l = mk('label', 'Other names to hide', 'kl'), i = mk('input'); i.id = 'klHide'; i.placeholder = 'Separate them with commas'; i.value = keepHide().join(', '); i.autocomplete = 'off'; i.oninput = () => { keepSave('keep-hide-names', i.value); fill(); }; l.append(i); d.append(hid, l); } d.append(row); fill(); document.body.append(d); d.showModal(); ok.focus(); });
+}
+/* one question, one answer, with the look and the codes */
+async function keepAskOnce(prompt){ if(!await keepLook(prompt)) throw new Error('Nothing was sent.'); const c = keepCode(prompt); return c.real(await keepHermes().ask([{role:'user', content:c.code(prompt)}])); }
+/* a name that first turns up in a follow-up */
+function keepLeft(t){ for(const [n, k] of keepNames(t)) t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu'), k === 'Room' ? 'a room' : 'someone'); return t; }
+function keepStyle(){ const s = document.createElement('style'); s.textContent = '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}.khd .kl{display:block;margin:12px 0 0;color:var(--muted)}.khd .kl input{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2,var(--card));color:var(--text,var(--ink))}.khd pre{max-height:38vh;overflow:auto}'; return s; }
+async function keepSend(prompt, box){
+  if(!await keepLook(prompt)) return; const cc = keepCode(prompt); prompt = cc.code(prompt);
   const md = t => { const e = String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])); return e.replace(/^#{1,6} +(.+)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^[*-] +/gm, '• '); };
   const d = document.createElement('dialog'), mk = (t, x, c) => { const e = document.createElement(t); if(x) e.textContent = x; if(c) e.className = c; return e; }, L = [{role:'user', content:prompt}];
   d.className = 'khd'; d.setAttribute('aria-label', 'Ask Hermes'); let answer = '', busy = false;
-  const st = mk('style', '.khd{width:min(680px,calc(100vw - 24px));max-height:86vh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}.khd::backdrop{background:rgba(0,0,0,.55)}.khd h2{margin:0 0 10px}.khd .kt{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 14px;line-height:1.5}.khd .kq{color:var(--muted);white-space:pre-wrap;margin:0 0 10px}.khd .kr{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.khd textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)}.khd pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted)}.khd summary{cursor:pointer;color:var(--muted)}');
+  const st = keepStyle();
   const out = mk('div'), say = mk('p', '', 'kq'), row = mk('div', '', 'kr'), more = mk('textarea'), sent = mk('details'), pre = mk('pre', prompt);
-  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre);
+  say.setAttribute('role', 'status'); more.rows = 2; more.placeholder = 'Ask a follow-up'; more.setAttribute('aria-label', 'Follow-up question'); sent.append(mk('summary', 'What was sent'), pre); { const b = mk('button', 'Show me before sending next time', 'btn'); b.type = 'button'; b.onclick = () => { keepSave('keep-send-seen', ''); b.textContent = 'You’ll see it first next time'; b.disabled = true; }; sent.append(b); }
   const btn = (t, f, c) => { const b = mk('button', t, 'btn' + (c || '')); b.type = 'button'; b.onclick = f; row.append(b); return b; };
   const target = () => { const e = box && document.getElementById(box); return e && e.isConnected ? e : null; };
   const use = btn('Use this answer', () => { const e = target(); if(!e) return; for(let p = e.parentElement; p; p = p.parentElement) if(p.tagName === 'DETAILS') p.open = true; e.value = answer; e.dispatchEvent(new Event('input', {bubbles:true})); end(); e.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); }, ' pri');
-  const ask = btn('Ask', () => { const t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:t}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
+  const ask = btn('Ask', () => { let t = more.value.trim(); if(!t || busy) return; if(L[L.length - 1].role === 'assistant') L.push({role:'user', content:keepLeft(cc.code(t))}); out.append(mk('p', t, 'kq')); more.value = ''; go(); });
   const again = btn('Try again', () => go()), copy = btn('Copy answer', async () => { try { await navigator.clipboard.writeText(answer); copy.textContent = 'Copied'; } catch(e) { const r = document.createRange(); r.selectNodeContents(out); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Selected. Copy it now'; } });
   btn('Close', () => end()); const end = () => { d.close(); d.remove(); };
   const show = () => { const w = L[L.length - 1].role === 'user'; use.hidden = busy || !answer || !target(); ask.hidden = more.hidden = copy.hidden = busy || w || !answer || L.length > 19; again.hidden = busy || !w; };
   const go = async () => { busy = true; say.textContent = 'Hermes is answering. This can take a minute or two.'; show();
-    try { const t = await keepHermes().ask(L); answer = t; L.push({role:'assistant', content:t}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
+    try { const raw = await keepHermes().ask(L), t = cc.real(raw); answer = t; L.push({role:'assistant', content:raw}); const p = mk('div', '', 'kt'); p.innerHTML = md(t); out.append(p); say.textContent = ''; copy.textContent = 'Copy answer'; }
     catch(e) { say.textContent = e.message || 'Hermes couldn’t answer.'; } busy = false; show(); };
   for(const b of [use, ask, again, copy]) b.style.cssText = ''; st.textContent += '.khd [hidden]{display:none!important}';
   d.append(st, mk('h2', 'Hermes'), out, say, more, row, sent); d.addEventListener('cancel', e => { e.preventDefault(); end(); }); document.body.append(d); d.showModal(); go();
