@@ -338,13 +338,14 @@ html.aqlock{overflow:hidden}
 @media(max-width:600px){.hrow{gap:8px}.hrow .bname{font-size:15px;line-height:1.2;white-space:normal}.hrow .aqbtn{width:40px;min-height:40px;padding:0;justify-content:center;font-size:0;gap:0}.hrow .aqbtn svg{width:20px;height:20px}}
 @media print{.aqbtn{display:none}}
 /* ==== ASK AI: end ==== */
+.wrl{display:grid;margin-top:8px}.wrl label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;min-height:44px;border-top:1px solid var(--line);cursor:pointer}.wrl label:first-child{border-top:0}.wrl input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}.wrl label>span{min-width:0;overflow-wrap:anywhere}.wrl b,.wrl .muted{display:block}.wrl .muted{font-size:.85rem}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk8</span></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk9</span></span></div>
       <div class="housesel"><select id="houseSel" aria-label="House"></select></div>
       <span id="storeChip" class="deskonly"></span>
       <button type="button" class="aqbtn" data-askai aria-haspopup="dialog" aria-label="Ask AI" title="Ask AI about your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9.8 10a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .7-1 1.4M12 16.2h.01"/></svg>Ask AI</button>
@@ -371,7 +372,7 @@ html.aqlock{overflow:hidden}
 <div id="homeAsk" class="wrap row noprint" hidden></div>
 <div id="subnav" class="wrap row noprint" hidden></div>
 <main class="wrap" id="main"></main>
-<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk8</span> · by SeanwithanAI</p></div>
+<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk9</span> · by SeanwithanAI</p></div>
 <nav class="bnav" id="bnav" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" hidden>
@@ -446,7 +447,7 @@ async function downloadBundle(o){
 /* ================= A Better House Tracker =================
    Floor plans, studs, cable/wire/pipe runs and equipment for a house, in 2D and 3D.
    Everything is measured in inches internally. */
-const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk8', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk9', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');
 const KEY = 'housetracker.v1';
 
@@ -948,7 +949,8 @@ function drawPlan(){
     if(it.f !== f.id || !FOOT[it.type]) continue; const t = ITYPE[it.type] || ITYPE.note; if(!layerOn(t.kind)) continue;
     o.push(drawItemSVG(it, t, KIND[t.kind].color, SEL && SEL.t === 'item' && SEL.id === it.id, s, spin));
   }
-  // runs
+  // runs, faded while suggested cables are being looked over: outdoor ones are dashed too
+  const fade = wireOn() && WR.C.length; if(fade) o.push('<g opacity=".22">');
   for(const r of h.runs){
     const k = runKind(r); if(!layerOn(k) || rooms) continue;
     const col = runColor(r), sel = SEL && SEL.t === 'run' && SEL.id === r.id, under = r.location === 'Underground' || r.location === 'Exterior';
@@ -969,6 +971,8 @@ function drawPlan(){
     }
     if(sel) r.pts.forEach((p, i) => { if(p.f === f.id) o.push(`<rect x="${p.x - px(5)}" y="${p.y - px(5)}" width="${px(10)}" height="${px(10)}" fill="var(--card)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" data-pt="${i}"/>`); });
   }
+  if(fade) o.push('</g>');
+  if(wireOn()) o.push(wireSVG(f));
   // items
   for(const it of h.items){
     if(it.f !== f.id || FOOT[it.type] || rooms) continue; const t = ITYPE[it.type] || ITYPE.note; if(!layerOn(t.kind)) continue;
@@ -1090,7 +1094,7 @@ function onUp(e){
   if(d.type === 'rooms'){ roomsUp(d, e); return; }
   if(d.type === 'pan'){ if(d.click && !d.moved){ SEL = null; renderInspector(); drawPlan(); } return; }
   if(d.type === 'img'){ if(d.moved) save(); return; }
-  if(d.type === 'obj'){ save(); renderInspector(); drawPlan(); return; }
+  if(d.type === 'obj'){ save(); renderInspector(); drawPlan(); const n = d.ride ? d.ride.its.length : 0, c = d.ride ? d.ride.runs.length : 0; if(n || c) toast('Moved with the wall: ' + [n && `${n} thing${n > 1 ? 's' : ''}`, c && `${c} cable${c > 1 ? 's' : ''} or pipe${c > 1 ? 's' : ''}`].filter(Boolean).join(' and ')); return; }
   if(d.type !== 'press' || d.moved && !d.hit) return;
   const p = toWorld(e);
   if(TOOL === 'select'){ const hit = d.hit; SEL = hit ? (hit.t === 'runpt' ? {t:'run', id:hit.id, pt:hit.pt} : hit.t === 'wallend' ? {t:'wall', id:hit.id} : hit) : null; renderInspector(); drawPlan(); return; }
@@ -1104,7 +1108,8 @@ function startObjDrag(d){
   if(hit.t === 'runpt'){ const r = h.runs.find(x => x.id === hit.id), q = r.pts[hit.pt]; d.group = r.pts.map((pp, i) => i).filter(i => r.pts[i].x === q.x && r.pts[i].y === q.y && Math.abs(i - hit.pt) <= 3 && contiguousSameXY(r, i, hit.pt)); }
   if(hit.t === 'wall' || hit.t === 'wallend'){ const w = f.walls.find(x => x.id === hit.id); d.w0 = {...w};
     d.joints = []; const ends = hit.t === 'wallend' ? [hit.end] : [1, 2];
-    for(const end of ends){ const ex = w['x' + end], ey = w['y' + end]; for(const o of f.walls){ if(o.id === w.id) continue; for(const oe of [1, 2]) if(Math.abs(o['x' + oe] - ex) < .01 && Math.abs(o['y' + oe] - ey) < .01) d.joints.push({o, oe, end}); } } }
+    for(const end of ends){ const ex = w['x' + end], ey = w['y' + end]; for(const o of f.walls){ if(o.id === w.id) continue; for(const oe of [1, 2]) if(Math.abs(o['x' + oe] - ex) < .01 && Math.abs(o['y' + oe] - ey) < .01) d.joints.push({o, oe, end}); } }
+    if(hit.t === 'wall') d.ride = wallRiders(h, f, w); }
   if(hit.t === 'run'){ const r = h.runs.find(x => x.id === hit.id); d.orig = r.pts.map(q => ({...q})); }
   if(hit.t === 'model'){ const mdl = h.models.find(x => x.id === hit.id); d.orig = {x:mdl.x, y:mdl.y}; }
   SEL = hit.t === 'runpt' ? {t:'run', id:hit.id, pt:hit.pt} : hit.t === 'wallend' ? {t:'wall', id:hit.id} : {t:hit.t, id:hit.id, wall:hit.wall};
@@ -1125,8 +1130,30 @@ function dragObj(d, p, e){
     for(const j of d.joints){ j.o['x' + j.oe] = sp.x; j.o['y' + j.oe] = sp.y; } }
   else if(hit.t === 'wall'){ const w = f.walls.find(x => x.id === hit.id), mx = rs(dx), my = rs(dy);
     w.x1 = d.w0.x1 + mx; w.y1 = d.w0.y1 + my; w.x2 = d.w0.x2 + mx; w.y2 = d.w0.y2 + my;
-    for(const j of d.joints){ j.o['x' + j.oe] = w['x' + j.end]; j.o['y' + j.oe] = w['y' + j.end]; } }
+    for(const j of d.joints){ j.o['x' + j.oe] = w['x' + j.end]; j.o['y' + j.oe] = w['y' + j.end]; } if(d.ride) moveRiders(h, d.ride, mx, my); }
   drawPlan();
+}
+/* what goes along when a wall is dragged by hand: devices in it, furniture and cabinets against it, and their cables.
+   Same idea as the Rooms tool. The water heater, stairs and the like stay put */
+const STAYS = ['stairs', 'wh', 'furnace', 'well', 'softener', 'filter', 'hatch'];
+function wallRiders(h, f, w){
+  const F = wallFrame(w), t = w.t || 4.5, rel = (x, y) => ({u:(x - w.x1) * F.ux + (y - w.y1) * F.uy, n:Math.abs((x - w.x1) * F.nx + (y - w.y1) * F.ny)}), its = [];
+  for(const it of h.items){ if(it.f !== f.id) continue; const q = rel(it.x, it.y);
+    if(FOOT[it.type]){ if(STAYS.includes(it.type)) continue; const b = itemRect(it), hx = (b[2] - b[0]) / 2, hy = (b[3] - b[1]) / 2, g = q.n - Math.abs(F.nx) * hx - Math.abs(F.ny) * hy - t / 2, a = Math.abs(F.ux) * hx + Math.abs(F.uy) * hy; if(g > -t && g <= 3 && q.u + a > 0 && q.u - a < F.L) its.push({it, x:it.x, y:it.y, foot:true}); }
+    else { const near = nearestWall(f, it.x, it.y, t + 6); if(q.n <= t / 2 + 3 && q.u >= -1 && q.u <= F.L + 1 && (!near || near.w === w || near.d > q.n - .5)) its.push({it, x:it.x, y:it.y}); } }
+  const ids = new Set(its.map(k => k.it.id)), runs = [];
+  for(const r of h.runs){ const P = r.pts, last = P.length - 1, end = i => i === 0 && r.from || i === last && r.to || '', G = [];   // points stacked at one spot, like a drop in a wall, move as one
+    P.forEach((p, i) => { const g = G[G.length - 1]; if(g && g.x === p.x && g.y === p.y) g.i.push(i); else G.push({x:p.x, y:p.y, i:[i]}); });
+    for(const g of G){ g.held = g.i.some(i => end(i) && !ids.has(end(i))); const q = rel(g.x, g.y); g.go = g.i.some(i => ids.has(end(i))) || g.i.some(i => P[i].f === f.id && !end(i)) && q.n <= t / 2 + 3 && q.u >= -3 && q.u <= F.L + 3; if(g.go && g.held) g.i = g.i.filter(i => P[i].f === f.id && !(end(i) && !ids.has(end(i)))); }
+    if(G.some(g => g.go)) runs.push({r, G}); }
+  return {F, its, runs};
+}
+function moveRiders(h, R, mx, my){
+  const k = mx * R.F.nx + my * R.F.ny; for(const o of R.its){ o.it.x = r2(o.x + (o.foot ? k * R.F.nx : mx)); o.it.y = r2(o.y + (o.foot ? k * R.F.ny : my)); }
+  for(const {r, G} of R.runs){ const by = new Map(R.its.map(o => [o.it.id, o]));
+    G.forEach((g, n) => { let sx = 0, sy = 0; if(g.go){ sx = mx; sy = my; const e = g.i.map(i => i === 0 ? r.from : i === r.pts.length - 1 ? r.to : '').map(id => by.get(id)).find(Boolean); if(e){ sx = e.it.x - e.x; sy = e.it.y - e.y; } }
+      else if(!g.held){ const A = G[n - 1], B = G[n + 1]; for(const [p, q] of [[A, B], [B, A]]) if(p && p.go){ if(p.x === g.x && (!q || q.go || q.y === g.y)) sx = mx; if(p.y === g.y && (!q || q.go || q.x === g.x)) sy = my; } }   // the next corner slides too, so the cable stays square
+      for(const i of g.i){ r.pts[i].x = r2(g.x + sx); r.pts[i].y = r2(g.y + sy); } }); }
 }
 /* when an item moves, the runs that start or end on it follow */
 function reattachRuns(it){ for(const r of H().runs){ const ends = []; if(r.from === it.id) ends.push(0); if(r.to === it.id) ends.push(r.pts.length - 1);
@@ -1196,6 +1223,57 @@ function finishDraw(){
   } else { drawPlan(); renderInspector(); }
 }
 
+/* ---------- Wire this floor: suggests cables for outlets, switches and lights that have none ----------
+   A planning aid. Outlets go on 12/2, lights on 14/2, each 240 V outlet gets its own cable, and every circuit starts at the panel. */
+let WR = null;   // {h, f, C:[{name, spec, runs, n, ft}], off:Set, hot, done, msg}
+const WIRE_PWR = ['outlet', 'gfci', 'floorout'], WIRE_OUT = ['outletext', 'soffitout'], WIRE_LIT = ['lswitch', 'light', 'extlight', 'soffitlight'], WIRE_ALL = [...WIRE_PWR, ...WIRE_OUT, ...WIRE_LIT, 'outlet240'];
+function wireRoute(h, A, B){
+  const fa = floorById(A.f, h), fb = floorById(B.f, h), p = (f, o, z) => ({f:f.id, x:o.x, y:o.y, z:r2(z)}), turn = f => { const rs = ROOMS.list(f), c = [{x:B.x, y:A.y}, {x:A.x, y:B.y}]; return c.find(q => ROOMS.at(rs, q)) || c[0]; }; let L;
+  if(fa === fb){ const z = fa.height - 4; L = [p(fa, A, +A.z || 0), p(fa, A, z), p(fa, turn(fa), z), p(fa, B, z), p(fa, B, +B.z || 0)]; }
+  else { const low = fa.elev < fb.elev ? fa : fb, z = low.height - 4, leg = (f, o) => f === low ? [p(f, o, +o.z || 0), p(f, o, z)] : [p(f, o, +o.z || 0), p(f, o, -6), p(low, o, z)]; L = [...leg(fa, A), p(low, turn(low), z), ...leg(fb, B).reverse()]; }
+  return L.filter((q, i) => !i || !['f', 'x', 'y', 'z'].every(k => q[k] === L[i - 1][k]));
+}
+function wireIdeas(h, f){
+  const has = new Set(h.runs.filter(r => runKind(r) === 'electrical').flatMap(r => [r.from, r.to])), all = h.items.filter(i => i.f === f.id && WIRE_ALL.includes(i.type)), todo = all.filter(i => !has.has(i.id)), out = {C:[], done:all.length - todo.length, msg:''};
+  if(!todo.length){ out.msg = all.length ? 'Every outlet, switch and light on this floor already has a cable.' : 'There are no outlets, switches or lights on this floor yet. Add them with the Item tool first.'; return out; }
+  const far = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y), mid = todo.reduce((t, i) => ({x:t.x + i.x / todo.length, y:t.y + i.y / todo.length}), {x:0, y:0}), P = h.items.filter(i => i.type === 'panel').sort((a, b) => (a.f !== f.id) - (b.f !== f.id) || far(a, mid) - far(b, mid))[0];
+  if(!P){ out.msg = 'Add a breaker panel first, so the cables have somewhere to start: pick Item, then Breaker panel.'; return out; }
+  const rs = ROOMS.list(f), room = i => { let r = null; for(const [x, y] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]]) if((r = ROOMS.at(rs, {x:i.x + x, y:i.y + y}))) break; if(!r) return 'Other'; const l = [...r.labels].sort((a, b) => far(a, i) - far(b, i))[0]; return l && l.text.trim() || r.name; };
+  const chain = (from, L) => { const R = [...L], o = []; let at = from; while(R.length){ R.sort((a, b) => far(a, at) - far(b, at)); at = R.shift(); o.push(at); } return o; };   // always the next closest one
+  const groups = L => { const m = new Map(); for(const i of L){ const k = room(i); if(!m.has(k)) m.set(k, []); m.get(k).push(i); } return m; };
+  const add = (name, id, L) => { let at = P, ft = 0; const runs = L.map(b => { const r = {a:at, b, pts:wireRoute(h, at, b)}; ft += runLength(r, h) / 12; at = b; return r; }); out.C.push({name, spec:id, runs, n:L.length, ft}); };
+  const pool = (title, id, m, max, order) => { let left = [...m.entries()], at = P, cur = [], names = []; const flush = () => { if(cur.length) add(`${title}: ${names.length > 3 ? names.slice(0, 2).join(', ') + ` and ${names.length - 2} more` : names.join(', ')}`, id, cur); cur = []; names = []; };
+    while(left.length){ left.sort((a, b) => Math.min(...a[1].map(i => far(i, at))) - Math.min(...b[1].map(i => far(i, at)))); const [n, L] = left.shift(), o = order(at, L); if(cur.length && cur.length + o.length > max){ flush(); } for(const i of o){ if(cur.length >= max) flush(); if(!names.includes(n)) names.push(n); cur.push(i); at = i; } } flush(); };
+  const rest = new Map(); for(const [n, L] of groups(todo.filter(i => WIRE_PWR.includes(i.type)))){ const o = chain(P, L);
+    if(/kitchen|pantry/i.test(n)){ const k = L.length > 1 ? Math.max(2, Math.ceil(L.length / 4)) : 1, s = Math.ceil(o.length / k); for(let j = 0, c = 1; j < o.length; j += s, c++) add(`${n} outlets${k > 1 ? ' ' + c : ''}`, 'nm122', o.slice(j, j + s)); }
+    else if(/bath|powder|laundry|garage|\bshop\b|workshop|utility/i.test(n)) for(let j = 0; j < o.length; j += 8) add(`${n} outlets${o.length > 8 ? ' ' + (j / 8 + 1) : ''}`, 'nm122', o.slice(j, j + 8)); else rest.set(n, L); }
+  pool('Outlets', 'nm122', rest, 8, chain); const od = chain(P, todo.filter(i => WIRE_OUT.includes(i.type))); for(let j = 0; j < od.length; j += 8) add('Outdoor outlets' + (od.length > 8 ? ' ' + (j / 8 + 1) : ''), 'nm122', od.slice(j, j + 8));
+  const lit = groups(todo.filter(i => ['lswitch', 'light'].includes(i.type))), ol = todo.filter(i => ['extlight', 'soffitlight'].includes(i.type)); if(ol.length) lit.set('Outdoor', ol);
+  pool('Lights', 'nm142', lit, 12, (at, L) => { const s = chain(at, L.filter(i => i.type === 'lswitch')); return s.concat(chain(s[s.length - 1] || at, L.filter(i => i.type !== 'lswitch'))); });
+  for(const i of todo.filter(i => i.type === 'outlet240')) add(`240 V: ${i.name}`, 'nm102', [i]);
+  return out;
+}
+const wireOn = () => !!WR && EDITING() && WR.h === H() && WR.f === FLOOR().id && !SEL && TOOL !== 'rooms' && S.ui.tab === 'plan', wireSpec = id => S.specs.find(s => s.id === id) || DEFAULT_SPECS.find(s => s.id === id), wirePick = () => WR.C.filter((c, i) => !WR.off.has(i));
+function wireStart(){ const h = H(), f = FLOOR(h); if(DRAW) finishDraw(); SEL = null; WR = {h, f:f.id, off:new Set(), hot:-1, ...wireIdeas(h, f)}; renderInspector(); drawPlan(); }
+function wireTotals(){ const C = wirePick(), n = C.reduce((t, c) => t + c.runs.length, 0); return {n, say:n ? `${n} cable${n > 1 ? 's' : ''} in ${C.length} circuit${C.length > 1 ? 's' : ''}, about ${Math.round(C.reduce((t, c) => t + c.ft, 0)).toLocaleString('en-US')} ft` : 'None picked'}; }
+function wirePanel(el){
+  const T = wireTotals(); el.onclick = el.onchange = el.oninput = null;
+  el.innerHTML = `<h2 tabindex="-1">Wire this floor</h2>${WR.msg ? `<p>${esc(WR.msg)}</p><button class="btn" id="wrNo">Close</button>` : `<p style="margin:6px 0 2px"><b id="wrSum">${T.say}</b></p><p class="hint" style="margin-top:0">Shown as dashed lines, with your other cables faded. Nothing is added yet.${WR.done ? ` ${WR.done} that already ${WR.done > 1 ? 'have' : 'has'} a cable won’t change.` : ''}</p>
+    <div class="wrl">${WR.C.map((c, i) => `<label data-wr="${i}"><input type="checkbox"${WR.off.has(i) ? '' : ' checked'}><span><b>${esc(c.name)}</b><span class="muted">${c.n} ${c.n > 1 ? 'places' : 'place'}, ${esc(wireSpec(c.spec).name)}, ${Math.round(c.ft)} ft</span></span></label>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="wrGo"${T.n ? '' : ' disabled'}>Add ${T.n} cable${T.n === 1 ? '' : 's'}</button><button class="btn" id="wrNo">Cancel</button></div>
+    <p class="hint">Simple routes through the ceiling, for planning and estimating. It can’t tell which switch runs which light. Smoke alarms, fans and wired-in appliances aren’t included. Have an electrician confirm circuits, cable sizes and local code.</p>`}`;
+  const no = $('#wrNo'), go = $('#wrGo'); no.onclick = () => { WR = null; renderInspector(); drawPlan(); }; if(go) go.onclick = wireApply;
+  el.querySelectorAll('[data-wr]').forEach(l => { const i = +l.dataset.wr, hot = v => { if(WR && WR.hot !== v){ WR.hot = v; drawPlan(); } }; l.onmouseenter = () => hot(i); l.onmouseleave = () => hot(-1); const c = l.querySelector('input'); c.onfocus = () => hot(i); c.onblur = () => hot(-1);
+    c.onchange = () => { if(c.checked) WR.off.delete(i); else WR.off.add(i); const t = wireTotals(); $('#wrSum').textContent = t.say; go.textContent = `Add ${t.n} cable${t.n === 1 ? '' : 's'}`; go.disabled = !t.n; drawPlan(); }; });
+}
+function wireApply(){
+  if(!wireOn()) return; const h = H(), C = wirePick(); let n = 0;
+  change(() => { for(const c of C){ if(!S.specs.some(s => s.id === c.spec)) S.specs.push({...wireSpec(c.spec)}); for(const r of c.runs){ h.runs.push({id:uid(), name:r.a.name + ' → ' + r.b.name, spec:c.spec, pts:r.pts.map(q => ({...q})), from:r.a.id, to:r.b.id, location:'In ceiling / joists', conduit:'None', pull:false, installed:'', notes:'Suggested by Wire this floor. Circuit: ' + c.name, log:[], rem:[]}); n++; } } WR = null; });
+  toast(`${n} cable${n > 1 ? 's' : ''} added. Undo takes ${n > 1 ? 'them all' : 'it'} back.` + (layerOn('electrical') ? '' : ' Turn on Electrical to see ' + (n > 1 ? 'them.' : 'it.')), 5000);
+}
+function wireSVG(f){ let o = ''; WR.C.forEach((c, i) => { if(WR.off.has(i)) return; let d = ''; for(const r of c.runs) for(let k = 1; k < r.pts.length; k++){ const a = r.pts[k - 1], b = r.pts[k]; if((a.f === f.id || b.f === f.id || c.runs[0] === r) && a.f === b.f && (a.x !== b.x || a.y !== b.y)) d += `M${a.x} ${a.y}L${b.x} ${b.y}`; }
+  if(d) o += `<path d="${d}" stroke="${wireSpec(c.spec).color}" stroke-width="${WR.hot === i ? 6 : 3}"${WR.hot >= 0 && WR.hot !== i ? ' opacity=".3"' : ''} stroke-dasharray="7 5" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="round" stroke-linejoin="round" data-wire="${i}"/>`; }); return o; }
+
 /* ---------- inspector (right side) ---------- */
 function fld(label, html, cls){ return `<div class="f${cls ? ' ' + cls : ''}"><label>${label}</label>${html}</div>`; }
 function inp(k, val, attrs){ return `<input data-k="${k}" value="${esc(val)}" ${attrs || ''}>`; }
@@ -1205,6 +1283,7 @@ function renderInspector(){
   const el = $('#insp'); if(!el) return; const h = H(), f = FLOOR(h);
   if(TOOL === 'rooms'){ el.innerHTML = roomsPanelHTML(f); wireRooms(el); return; }
   if(SEL && SEL.t === 'room') SEL = null;
+  if(WR){ if(wireOn()){ wirePanel(el); return; } WR = null; }
   if(DRILL && TOOL === 'drill' && DRILL.f === f.id){ el.innerHTML = drillPlanHTML(); wireInspector(el); return; }
   if(!SEL){ el.innerHTML = floorPanelHTML(f); wireInspector(el); return; }
   if(SEL.t === 'wall'){ const w = f.walls.find(x => x.id === SEL.id); if(!w){ SEL = null; return renderInspector(); }
@@ -1266,6 +1345,9 @@ function floorPanelHTML(f){
   return `<h2>${esc(f.name)}</h2>
     <div class="strip" style="padding:6px 0 0"><span><b>${f.walls.length}</b> walls</span><span><b>${nItems}</b> items</span><span><b>${nRuns}</b> runs</span></div>
     <div class="stack" style="margin-top:12px">
+      <button class="btn sm" data-act="wire">Wire this floor</button>
+      <p class="hint" style="margin-top:0">Suggests cables for outlets, switches and lights that don’t have one. You review them first.</p>
+      <hr style="border:0;border-top:1px solid var(--line);width:100%">
       <div class="lbl" style="font-size:.85rem">Floor plan image</div>
       ${u ? `<div class="f"><label>Opacity</label><input type="range" min="0.1" max="1" step="0.05" value="${u.opacity ?? .5}" data-ul="opacity"></div>
         <div class="row"><button class="btn sm pri" data-act="scaleImg">Set scale</button><button class="btn sm" data-act="moveImg">Move image</button><button class="btn sm" data-act="rotImg">Rotate 90°</button></div>
@@ -1319,6 +1401,7 @@ function applyField(k, v){
   else if(SEL.t === 'model'){ MODELS.apply(h.models.find(x => x.id === SEL.id), k, v); }
 }
 function inspectorAct(act, el){
+  if(act === 'wire'){ wireStart(); return; }
   if(act && act.startsWith('up')){ upkeepAct(act, el, selObj()); return; }
   if(SEL && SEL.t === 'opening' && openingAct(act)) return;
   const h = H(), f = FLOOR(h);
