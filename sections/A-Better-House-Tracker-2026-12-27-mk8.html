@@ -344,7 +344,7 @@ html.aqlock{overflow:hidden}
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk7</span></span></div>
+      <div class="brand"><svg class="logo" viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22b8d6"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/><path d="M8 20 20 10l12 10v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 32V24h4" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="24" r="2.6" fill="#fde68a"/><path d="M18 24h4.4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/></svg><div class="bname"><span class="nm">A Better House Tracker</span><small>Floor Plans &amp; In-Wall Map</small><small class="by">by SeanwithanAI</small></div><span class="ver">v<span class="selfVer">2026-12-27 mk8</span></span></div>
       <div class="housesel"><select id="houseSel" aria-label="House"></select></div>
       <span id="storeChip" class="deskonly"></span>
       <button type="button" class="aqbtn" data-askai aria-haspopup="dialog" aria-label="Ask AI" title="Ask AI about your data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9.8 10a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .7-1 1.4M12 16.2h.01"/></svg>Ask AI</button>
@@ -371,7 +371,7 @@ html.aqlock{overflow:hidden}
 <div id="homeAsk" class="wrap row noprint" hidden></div>
 <div id="subnav" class="wrap row noprint" hidden></div>
 <main class="wrap" id="main"></main>
-<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk7</span> · by SeanwithanAI</p></div>
+<div class="wrap"><p class="appinfo"><b>A Better House Tracker</b> · Floor Plans &amp; In-Wall Map · Version <span class="selfVer">2026-12-27 mk8</span> · by SeanwithanAI</p></div>
 <nav class="bnav" id="bnav" role="tablist"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" hidden>
@@ -446,7 +446,7 @@ async function downloadBundle(o){
 /* ================= A Better House Tracker =================
    Floor plans, studs, cable/wire/pipe runs and equipment for a house, in 2D and 3D.
    Everything is measured in inches internally. */
-const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk7', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better House Tracker', APP_VERSION = '2026-12-27 mk8', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');
 const KEY = 'housetracker.v1';
 
@@ -2628,19 +2628,73 @@ function syncPlanLines(h, addNew){
   for(const l of c.lines) if(l.src && !want.some(w => w.src === l.src) && l.qty){ l.qty = 0; updated++; }
   return {added, updated};
 }
+/* ---------- one general number: what this plan would cost to build ----------
+   Foundation, framing, roof, siding, windows and doors are measured from the plan. The rest scales with finished area, using
+   NAHB's "Cost of Constructing a Home 2024" (US builders' average, 2,647 sq ft), raised 9% for two years of price increases.
+   A quote you typed for a trade replaces the estimate for it. Nothing here changes the detailed list. */
+const NAHB_SF = 2647, NAHB_UP = 1.09, nahb = n => n * NAHB_UP;
+function buildArea(h){
+  const fl = sortedFloors(h), low = fl[0], below = f => f.elev < -24, A = {fin:0, garage:0, other:0, foot:new Map(), rough:false};
+  for(const f of fl){ const rs = ROOMS.list(f); let sum = 0;
+    for(const r of rs){ const sf = r.area / 144, n = r.name.toLowerCase(); sum += sf;
+      if(/garage|\bshop\b|workshop|carport|\bbarn\b/.test(n)) A.garage += sf;
+      else if(/porch|deck|patio|open to|unfinished|crawl|attic/.test(n) || below(f) && (/^unnamed room|storage|mechanical|\bmech\b|utility|furnace|network|\bstairs?\b/.test(n) || /basement/.test(n) && !/finished/.test(n))) A.other += sf;
+      else A.fin += sf; }
+    if(!sum){ const E = f.walls.filter(w => w.ext), W = E.length ? E : f.walls; if(W.length > 2){ const x = W.flatMap(w => [w.x1, w.x2]), y = W.flatMap(w => [w.y1, w.y2]); sum = (Math.max(...x) - Math.min(...x)) * (Math.max(...y) - Math.min(...y)) / 144; A.rough = true; if(below(f)) A.other += sum; else A.fin += sum; } }
+    A.foot.set(f, sum); }
+  return Object.assign(A, {fl, low, below});
+}
+function buildCost(h){
+  const c = costState(h), A = buildArea(h), typed = +c.sqft || 0, fin = typed || A.fin, foot = f => A.foot.get(f) || 0, E = extState(h); if(fin + A.garage < 100) return null;
+  const drawn = [...A.foot.values()].some(v => v > 0), ft = L => L.reduce((t, w) => t + wallLen(w) / 12, 0), sf = f => L => L.reduce((t, w) => t + wallLen(w) * (w.height || f.height) / 144, 0), round = a => 4 * Math.sqrt(a) * 1.1;
+  const U = {}, add = (k, v, how) => { const u = U[k] = U[k] || {v:0, how:[]}; u.v += v; if(how) u.how.push(how); }, n0 = v => Math.round(v).toLocaleString('en-US'), per = (n, by = fin) => nahb(n) / NAHB_SF * by;
+  if(drawn){
+    const above = A.fl.filter(f => !A.below(f)), main = above[0], base = A.below(A.low) ? A.low : null, extLen = f => ft(f.walls.filter(w => w.ext)) || round(foot(f));
+    const slab = base ? Math.max(0, (main ? foot(main) : 0) - foot(base)) : foot(A.low);
+    if(base) add('found', extLen(base) * 147 + foot(base) * 6.5 + 12000, `${n0(foot(base))} sq ft basement`);
+    if(slab > 40) add('found', slab * 6.5 + (base ? round(slab) * .75 : extLen(A.low)) * 65 + (base ? 0 : 6000), `${n0(slab)} sq ft slab`);
+    const ew = above.reduce((t, f) => t + (sf(f)(f.walls.filter(w => w.ext)) || round(foot(f)) * f.height / 12), 0), iw = A.fl.reduce((t, f) => t + sf(f)(f.walls.filter(w => !w.ext)), 0), deck = A.fl.filter(f => f !== A.low).reduce((t, f) => t + foot(f), 0) - (base ? slab : 0);
+    const RF = autoRoofs(h).map(r => { const o = (r.overhang ?? 18) * 2, a = (Math.abs(r.x1 - r.x0) + o) * (Math.abs(r.y1 - r.y0) + o) / 144; return {a, s:a * Math.sqrt(1 + Math.pow((+r.pitch || 6) / 12, 2))}; }), top = above[above.length - 1], ra = RF.reduce((t, r) => t + r.a, 0) || foot(top || A.low) * 1.15, rs = RF.reduce((t, r) => t + r.s, 0) || ra * 1.12;
+    add('frame', Math.max(0, deck) * 8 + ew * 7.5 + iw * 4.4 + ra * 9, `${n0(ew + iw)} sq ft of walls, plus floors and roof`);
+    add('roof', rs / 100 * (E.roofStyle === 'metal' ? 1000 : 550), `${n0(rs)} sq ft${E.roofStyle === 'metal' ? ', metal' : ''}`);
+    add('ext', ew * 8, `${n0(ew)} sq ft of siding`);
+    let win = 0, cnt = 0; for(const [k, n] of Object.entries(openingCounts(h))) if(k.endsWith(':ext') && PRICE_OPEN[k]){ win += n * (PRICE_OPEN[k][0] + PRICE_OPEN[k][1]); cnt += n; } if(cnt > 3) add('ext', win, `${cnt} windows and doors`); else add('ext', per(15990), 'typical windows and doors');
+  } else { add('found', per(44748), 'typical for the size'); add('frame', per(70982), 'typical for the size'); add('roof', per(16732), 'typical for the size'); add('ext', per(24450 + 15990), 'typical for the size'); }
+  add('plumb', per(27180 + 7922), 'pipes and fixtures'); add('elec', per(27383 + 5392) + A.garage * 4, 'wiring and lights'); add('hvac', per(26938)); add('insul', per(6992)); add('dry', per(13962 + 11150) + A.garage * 3); add('trim', per(12920)); add('cab', per(19056)); add('floor', per(15388)); add('appl', nahb(7499), 'typical set');
+  const well = c.rural ?? h.items.some(i => i.type === 'well'); add('site', nahb(27710 + 5972), 'driveway, basic landscaping, cleanup'); if(well) add('site', 35000, 'well and septic allowance'); add('fees', nahb(7640 + 6367 + 6260 + 6480), 'permits, hookup fees, plans'); add('other', per(8835), 'small extras');
+  const rows = COST_CATS.map(([k, label]) => { const q = +c.quotes[k] || 0; return {k, label, v:q || (U[k] ? U[k].v : 0), how:q ? 'your quote' : U[k] ? U[k].how.join(', ') : ''}; }).filter(r => r.v > 0), self = rows.reduce((t, r) => t + r.v, 0), pct = +c.overhead || 26, total = self * (1 + pct / 100);
+  return {rows, self, pct, total, fin, typed:!!typed, garage:A.garage, other:A.other, well, rough:A.rough || !drawn};
+}
+const about$ = n => { const s = n < 100000 ? 1000 : 5000; return '$' + (Math.round(n / s) * s).toLocaleString('en-US'); };
+function buildHTML(h){
+  const B = buildCost(h); if(!B) return `<div class="card" id="buildCard" style="margin-top:12px"><h2>Cost to build</h2><p class="hint">Draw the outside walls, or enter the finished square feet below, and a rough total shows up here.</p></div>`;
+  const a = v => Math.round(v).toLocaleString('en-US');
+  return `<div class="card stat" id="buildCard" style="margin-top:12px"><div class="lbl">Cost to build, with a builder</div><div class="big num" style="font-size:clamp(1.9rem,5vw,2.6rem)">About ${about$(B.total)}</div>
+    <p style="margin:4px 0 0">Likely between <b>${about$(B.total * .8)}</b> and <b>${about$(B.total * 1.25)}</b>. Running the job yourself: about <b>${about$(B.self)}</b>.</p>
+    <p class="muted" style="margin:4px 0 0">${B.fin ? `${a(B.fin)} finished sq ft${B.typed ? ' (the number you entered)' : ''}, about $${a(B.total / B.fin)} each` : 'No finished rooms'}${B.garage > 1 ? ` · ${a(B.garage)} sq ft garage or shop` : ''}${B.other > 1 ? ` · ${a(B.other)} sq ft unfinished or outdoors` : ''}</p>
+    ${B.rough ? '<p class="hint">Rooms aren’t fully closed in on this plan, so this is rougher than usual.</p>' : ''}
+    <label class="row" style="margin-top:10px"><input type="checkbox" id="bWell"${B.well ? ' checked' : ''}> Needs its own well and septic</label>
+    <p class="hint">Doesn’t include land, loan costs, furniture or a finished-out yard. Prices vary a lot by area, so use it for planning and get real quotes before you commit.</p>
+    <details class="cgrp"${BUILD_OPEN ? ' open' : ''} id="bMore"><summary><b>How it adds up</b></summary><table class="tbl" style="margin-top:8px"><tbody>${B.rows.map(r => `<tr><td><b>${esc(r.label)}</b>${r.how ? `<div class="muted" style="font-size:.8rem">${esc(r.how)}</div>` : ''}</td><td class="r num">${fmt$(r.v)}</td></tr>`).join('')}
+      <tr><td><b>Builder’s overhead and profit (${B.pct}%)</b></td><td class="r num">${fmt$(B.total - B.self)}</td></tr><tr><td><b>Total</b></td><td class="r num"><b>${fmt$(B.total)}</b></td></tr></tbody></table>
+      <p class="hint">Walls, floors, roof, windows and doors are measured from your plan. The rest is based on the National Association of Home Builders’ 2024 US survey, raised 9% for price increases since. A quote you enter below replaces that part.</p></details></div>`;
+}
+let BUILD_OPEN = false;
 let COST_OPEN = {};
 function renderCost(){
   const h = H(), c = costState(h), T = costTotals(h), m = $('#main'), sf = +c.sqft || 0;
   const num = (f, v, w, st) => `<input class="cin" data-cf="${f}" value="${esc(v)}" inputmode="decimal" style="width:${w || 80}px${st ? ';' + st : ''}">`;
   const byCat = COST_CATS.map(([k, label]) => ({k, label, lines:c.lines.filter(l => (CCAT[l.cat] ? l.cat : 'other') === k), t:T.cats[k]})).filter(g => g.lines.length || g.t.quoted);
   m.innerHTML = `
-  <div class="verdict warn" style="margin-top:12px">These are estimates, not quotes. Prices change and vary by area, supplier and contractor. Every price here is editable, so check them against local quotes before you rely on the total.</div>
-  <div class="grid4" style="margin-top:12px">
-    <div class="card stat"><div class="lbl">Estimated total</div><div class="big num">${fmt$(T.total)}</div><div class="muted">${sf ? fmt$(T.total / sf) + ' per finished sq ft' : 'Add finished sq ft below for $ per sq ft'}</div></div>
+  ${buildHTML(h)}
+  <h2 style="margin:26px 0 0">Detailed list</h2>
+  <div class="verdict warn" style="margin-top:12px">This part only counts the lines you add or bring in from the plan, so it can be far below the total above. These are estimates, not quotes. Prices change and vary by area, supplier and contractor. Every price here is editable, so check them against local quotes before you rely on the total.</div>
+  ${c.lines.length || T.quotes ? `<div class="grid4" style="margin-top:12px">
+    <div class="card stat"><div class="lbl">Total of this list</div><div class="big num">${fmt$(T.total)}</div><div class="muted">${sf ? fmt$(T.total / sf) + ' per finished sq ft' : 'Add finished sq ft below for $ per sq ft'}</div></div>
     <div class="card stat"><div class="lbl">Materials</div><div class="big num">${fmt$(T.mat + T.tax)}</div><div class="muted">${T.tax ? 'incl. ' + fmt$(T.tax) + ' tax on what you buy' : 'from the lines below'}</div></div>
     <div class="card stat"><div class="lbl">Hired labor</div><div class="big num">${fmt$(T.lab)}</div><div class="muted">${T.quotes ? fmt$(T.quotes) + ' more from your quotes' : 'not counting quotes'}</div></div>
     <div class="card stat"><div class="lbl">Saved doing it yourself</div><div class="big num" style="color:var(--ok)">${fmt$(T.save)}</div><div class="muted">labor on lines marked “I do it”</div></div>
-  </div>
+  </div>` : ''}
   <div class="card" style="margin-top:12px"><div class="row"><h2>Summary</h2><span class="spacer"></span><button class="btn sm noprint" id="cPrint">Print</button><button class="btn sm noprint" id="cCsv">Download CSV</button></div>
     <div class="row" style="margin-top:10px;gap:14px">
       <label class="toolopts">Finished sq ft ${num('sqft', c.sqft || '', 80)}</label>
@@ -2658,7 +2712,7 @@ function renderCost(){
     </tbody></table>
     ${optsHTML(h, c, T)}
     <p class="hint">Got a bid for a whole trade? Type it in “Your quote” and it replaces that trade’s estimate. Leave it empty to use the lines below.</p></div>
-  ${inflHTML(h, c, T)}
+  ${T.total ? inflHTML(h, c, T) : ''}
   <div class="card" style="margin-top:12px"><div class="row"><h2>Materials &amp; labor</h2><span class="spacer"></span>
     <button class="btn sm noprint" id="cSync">Update from the plan</button>${c.lines.length ? '' : '<button class="btn sm pri noprint" id="cStart">Add a starter list</button>'}<button class="btn sm noprint" id="cAdd">＋ Line</button></div>
     <p class="hint">Quantity × price for materials, plus quantity × price for labor. Tick <b>I do it</b> to drop the labor. Lines marked <span class="chip c-info">plan</span> get their quantity from the cables, pipes and items on your plan.</p>
@@ -2692,6 +2746,8 @@ function renderCost(){
     const p = e.target.closest('[data-ipre]'); if(p){ const [mm, ll] = p.dataset.ipre.split(',').map(Number); c.infl.mat = mm; c.infl.lab = ll; save(); renderCost(); return; }
   };
   m.querySelectorAll('details.cgrp').forEach(dt => dt.addEventListener('toggle', () => { COST_OPEN[dt.dataset.cg] = dt.open; }));
+  if($('#bWell')) $('#bWell').onchange = e => { c.rural = e.target.checked; save(); renderCost(); $('#bWell').focus(); };
+  if($('#bMore')) $('#bMore').ontoggle = e => { BUILD_OPEN = e.target.open; };
   $('#cSync').onclick = () => { const r = syncPlanLines(h, true); save(); renderCost(); toast(r.added || r.updated ? `${r.added} line${r.added === 1 ? '' : 's'} added, ${r.updated} updated from the plan` : 'Already matches the plan'); };
   if($('#cStart')) $('#cStart').onclick = () => { for(const [cat, name, unit, mat, lab] of STARTER) c.lines.push({id:uid(), cat, name, qty:0, unit, mat, lab, diy:false, note:'Starter line: enter your quantity'}); syncPlanLines(h, true); save(); renderCost(); toast('Starter list added. Fill in the quantities.'); };
   $('#cAdd').onclick = () => addCostLine('other');
