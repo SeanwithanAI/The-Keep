@@ -676,7 +676,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Book Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk5</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk6</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Book-Tracker/">seanwithanai.github.io/A-Better-Book-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -951,7 +951,7 @@ document.getElementById('main').classList.remove('hidden');
   document.addEventListener('focusin', e => { const t = e.target; if(t && t.matches && t.matches('input,select,textarea') && t.closest(SCROLLER)){ active = t; setTimeout(keep, 350); } });
   document.addEventListener('focusout', () => { active = null; });
 })();
-const APP_NAME = 'A Better Book Tracker', APP_VERSION = '2026-12-27 mk5', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Book Tracker', APP_VERSION = '2026-12-27 mk6', APP_BY = 'SeanwithanAI';   // bump the version with every update
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Book-Tracker
 const KEY = 'abkt-data-v1';
 const OL = 'https://openlibrary.org/';
@@ -2458,7 +2458,8 @@ function renderPlan(){
   if (B.catStat.length) h += `<div class="note">${B.catStat.map(s => `<span class="cat" style="margin:2px 6px 2px 0"><span class="catdot" style="--c:${catColor(s.c)}"></span>${esc(s.c)}: ${Math.min(s.have, s.n)} of ${s.n} ${s.have >= s.n ? '✓' : ''}</span>`).join('')}${B.catStat.some(s => s.have < s.n) ? `<div class="small muted" style="margin-top:4px">A goal that isn't met needs more books in that category on your to-read list, or more hours a week.</div>` : ''}</div>`;
   h += `<div id="doomBox">${doomHTML()}</div>`;
   if (!B.cands.length && !B.done.length) h += `<div class="empty"><div class="big">🗺️</div>Add books to your to-read list first, then the plan fills itself in.</div>`;
-  if (B.short > 0 && B.cands.length) h += `<div class="note warn">${B.pinOver ? 'Your must-read books alone take more time than you have. ' : ''}${B.items.length + B.done.length} of your ${P.goal} books fit in ${P.weekly} h a week. To finish all ${P.goal}, you'd need about <b>${B.needWeekly} h a week</b>${B.cands.length + B.done.length < P.goal ? `, and ${P.goal - B.cands.length - B.done.length} more books on your to-read list` : ''}. <a href="#" id="plUseNeed">Use ${B.needWeekly} h</a></div>`;
+  if (B.short > 0 && B.cands.length && B.items.length === B.cands.length && B.needWeekly <= P.weekly) { const more = P.goal - B.cands.length - B.done.length; h += `<div class="note">You have the hours for your goal of ${P.goal}, but not enough books yet. Add <b>${more} more</b> on your to-read list to reach it.</div>`; }
+  else if (B.short > 0 && B.cands.length) h += `<div class="note warn">${B.pinOver ? 'Your must-read books alone take more time than you have. ' : ''}${B.items.length + B.done.length} of your ${P.goal} books fit in ${P.weekly} h a week. To finish all ${P.goal}, you'd need about <b>${B.needWeekly} h a week</b>${B.cands.length + B.done.length < P.goal ? `, and ${P.goal - B.cands.length - B.done.length} more books on your to-read list` : ''}. <a href="#" id="plUseNeed">Use ${B.needWeekly} h</a></div>`;
   else if (B.lam > 0 && B.items.length) h += `<div class="small muted" style="margin:8px 0">To fit ${P.goal} books in your hours, the plan leans toward shorter books.</div>`;
   h += `<div class="small muted" style="margin:8px 0">Each book's time is its length at your speed: ${ST().wpm} wpm for reading, ${listenSpeed()}× for audiobooks. 🔥 <b>Can't wait</b> books get as many spots as your goal and hours allow. 📌 Must-reads always stay. Books that aren't out yet start the month they come out.</div>`;
   if (B.hotOut.length) h += `<details class="note fold" id="hotOutBox"${hotOutOpen ? ' open' : ''}><summary>🔥 ${plural(B.hotOut.length, "can't-wait book")} didn't fit</summary><div style="margin-top:6px">${B.hotOut.length === 1 ? "It didn't" : "They didn't"} fit alongside your goal of ${P.goal} books in ${P.weekly} h a week: ${B.hotOut.map(x => `<b>${esc(x.b.title)}</b> (${fmtH(hoursLeft(x.b))})`).join(', ')}. To swap one in, add it as a must-read below (another book moves out), or raise your hours a week.</div></details>`;
