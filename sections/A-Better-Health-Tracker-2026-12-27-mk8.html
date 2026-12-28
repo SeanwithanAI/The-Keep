@@ -98,6 +98,7 @@ header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:bl
 .shl [data-sh]{flex:1;min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:46px;padding:8px 0;background:none;border:0;color:var(--text);font:inherit;font-size:17px;text-align:left}.shl i{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;position:relative}.shl .n{overflow-wrap:anywhere}.shl .q{color:var(--muted);font-size:15px;text-align:right;max-width:130px}
 .shl [aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}.shl [aria-pressed=true] i::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}.shl [aria-pressed=true] .n{color:var(--muted);text-decoration:line-through}
 .shx{flex:none;width:44px;height:44px;background:none;border:0;color:var(--muted);font-size:20px}.shadd{display:flex;gap:8px;max-width:420px;margin:4px 0 0}.shadd input{flex:1;min-width:0}
+.mpbring{margin:0 0 20px}
 .mpnone{max-width:52ch;padding:20px 0}
 @media (max-width:759px){.mpcols{grid-template-columns:minmax(0,1fr);gap:26px;margin-top:20px}.mpmeal{grid-template-columns:78px minmax(0,1fr) auto}.mptop{margin-bottom:16px}}
 @media print{.shadd,.shx,.shhd,[data-shnew],.mptop,.mpsv,#mrChg{display:none!important}}
@@ -454,7 +455,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk7</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk8</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -891,7 +892,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk7', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk8', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -1066,7 +1067,7 @@ function flushSave(){
     const part = {}; for (const d in DAYS) if (d.startsWith(y) && dayHasData(DAYS[d])) part[d] = DAYS[d];
     lsSet(K_DAYS + y, JSON.stringify(part));
   }
-  saveMain = saveFoods = false; dirtyYears.clear(); updStoreChip();
+  saveMain = saveFoods = false; dirtyYears.clear(); updStoreChip(); if (typeof mpShare === "function") setTimeout(mpShare, 0);
 }
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
@@ -2891,13 +2892,32 @@ function shWire(el){
   $('#shDn').onclick = () => { s.ppl--; again('#shDn'); }; $('#shUp').onclick = () => { s.ppl++; again('#shUp'); };
   $('#shAdd').onsubmit = e => { e.preventDefault(); const v = $('#shIn').value.trim(); if (!v) return; s.extra.push({id:uid(), n:v}); again('#shIn'); };
 }
+/* ---------- meals live here, and Budget works out their cost ----------
+   Health shares each meal and what it uses. Budget shares meals that only it has, so they can be brought in with one press. */
+const mpLinks = () => (window.PageStore && window.PageStore.persistent && window.PageStore.links) || null; let mpSent = '', mpOnly = {items:[], meals:[]}, mpAsked = 0;
+function mpShare(){
+  const K = mpLinks(), P = MP(); if (!K || !P.meals.length && !mpSent) return;
+  const v = JSON.stringify({kind:'meal-plan', v:1, meals:P.meals.map(m => ({id:m.id, name:m.name, slot:m.slot || 'Other', times:+m.times || 0, guest:!!m.guest, cal:Math.round(mpKcal(m) || 0), pro:Math.round(+m.protein || 0),
+    ing:mpItems(m).map(it => { let g = null; try { g = gramsOf(FOODS[it.f], it.q, it.u); } catch(e) {} return {n:FOODS[it.f].name, q:+it.q || 0, u:shUnit(it.u), w:g > 0 ? Math.round(g * 100) / 100 : 0}; })
+      .concat((m.ing || []).map(s => { const x = mpLine(s, 1), p = x.k ? String(s).match(new RegExp('^\\s*(' + MP_NUM + ')(?:\\s*[-–]\\s*(' + MP_NUM + '))?')) : null; return {n:shName(x.n) || x.n, q:p ? mpVal(p[2] || p[1]) : 0, u:p ? shUnit(x.a.replace(new RegExp('^' + MP_NUM + '(?:–' + MP_NUM + ')?\\s*'), '')) : '', w:0}; }))}))});
+  if (v !== mpSent) K.put('meals-plan', v).then(() => { mpSent = v; }, () => {});
+}
+async function mpAsk(){   // meals that are only in Budget
+  const K = mpLinks(); if (!K || Date.now() - mpAsked < 3000) return; mpAsked = Date.now(); let j = null; try { j = JSON.parse((await K.get('meals-budget')).value || 'null'); } catch(e) { return; }
+  const L = j && j.kind === 'budget-meals' && Array.isArray(j.meals) ? j.meals.filter(x => x && x.name) : [], was = JSON.stringify(mpOnly); mpOnly = {items:L.length && Array.isArray(j.items) ? j.items : [], meals:L};
+  if (was !== JSON.stringify(mpOnly) && view === 'meals' && !mpOpen && mpTab !== 'shop' && !(document.activeElement && document.activeElement.id === 'mpQ')) renderMeals();
+}
+const mpNew = () => { const P = MP(); return mpOnly.meals.filter(x => !P.meals.some(m => m.id === String(x.id) || m.name.trim().toLowerCase() === String(x.name).trim().toLowerCase())); };
+function mpBringHTML(){ const L = mpNew(); return L.length ? `<p class="mpnote mpbring">${L.length === 1 ? 'One meal is' : L.length + ' meals are'} only in Budget: ${esc(L.slice(0, 4).map(x => x.name).join(', '))}${L.length > 4 ? ` and ${L.length - 4} more` : ''}. <button type="button" class="linkish" id="mpBring">Bring ${L.length === 1 ? 'it' : 'them'} in</button></p>` : ''; }
+function mpBringWire(){ const b = $('#mpBring'); if (b) b.onclick = () => { const r = importLedger({app:'ledger-groceries', items:mpOnly.items, meals:mpNew()}); flushSave(); renderMeals(); if (r) toast(`Added ${r.added} meal${r.added === 1 ? '' : 's'} from Budget`, 4000); }; }
+setTimeout(() => { mpShare(); mpAsk(); }, 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mpAsk(); }); window.addEventListener('focus', () => mpAsk());
 let mpSel = null;
 function renderMeals(){
-  MP().meals.forEach(mpSync); const P = MP(), el = $('#v-meals'); if (mpOpen && !mpMeal(mpOpen.id)) mpLeave(); if (mpOpen) return mpPage(el);
+  mpAsk(); MP().meals.forEach(mpSync); const P = MP(), el = $('#v-meals'); if (mpOpen && !mpMeal(mpOpen.id)) mpLeave(); if (mpOpen) return mpPage(el);
   const plan = mpPlan(), td = mpDow(todayISO()); if (mpSel == null) mpSel = mpDow(curDate); const mon = addDays(todayISO(), -td), dsel = addDays(mon, mpSel);
   if (!P.meals.length) {
-    el.innerHTML = `<div class="mpnone"><h2>Plan what you eat</h2><p class="muted">Add the meals you make most, with their ingredients and steps. Your week fills itself in from how often you have each one.</p><div class="row" style="gap:8px"><button class="btn pri" id="mpNew">Add a meal</button><button class="btn" id="mpImp">Import from Budget’s groceries</button></div></div>`;
-    $('#mpNew').onclick = () => mpEdit(null); $('#mpImp').onclick = pickLedger; return;
+    el.innerHTML = `<div class="mpnone"><h2>Plan what you eat</h2><p class="muted">Add the meals you make most, with their ingredients and steps. Your week fills itself in from how often you have each one.</p><div class="row" style="gap:8px"><button class="btn pri" id="mpNew">Add a meal</button><button class="btn" id="mpImp">Import from a file</button></div>${mpBringHTML()}</div>`;
+    mpBringWire(); $('#mpNew').onclick = () => mpEdit(null); $('#mpImp').onclick = pickLedger; return;
   }
   const slotOf = m => MP_SLOTS.includes(m.slot) ? m.slot : 'Other'; let h = `<div class="mptop"><div class="mptabs" role="group" aria-label="Meal plan">${[['week', 'This week'], ['shop', 'Shopping'], ['cook', 'Cookbook']].map(([k, n]) => `<button type="button" data-mt="${k}" aria-pressed="${mpTab === k}">${n}</button>`).join('')}</div>${mpTab === 'shop' ? '' : '<button class="btn sm right" id="mpAdd">Add meal</button>'}</div>`;
   if (mpTab === 'week') {
@@ -2911,9 +2931,9 @@ function renderMeals(){
   else {
     const f = mpFind.trim().toLowerCase(), hit = m => !f || m.name.toLowerCase().includes(f) || (m.ing || []).some(x => x.toLowerCase().includes(f)) || mpItems(m).some(it => FOODS[it.f].name.toLowerCase().includes(f));
     const groups = MP_SLOTS.map(sl => [mpSlot(sl), P.meals.filter(m => !m.guest && slotOf(m) === sl)]).concat([['For guests', P.meals.filter(m => m.guest)]]).map(([n, L]) => [n, L.filter(hit).sort((a, b) => a.name.localeCompare(b.name))]).filter(g => g[1].length);
-    h += `${P.meals.length > 6 ? `<input type="search" id="mpQ" class="mpq" placeholder="Find a meal or ingredient" aria-label="Find a meal or ingredient" value="${esc(mpFind)}">` : ''}<div class="mpbook">${groups.map(([n, L]) => `<section><h3>${n}</h3>${L.map(m => `<button type="button" class="mpname" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</section>`).join('') || '<p class="muted">No meals match that.</p>'}</div><p class="mpnote"><button type="button" class="linkish small" id="mpImp">Import meals from a file</button></p>`;
+    h += `${mpBringHTML()}${P.meals.length > 6 ? `<input type="search" id="mpQ" class="mpq" placeholder="Find a meal or ingredient" aria-label="Find a meal or ingredient" value="${esc(mpFind)}">` : ''}<div class="mpbook">${groups.map(([n, L]) => `<section><h3>${n}</h3>${L.map(m => `<button type="button" class="mpname" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</section>`).join('') || '<p class="muted">No meals match that.</p>'}</div><p class="mpnote"><button type="button" class="linkish small" id="mpImp">Import meals from a file</button></p>`;
   }
-  el.innerHTML = h; if (mpTab === 'shop') shWire(el); else $('#mpAdd').onclick = () => mpEdit(null); const imp = $('#mpImp'), u = $('#mpUndo'), q = $('#mpQ'); if (imp) imp.onclick = pickLedger; if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
+  el.innerHTML = h; mpBringWire(); if (mpTab === 'shop') shWire(el); else $('#mpAdd').onclick = () => mpEdit(null); const imp = $('#mpImp'), u = $('#mpUndo'), q = $('#mpQ'); if (imp) imp.onclick = pickLedger; if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
   if (q) q.oninput = () => { mpFind = q.value; const at = q.selectionStart; renderMeals(); const n = $('#mpQ'); n.focus(); try { n.setSelectionRange(at, at); } catch(e) {} };
   $$('[data-mt]', el).forEach(b => b.onclick = () => { mpTab = b.dataset.mt; mpFind = ''; renderMeals(); $(`[data-mt="${mpTab}"]`).focus(); });
   $$('[data-mpd]', el).forEach(b => b.onclick = () => { mpSel = +b.dataset.mpd; renderMeals(); $(`[data-mpd="${mpSel}"]`).focus(); });
