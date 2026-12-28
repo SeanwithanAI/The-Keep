@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-27 mk16"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-28"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1039,6 +1039,64 @@ def chores_merge(st, new, finished):
     st["chores_done"] = [x for x in st["chores_done"] if x["at"] > now() - 2 * 86400][-200:]
     st["ticks"] = [{"id": i, "occ": o, "given": True} for i, o in sorted(asked & left)]
     st["chores"] = new
+
+
+# ---------------------------------------------------------------- Wishlist prices
+# Budget shares the names of the items planned for this year and next (link wish-list). A weekly Hermes job looks prices up,
+# and its script posts them here. History is kept here, so a week can be compared with the past year. Prices are only data:
+# Budget decides what's a deal.
+WISH_KEEP = 400     # days of history
+
+
+def wish_items(conn, uid):
+    v, _, _ = link_json(conn, uid, "wish-list")
+    out, seen = [], set()
+    for x in v.get("items") if isinstance(v.get("items"), list) else []:
+        if isinstance(x, dict) and isinstance(x.get("id"), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,60}", x["id"]) and x["id"] not in seen and str(x.get("name") or "").strip():
+            seen.add(x["id"])
+            out.append({"id": x["id"], "name": str(x["name"])[:120], "used": x.get("used") is True})
+    return out[:40]
+
+
+def wish_price(x, dated=False):
+    """One reported price, or None. Anything odd is dropped, never guessed at."""
+    if not isinstance(x, dict) or type(x.get("price")) not in (int, float) or not 0 < x["price"] < 1000000:
+        return None
+    url = str(x.get("url") or "")
+    out = {"p": round(x["price"], 2), "store": " ".join(str(x.get("store") or "").split())[:60],
+           "url": url if len(url) < 600 and re.fullmatch(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s\"'<>\\]*)?", url) else ""}
+    if dated:
+        try:
+            datetime.date.fromisoformat(str(x.get("date")))
+        except ValueError:
+            return None
+        if not DAY_RE.fullmatch(str(x["date"])):
+            return None
+        out["d"] = x["date"]
+    return out
+
+
+def wish_merge(old, items, report, day):
+    got = {x["id"]: x for x in report if isinstance(x, dict) and isinstance(x.get("id"), str)}
+    first = (datetime.date.fromisoformat(day) - datetime.timedelta(days=WISH_KEEP)).isoformat()
+    out = {}
+    for it in items:
+        was = old.get(it["id"]) if isinstance(old.get(it["id"]), dict) else {}
+        if was.get("name") != it["name"]:
+            was = {}                # a different product: its old prices don't count
+        r = got.get(it["id"])
+        if r is None:
+            if was:
+                out[it["id"]] = was
+            continue
+        new, used = wish_price(r.get("new")), wish_price(r.get("used")) if it["used"] else None
+        low = wish_price(r.get("low"), dated=True)
+        if low and not first <= low["d"] <= day:
+            low = None
+        usual = r.get("usual") if type(r.get("usual")) in (int, float) and 0 < r["usual"] < 1000000 else None
+        hist = [h for h in was.get("hist", []) if first <= h[0] and h[0] != day] + ([[day, new["p"] if new else 0, used["p"] if used else 0]] if new or used else [])
+        out[it["id"]] = {"name": it["name"], "at": day, "new": new, "used": used, "low": low or was.get("low"), "usual": usual, "hist": sorted(hist)[-120:]}
+    return out
 
 
 def hermes_is_todo(st, t):
@@ -2847,6 +2905,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/hermes/sync" and method == "POST":   # from the script, with its own key instead of a sign-in
             return self.api_hermes_sync()
+        if path == "/api/hermes/wish" and method == "POST":
+            return self.api_hermes_wish()
 
         if path == "/api/login" and method == "POST":
             ip = self.client_address[0]
@@ -3257,6 +3317,33 @@ class Handler(BaseHTTPRequestHandler):
             t["todo"] = hermes_is_todo(st, t)
         del st["todo"]
         return st
+
+    def api_hermes_wish(self):
+        """The weekly price check: with no prices it answers with the names to look up; with prices it stores them."""
+        d, c = self.read_json(limit=262144), self.conn
+        key = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{20,100})", self.headers.get("Authorization") or "")
+        r = c.execute("SELECT user_id FROM hermes_links WHERE key_hash=?", (hashlib.sha256(key.group(1).encode()).hexdigest() if key else "",)).fetchone()
+        if not r:
+            raise HTTPError(401, "That key isn't connected.")
+        uid = r["user_id"]
+        if not isinstance(d, dict) or "prices" not in d:
+            return self.send_json({"items": wish_items(c, uid)})
+        day, today = str(d.get("day")), datetime.date.today()
+        try:
+            ago = (today - datetime.date.fromisoformat(day)).days
+        except ValueError:
+            ago = 999
+        if not DAY_RE.fullmatch(day) or not -1 <= ago <= 14 or not isinstance(d["prices"], list):
+            raise HTTPError(400, "That update couldn't be read.")
+        c.commit()
+        c.execute("BEGIN IMMEDIATE")
+        old, _, _ = link_json(c, uid, "wish-deals")
+        out = wish_merge(old.get("items") if isinstance(old.get("items"), dict) else {}, wish_items(c, uid), d["prices"][:100], day)
+        c.execute("INSERT INTO user_links(user_id, name, v, updated, from_page) VALUES(?,?,?,?,NULL) "
+                  "ON CONFLICT(user_id, name) DO UPDATE SET v=excluded.v, updated=excluded.updated, from_page=NULL",
+                  (uid, "wish-deals", json.dumps({"kind": "wish-deals", "v": 1, "at": max(day, str(old.get("at") or "")), "items": out}), now()))
+        c.commit()
+        self.send_json({"ok": True, "items": sum(1 for x in out.values() if x["at"] == day)})
 
     def api_hermes_sync(self):
         d, c = self.read_json(limit=262144), self.conn

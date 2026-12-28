@@ -415,6 +415,13 @@
 @media (max-width:640px){.btseg{display:flex}.btseg button{flex:1 1 auto;padding:7px 6px;font-size:13px;white-space:nowrap}}
 #fpYears{flex-wrap:wrap;max-width:100%}#fpBelow .t td:last-child{white-space:normal;min-width:150px}
 .grmx{padding:12px 0;border-top:1px solid var(--line-soft)}.grmx p{margin:0}
+.wyear>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;cursor:pointer;list-style:none;min-height:44px}.wyear>summary::-webkit-details-marker{display:none}
+.wyear>summary h2{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:9px}.wyear>summary h2::before{content:"";width:7px;height:7px;border-right:2px solid var(--ink-soft);border-bottom:2px solid var(--ink-soft);transform:rotate(-45deg)}.wyear[open]>summary h2::before{transform:rotate(45deg)}
+.wsum{text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.wsum small{display:block;font-size:12.5px;color:var(--ink-soft)}.wsum small .bad{color:var(--warn)}.wsum small .good{color:var(--v)}
+.wyear>.card-b{padding-top:0}.wrow{border-top:1px solid var(--line-soft)}#wHits .wrow:first-child{border-top:0}.wmain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:48px;padding:9px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.wmain:hover .wn{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.wn{font-weight:600;overflow-wrap:anywhere}.wn small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-soft)}.wn small:empty{display:none}.wp small{font-weight:500;font-size:12.5px}.wp{font-weight:600;font-variant-numeric:tabular-nums}
+.wd{margin:-2px 0 10px;font-size:13px;color:var(--ink-soft);overflow-wrap:anywhere}.wd.hot b{color:var(--v)}.wd a{color:var(--c);font-weight:600;white-space:nowrap}.wa{display:flex;align-items:center;gap:16px;margin:0 0 12px}.wa .linkbtn{min-height:36px}
+.wtools{margin:0}.wown{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0 12px}.wprev{max-height:230px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:4px 12px}.wprev p{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:12px;margin:0;padding:6px 0;font-size:13.5px;font-variant-numeric:tabular-nums}.wprev p>:last-child{text-align:right}
 .lifecols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .lifecols>div{display:grid;gap:16px;min-width:0}
 @media (max-width:860px){.lifecols{grid-template-columns:minmax(0,1fr)}.lifecols>div{display:contents}}
@@ -737,7 +744,7 @@ html.aqlock{overflow:hidden}
 <div id="nojs" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 22px;line-height:1.6;color:#101828;background:#fff">
   <div style="width:56px;height:56px;margin-bottom:16px"><svg width="56" height="56" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg0)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg></div>
   <h1 style="font-size:28px;font-weight:800;margin:0 0 10px;letter-spacing:-.02em">A Better Ledger</h1>
-  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2026-12-27 mk9 · by SeanwithanAI</p>
+  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2026-12-28 · by SeanwithanAI</p>
   <p style="margin:0 0 12px">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:0 0 12px"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Ledger/">seanwithanai.github.io/A-Better-Ledger</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:0 0 12px"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -747,7 +754,7 @@ html.aqlock{overflow:hidden}
 </div>
 <div class="app">
   <nav class="side" aria-label="Sections">
-    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2026-12-27 mk9</b></span></div>
+    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2026-12-28</b></span></div>
     <div class="seg modeseg" role="group" aria-label="Mode"><button type="button" data-mode="budget">Budgeting</button><button type="button" data-mode="plan">Planning</button></div>
     <div class="navlabel" id="navLabel"></div>
     <div id="navLinks" class="navlinks"></div>
@@ -1119,7 +1126,7 @@ const IDB = {
    page runs in Claude, otherwise in this browser ----
    t.att = [{id, n:name, ty:type, sz:bytes, w:'v' (The Keep) | 'a' (Claude) | 'l' (this browser), u:url}] */
 // version = the date of the update; a second update that day is "mk2", then "mk3"…
-const APP_NAME = 'A Better Ledger', APP_VERSION = '2026-12-27 mk9', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Ledger', APP_VERSION = '2026-12-28', APP_BY = 'SeanwithanAI';   // bump the version with every update
 let assetsNs;
 const getAssets = async () => { if(assetsNs !== undefined) return assetsNs; try{ assetsNs = window.claude && window.claude.use ? await window.claude.use('assets') : null; }catch(e){ assetsNs = null; } return assetsNs; };
 const IDBX = {
@@ -2281,6 +2288,157 @@ function lifeYear(y){
   keys.forEach(k => t[k] = Math.round(t[k] / 12));
   return t;
 }
+/* The Keep: Wishlist. What you want to buy, by year, with what each year leaves for it, and Hermes' weekly price check.
+   Hermes only reports prices. What counts as a deal is decided here, by fixed rules.
+   S.settings.wish = {items:[{id, name, year, kind:'new'|'rep', price, max, used, note, no, done:{d, paid, used}}], travel, tcat, scat, save, own:{year:cents}, usedPct} in cents */
+const WISH_NEED = 8, WISH_STALE = 10;     // weekly checks before "lowest in a year" can rest on our own checks; days a price stays fresh
+const wishY0 = () => +THIS_MONTH.slice(0, 4);
+function wishCfg(){
+  const W = S.settings.wish || (S.settings.wish = {items:[], travel:400000, save:null, own:{}, usedPct:25});
+  if(!Array.isArray(W.items)) W.items = []; if(!W.own) W.own = {};
+  const pick = (k, re) => { if(W[k] === undefined || W[k] && !IDX.cat.has(W[k])){ const c = S.cats.find(c => !c.income && !c.hh && !isSavCat(c.id) && re.test(c.name)); W[k] = c ? c.id : ''; } };
+  pick('tcat', /travel|vacation|\btrips?\b/i); pick('scat', /shopping|\bmisc/i); return W;
+}
+/* what one year leaves for shopping: income, less the rest of your budget, savings and travel. Travel and shopping categories
+   are taken out of the budget first, since the travel amount and this page stand in for them */
+const wishMemo = {k:'', m:new Map()};
+function wishRoom(y){
+  const W = wishCfg(), y0 = wishY0(), yy = Math.min(y, y0 + 5), key = JSON.stringify([W.travel, W.save, W.tcat, W.scat, S.budgets, S.settings.life, S.settings.pay, S.settings.restCat, S.scheds.length, S.tx.length, TODAY]);
+  if(wishMemo.k !== key){ wishMemo.k = key; wishMemo.m.clear(); }
+  let r = wishMemo.m.get(yy);
+  if(!r){
+    let inc = 0, spend = 0, saving = 0, n = 0;
+    for(let mo = 1; mo <= 12; mo++){ const m = yy + '-' + pad(mo), x = lifeMonth(m); if(!(x.income > 0)) continue; n++; inc += x.income; saving += x.saving;
+      const f = Math.pow(1 + (lifeCfg().infl || 0) / 100, monthsSince(THIS_MONTH, m) / 12), mine = [...new Set([W.tcat, W.scat])].reduce((t, c) => t + (c ? budgetFor(c, m) : 0), 0); spend += x.spend - Math.round(mine * f); }
+    const auto = saving > 0 && !restCat() ? saving : Math.max(saving, Math.round(inc * ruleOf().save / 100)), sv = W.save == null ? auto : W.save, went = yy === y0 ? wishSpent(W.tcat, yy) : 0, travel = Math.max(W.travel || 0, went);
+    r = {inc, spend, save:sv, travel, went, months:n, room:inc - spend - sv - travel}; wishMemo.m.set(yy, r);
+  }
+  const own = W.own[y], bought = W.items.reduce((t, i) => t + (i.done && +i.done.d.slice(0, 4) === y ? i.done.paid : 0), 0), other = y === y0 && W.scat ? wishSpent(W.scat, y) : 0, used = Math.max(bought, other);
+  return {...r, own:own != null, ready:own != null || r.inc > 0, room:own != null ? own : r.room, later:y > yy, from:yy, used, bought, left:(own != null ? own : r.room) - used};
+}
+function wishSpent(cat, y){ if(!cat) return 0; const SI = spendIndex(); let t = 0; for(let mo = 1; mo <= 12; mo++) t += SI.get(cat + '|' + y + '-' + pad(mo)) || 0; return Math.max(0, t); }
+const wishYear = i => Math.max(i.year, wishY0()), wishOpen = () => wishCfg().items.filter(i => !i.done), wishSoon = i => !i.done && wishYear(i) <= wishY0() + 1;
+
+/* ---- the weekly price check ---- */
+let wishD = null, wishSeen = 0, wishSaid = null;
+const wishC = v => Number.isFinite(+v) && +v > 0 ? Math.round(+v * 100) : 0;
+function wishDeal(i){
+  const D = wishD && wishD.items && wishD.items[i.id]; if(!D || D.name !== i.name || !wishSoon(i)) return null;
+  const now = wishC(D.new && D.new.p), used = i.used ? wishC(D.used && D.used.p) : 0, age = daysApart(D.at, TODAY); if(!now && !used) return {k:'none', t:'No price found', D};
+  if(age > WISH_STALE) return {k:'old', t:`Last checked ${shortDate(D.at)}`, D};
+  const from = addDays(TODAY, -365), H = (D.hist || []).filter(h => h[0] >= from && h[1] > 0), pub = D.low && D.low.p > 0 && D.low.d >= from ? D.low : null;
+  const known = !!pub || H.length >= WISH_NEED, low = Math.min(...H.map(h => wishC(h[1])), pub ? wishC(pub.p) : Infinity, now || Infinity), mid = H.map(h => wishC(h[1])).sort((a, b) => a - b)[H.length >> 1] || 0, usual = wishC(D.usual) || mid || i.price;
+  const R = wishRoom(wishY0()), base = {D, now, used, low, usual, known, pub, checks:H.length}, fits = p => !R.ready || p <= R.left, under = p => !i.max || p <= i.max;
+  const why = known ? (pub && wishC(pub.p) <= low ? `last ${money0(low)} on ${shortDate(pub.d)}` : pub ? `it was ${money0(wishC(pub.p))} on ${shortDate(pub.d)}` : `from ${H.length} weekly checks`) : `${H.length} of ${WISH_NEED} weekly checks so far`;
+  if(i.price && now && now < i.price * .4) return {...base, k:'odd', p:now, src:D.new, t:'Looks too cheap. Check it’s the same item', why:`${money0(now)}, and you expected about ${money0(i.price)}`};
+  const best = now && known && now <= low * 1.01 && now <= usual * .95;
+  const say = r => i.no && r.p >= i.no ? {...r, k:'wait', t:'You passed on this price', src:r.src} : r;
+  if(best && under(now)) return say(fits(now) ? {...base, k:'buy', p:now, src:D.new, t:'Buy now', why:`Lowest in the past year, ${why}`} : {...base, k:'nofit', p:now, src:D.new, t:'Lowest in the past year, but over what’s left', why:`${money0(Math.max(0, R.left))} left this year`});
+  const ref = now || i.price, cut = ref * (1 - (wishCfg().usedPct || 0) / 100);
+  if(used && ref && used <= cut && under(used)){ if(i.price && used < i.price * .15) return {...base, k:'odd', p:used, src:D.used, t:'Used price looks too cheap. Check it’s the same item', why:money0(used)};
+    return say(fits(used) ? {...base, k:'used', p:used, src:D.used, t:'Go used', why:`Saves ${money0(ref - used)} over ${now ? 'the best new price' : 'what you expected to pay'}`} : {...base, k:'nofit', p:used, src:D.used, t:'Good used price, but over what’s left', why:`${money0(Math.max(0, R.left))} left this year`}); }
+  return {...base, k:'wait', p:now || used, src:now ? D.new : D.used, t:'Wait', why:best ? `Lowest in the past year, but over your ${money0(i.max)} limit` : known ? `Low in the past year: ${money0(low)}${pub && wishC(pub.p) <= low ? ' on ' + shortDate(pub.d) : ''}` : why};
+}
+const wishHits = () => wishOpen().map(i => ({i, d:wishDeal(i)})).filter(x => x.d && (x.d.k === 'buy' || x.d.k === 'used'));
+/* Hermes gets this year's and next year's names, and whether used is fine. Never prices, limits, notes or anything from the budget */
+function wishTell(){ if(!PV || !PV.links || !S.settings || !S.settings.wish) return; const v = JSON.stringify({kind:'wish-list', v:1, items:wishOpen().filter(wishSoon).slice(0, 40).map(i => ({id:i.id, name:i.name, used:!!i.used}))}); if(v !== wishSaid) PV.links.put('wish-list', v).then(() => { wishSaid = v; }, () => {}); }
+async function wishPull(){ if(!PV || !PV.links || Date.now() - wishSeen < 3000) return; wishSeen = Date.now(); wishTell(); let j = null; try{ j = JSON.parse((await PV.links.get('wish-deals')).value || 'null'); }catch(e){ return; }
+  if(!j || j.kind !== 'wish-deals' || !j.items || JSON.stringify(j) === JSON.stringify(wishD)) return; wishD = j; if(route() === 'wishlist' && !$('scrim').classList.contains('open')) render(); }
+if(PV && PV.links){ setTimeout(wishPull, 1500); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wishPull(); }); }
+const wishHost = u => { try{ const x = new URL(u); return x.protocol === 'https:' ? x : null; }catch(e){ return null; } };
+const wishLink = s => { const u = s && wishHost(s.url); return u ? ` <a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">See it at ${esc(u.hostname.replace(/^www\./, ''))}</a>` : ''; };
+
+/* ---- the page ---- */
+function wishHow(R, y){
+  const W = wishCfg(), row = (n, v, s) => `<tr><th>${n}${s ? `<small class="muted" style="display:block;font-weight:500">${s}</small>` : ''}</th><td class="r">${v < 0 ? '−' : ''}${money0(Math.abs(v))}</td></tr>`;
+  return `<table class="lifetbl"><tbody>${R.own ? row('Amount you set for ' + y, R.room) : row('Take-home pay', R.inc, R.months < 12 ? `Counts the ${R.months} month${R.months === 1 ? '' : 's'} with income in your budget` : '') + row('Bills and everyday spending', -R.spend, 'Your budget and Life plan, without travel and shopping') + row('Savings', -R.save, W.save == null ? (restCat() || !R.save ? `${ruleOf().save}% of your pay, from your budgeting rule` : 'From your budget') : 'The amount you set') + row('Travel', -R.travel, R.went > W.travel ? 'What you’ve spent, since it’s over your plan' : '')}${R.used ? row('Already spent on shopping', -R.used) : ''}<tr><th><b>Left for shopping</b></th><td class="r"><b>${R.left < 0 ? '−' : ''}${money0(Math.abs(R.left))}</b></td></tr></tbody></table>`;
+}
+function wishRow(i){
+  const d = wishDeal(i), hot = d && (d.k === 'buy' || d.k === 'used'), y0 = wishY0();
+  return `<div class="wrow" data-w="${esc(i.id)}"><button type="button" class="wmain" data-wedit="${esc(i.id)}"><span class="wn">${esc(i.name)}<small>${[i.kind === 'rep' ? 'Replacement' : '', i.year < y0 ? 'Planned for ' + i.year : '', i.max ? 'Up to ' + money0(i.max) : '', i.note ? esc(i.note) : ''].filter(Boolean).join(' · ')}</small></span><span class="wp">${i.price ? (d && d.p ? '<small class="muted">Expected</small> ' : '') + money0(i.price) : '<span class="muted">No price</span>'}</span></button>
+    ${d ? `<p class="wd${hot ? ' hot' : ''}"><b>${esc(d.t)}</b>${d.p ? ` · ${money0(d.p)}${d.src && d.src === d.D.used ? ' used' : ''}` : ''}${d.why ? ` · ${esc(d.why)}` : ''}${d.src ? wishLink(d.src) : ''}</p>` : ''}
+    ${hot ? `<p class="wa"><button type="button" class="btn sm" data-wgot="${esc(i.id)}">I bought it</button><button type="button" class="linkbtn" data-wno="${esc(i.id)}">Not at this price</button></p>` : ''}</div>`;
+}
+function viewWish(el){
+  const W = wishCfg(), y0 = wishY0(); wishPull();
+  const open = wishOpen(), years = [...new Set([y0, y0 + 1, ...open.map(wishYear)])].sort(), R0 = wishRoom(y0), hits = wishHits(), got = W.items.filter(i => i.done).sort((a, b) => a.done.d < b.done.d ? 1 : -1), at = wishD && wishD.at;
+  const fit = y => { const R = wishRoom(y), L = open.filter(i => wishYear(i) === y), cost = L.reduce((t, i) => t + (i.price || 0), 0), over = cost - R.left; return {R, L, cost, over, nop:L.filter(i => !i.price).length}; };
+  const line = (y, F) => !F.R.ready ? 'No income in your budget yet' : F.R.left <= 0 && !F.cost ? 'Nothing left for shopping' : F.over > 0 ? `<span class="bad">${money0(F.over)} over what’s left</span>` : `<span class="good">${money0(-F.over)} to spare</span>`;
+  el.innerHTML = head('Planning', 'Wishlist', '<button class="btn" id="wMany">Add several</button><button class="btn primary" id="wAdd">+ Add item</button>')
+    + `<div class="stack">${hits.length ? `<div class="card" id="wHits"><div class="card-h" style="--dot:var(--v)"><h2>Worth buying now</h2><span class="sub">Checked ${shortDate(at)}</span></div><div class="card-b">${hits.map(x => wishRow(x.i)).join('')}<p class="hint" style="font-size:12.5px;margin:10px 0 0">Open the link and check the price, the exact model and the seller before you buy.</p></div></div>` : ''}
+    <div class="kpis">${kpi('Left for shopping in ' + y0, R0.ready ? (R0.left < 0 ? '−' : '') + money0(Math.abs(R0.left)) : '—', R0.ready ? (R0.used ? money0(R0.used) + ' spent so far' : 'After bills, savings and travel') : 'Set your income on Budget, or type an amount', 'var(--v)', R0.ready && R0.left < 0 ? 'neg' : '')}${(() => { const R = wishRoom(y0 + 1); return kpi('For shopping in ' + (y0 + 1), R.ready ? (R.room < 0 ? '−' : '') + money0(Math.abs(R.room)) : '—', R.own ? 'The amount you set' : 'An estimate from your budget', 'var(--c)', R.ready && R.room < 0 ? 'neg' : ''); })()}${kpi('Travel a year', money0(W.travel || 0), R0.went ? money0(R0.went) + ' spent in ' + y0 : 'Set aside before shopping', 'var(--hol)')}</div>
+    <p class="wtools"><button type="button" class="linkbtn" id="wMoney">Change travel, savings or a year’s amount</button></p>
+    ${years.map(y => { const F = fit(y), late = y > y0 + 1; return `<details class="card wyear" data-wy="${y}"${(ui.wOpen || {})[y] ?? !late ? ' open' : ''}><summary><h2>${y}</h2><span class="wsum">${F.L.length ? `${F.L.length} item${F.L.length === 1 ? '' : 's'}, ${F.cost ? money0(F.cost) : 'no price yet'}` : 'Nothing planned'}<small>${F.L.length || !late ? line(y, F) : ''}</small></span></summary><div class="card-b">
+      ${F.L.sort((a, b) => a.year - b.year || (b.price || 0) - (a.price || 0)).filter(i => !hits.some(x => x.i === i)).map(wishRow).join('') || (F.L.length ? '<p class="hint">Everything for this year is at the top.</p>' : '<p class="hint">Nothing planned for this year.</p>')}
+      ${F.nop ? `<p class="hint">${F.nop} without a price ${F.nop === 1 ? 'isn’t' : 'aren’t'} in the total.</p>` : ''}
+      ${F.R.ready ? `<details class="lifehow"><summary>How ${y} adds up</summary>${wishHow(F.R, y)}${F.R.later && !F.R.own ? `<p class="hint">Your budget is only projected to ${F.R.from}, so later years use that year’s amount. Prices are what you typed, without inflation.</p>` : ''}</details>` : ''}</div></details>`; }).join('')}
+    ${got.length ? `<details class="card wyear" data-wy="got"${(ui.wOpen || {}).got ? ' open' : ''}><summary><h2>Bought</h2><span class="wsum">${got.length} item${got.length === 1 ? '' : 's'}</span></summary><div class="card-b">${got.map(i => `<div class="wrow"><button type="button" class="wmain" data-wedit="${esc(i.id)}"><span class="wn">${esc(i.name)}<small>${shortDate(i.done.d)}, ${i.done.d.slice(0, 4)}${i.done.used ? ' · Used' : ''}${i.price && i.done.paid < i.price ? ' · ' + money0(i.price - i.done.paid) + ' under plan' : ''}</small></span><span class="wp">${money0(i.done.paid)}</span></button></div>`).join('')}</div></details>` : ''}
+    <p class="hint" id="wFoot" style="font-size:12.5px">${at ? `Hermes last checked prices ${shortDate(at)}. ` : PV ? 'Hermes hasn’t checked prices yet. ' : ''}${PV ? `Each week it searches the web for the names of items planned for ${y0} and ${y0 + 1}, and nothing else from your budget. It never buys anything.` : ''}</p></div>`;
+  el.querySelectorAll('.wyear').forEach(d => d.ontoggle = () => { (ui.wOpen = ui.wOpen || {})[d.dataset.wy] = d.open; });
+  $('wAdd').onclick = () => wishEdit(); $('wMany').onclick = wishMany; $('wMoney').onclick = wishMoney;
+  el.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => wishEdit(b.dataset.wedit));
+  el.querySelectorAll('[data-wgot]').forEach(b => b.onclick = () => wishGot(b.dataset.wgot));
+  el.querySelectorAll('[data-wno]').forEach(b => b.onclick = () => { const i = W.items.find(x => x.id === b.dataset.wno), d = wishDeal(i); i.no = d.p; wishSave(); });
+}
+function wishSave(){ touch([], true); closeModal(); render(); wishTell(); }
+const wishAmt = (id, l, v, ph, s) => `<label class="f"><span class="flabel">${l}</span><input type="text" inputmode="decimal" id="${id}" value="${v ? fmtIn(v) : ''}" placeholder="${ph}">${s ? `<small class="muted">${s}</small>` : ''}</label>`;
+const wishRead = id => { const t = $(id).value.trim(); if(!t) return null; const a = parseAmount(t); return Number.isFinite(a) && a >= 0 ? a : NaN; };
+function wishEdit(id){
+  const W = wishCfg(), o = id ? W.items.find(x => x.id === id) : null, i = o || {name:'', year:wishY0() + (THIS_MONTH.slice(5) >= '12' ? 1 : 0), kind:'new', price:0, max:0, used:true, note:''};
+  openModal(`<h3>${o ? 'Edit item' : 'Add an item'}</h3>
+    <label class="f"><span class="flabel">What is it?</span><input type="text" id="wiName" maxlength="120" value="${esc(i.name)}" placeholder="e.g. Sample Headphones Pro 2, black"><small class="muted">Include the model, size or color. Hermes searches for exactly this.</small></label>
+    <div class="row2"><label class="f"><span class="flabel">Year</span><input type="number" id="wiYear" min="${wishY0() - 1}" max="${wishY0() + 40}" value="${i.year}"></label><label class="f"><span class="flabel">Type</span><select id="wiKind"><option value="new"${i.kind === 'new' ? ' selected' : ''}>New to me</option><option value="rep"${i.kind === 'rep' ? ' selected' : ''}>Replaces something I have</option></select></label></div>
+    <div class="row2">${wishAmt('wiPrice', 'Expected price', i.price, '0')}${wishAmt('wiMax', 'Most I’d pay (optional)', i.max, 'No limit')}</div>
+    <label class="check"><input type="checkbox" id="wiUsed"${i.used ? ' checked' : ''}><span>Used or refurbished is fine</span></label>
+    <label class="f"><span class="flabel">Note (optional)</span><input type="text" id="wiNote" maxlength="200" value="${esc(i.note || '')}"><small class="muted">Only for you. Hermes doesn’t see it.</small></label>
+    <p class="status bad" id="wiErr"></p><div class="actions">${o ? '<button class="btn danger left" id="wiDel">Delete</button>' : ''}${o ? `<button class="btn" id="wiGot">${o.done ? 'Not bought after all' : 'I bought it'}</button>` : ''}<button class="btn" id="wiNo">Cancel</button><button class="btn primary" id="wiOk">${o ? 'Save' : 'Add'}</button></div>`, () => {
+    $('wiNo').onclick = closeModal;
+    if(o){ $('wiDel').onclick = e => { if(!e.target.dataset.sure){ e.target.dataset.sure = 1; e.target.textContent = 'Really delete?'; return; } W.items = W.items.filter(x => x !== o); wishSave(); }; $('wiGot').onclick = () => { if(o.done){ delete o.done; return wishSave(); } wishGot(o.id); }; }
+    $('wiOk').onclick = () => { const name = $('wiName').value.trim().replace(/\s+/g, ' '), year = +$('wiYear').value, price = wishRead('wiPrice'), max = wishRead('wiMax');
+      const err = !name ? 'Enter what it is.' : !(year >= wishY0() - 1 && year <= wishY0() + 40) ? 'Enter a year from ' + wishY0() + ' on.' : Number.isNaN(price) || Number.isNaN(max) ? 'Enter prices as numbers, like 249.99.' : ''; if(err){ $('wiErr').textContent = err; return; }
+      const x = o || {id:uid()}; if(o && o.name !== name) delete o.no; Object.assign(x, {name, year, kind:$('wiKind').value, price:price || 0, max:max || 0, used:$('wiUsed').checked, note:$('wiNote').value.trim()}); if(!o) W.items.push(x); (ui.wOpen = ui.wOpen || {})[wishYear(x)] = true; wishSave(); };
+  });
+}
+function wishGot(id){
+  const i = wishCfg().items.find(x => x.id === id), d = wishDeal(i), hot = d && (d.k === 'buy' || d.k === 'used') ? d : null;
+  openModal(`<h3>Bought: ${esc(i.name)}</h3><div class="row2">${wishAmt('wgPaid', 'What you paid', hot ? hot.p : i.price, '0')}<label class="f"><span class="flabel">When</span><input type="date" id="wgDay" value="${TODAY}" max="${TODAY}"></label></div>
+    <label class="check"><input type="checkbox" id="wgUsed"${hot && hot.k === 'used' ? ' checked' : ''}><span>Bought used or refurbished</span></label><p class="hint">This doesn’t add a transaction. The purchase still comes in from your bank as usual, and isn’t counted twice when it’s in your shopping category.</p>
+    <p class="status bad" id="wgErr"></p><div class="actions"><button class="btn" id="wgNo">Cancel</button><button class="btn primary" id="wgOk">Save</button></div>`, () => { $('wgNo').onclick = closeModal;
+    $('wgOk').onclick = () => { const a = wishRead('wgPaid'), day = $('wgDay').value; if(a == null || Number.isNaN(a) || !/^\d{4}-\d\d-\d\d$/.test(day) || day > TODAY){ $('wgErr').textContent = 'Enter what you paid and a day up to today.'; return; } i.done = {d:day, paid:a, used:$('wgUsed').checked}; wishSave(); }; });
+}
+function wishMoney(){
+  const W = wishCfg(), y0 = wishY0(), cats = S.cats.filter(c => !c.income && !c.hh && !isSavCat(c.id)), sel = (id, l, v) => `<label class="f"><span class="flabel">${l}</span><select id="${id}"><option value="">None</option>${cats.map(c => `<option value="${esc(c.id)}"${c.id === v ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`, ys = [...new Set([y0, y0 + 1, ...wishOpen().map(wishYear), ...Object.keys(W.own).map(Number)])].filter(y => y >= y0).sort();
+  openModal(`<h3>Money for shopping</h3><p class="hint" style="margin-top:4px">Each year starts with your take-home pay, then takes out bills and everyday spending, savings and travel.</p>
+    <div class="row2">${wishAmt('wmTravel', 'Travel a year', W.travel, '0')}${wishAmt('wmSave', 'Savings a year', W.save, 'Automatic', 'Blank uses your budget, or your ' + ruleOf().save + '% savings rule.')}</div>
+    <div class="row2">${sel('wmT', 'Travel category', W.tcat)}${sel('wmS', 'Shopping category', W.scat)}</div><p class="hint">These two leave the budget first, so travel and shopping aren’t counted twice.</p>
+    <label class="f"><span class="flabel">Go used when it saves at least</span><div class="unit"><input type="number" id="wmPct" min="5" max="90" value="${W.usedPct}"><span class="u">%</span></div></label>
+    <details class="lifehow"${Object.keys(W.own).length ? ' open' : ''}><summary>Type your own amount for a year</summary><div class="wown">${ys.map(y => wishAmt('wmY' + y, String(y), W.own[y], 'Automatic')).join('')}</div></details>
+    <p class="status bad" id="wmErr"></p><div class="actions"><button class="btn" id="wmNo">Cancel</button><button class="btn primary" id="wmOk">Save</button></div>`, () => { $('wmNo').onclick = closeModal;
+    $('wmOk').onclick = () => { const t = wishRead('wmTravel'), s = wishRead('wmSave'), pct = +$('wmPct').value, own = {}; let bad = Number.isNaN(t) || Number.isNaN(s) || !(pct >= 5 && pct <= 90); for(const y of ys){ const v = wishRead('wmY' + y); if(Number.isNaN(v)) bad = true; else if(v != null) own[y] = v; }
+      if(bad){ $('wmErr').textContent = 'Enter amounts as numbers, and a used saving from 5 to 90%.'; return; } Object.assign(W, {travel:t || 0, save:s, usedPct:pct, own, tcat:$('wmT').value, scat:$('wmS').value}); wishSave(); }; });
+}
+/* several at once: "2027" on its own line starts a year; or put the year on each line. A price needs a $ or a comma or tab before it, so model numbers aren't read as prices */
+function wishParse(text, repFrom){
+  let year = 0; const out = []; for(const raw of String(text).split(/\r?\n/)){ let t = raw.replace(/^[\s•*\-–]+/, '').trim(); if(!t) continue;
+    const h = t.match(/^(20\d\d)\s*:?$/); if(h){ year = +h[1]; continue; }
+    let y = year, price = 0, kind = 'new', m;
+    if(m = t.match(/(?:\s*[,\t]\s*|\s+[-–]\s+|\s+(?=\$)|^(?=\$))\$?\s*(\d[\d,]*(?:\.\d{1,2})?)$/)){ const v = parseAmount(m[1]); if(!(/^20\d\d$/.test(m[1]) && !m[0].includes('$'))){ price = v; t = t.slice(0, m.index).trim(); } }
+    if(m = t.match(/^(20\d\d)[\s,:\t–-]+(?=\S)/)){ y = +m[1]; t = t.slice(m[0].length); } else if(m = t.match(/[\s]*[,\t]\s*(20\d\d)$/)){ y = +m[1]; t = t.slice(0, m.index); }
+    if(/\(?\breplace(ment)?\b\)?/i.test(t)){ kind = 'rep'; t = t.replace(/\s*\(?\breplace(ment)?\b\)?:?\s*/i, ' '); }
+    t = t.replace(/[,\s–-]+$/, '').replace(/\s+/g, ' ').trim().slice(0, 120); if(repFrom && y >= repFrom) kind = 'rep'; out.push({name:t, year:y, price, kind, ok:!!t && y >= wishY0() - 1 && y <= wishY0() + 40}); }
+  return out;
+}
+function wishMany(){
+  openModal(`<h3>Add several items</h3><p class="hint" style="margin-top:4px">One item per line. Put a year on its own line to start that year. Prices are optional and need a $.</p>
+    <label class="f"><span class="flabel">Your list</span><textarea id="wlText" rows="9" placeholder="2027&#10;Sample headphones $250&#10;Sample office chair $400&#10;2034&#10;Sample laptop $1,200"></textarea></label>
+    <label class="f"><span class="flabel">Mark as replacements from this year on (optional)</span><input type="number" id="wlRep" min="2020" max="2100" placeholder="e.g. 2030"></label>
+    <label class="check"><input type="checkbox" id="wlUsed" checked><span>Used or refurbished is fine for these</span></label><div id="wlSee" aria-live="polite"></div>
+    <div class="actions"><button class="btn" id="wlNo">Cancel</button><button class="btn primary" id="wlOk" disabled>Add</button></div>`, () => { let L = []; $('wlNo').onclick = closeModal;
+    const see = () => { L = wishParse($('wlText').value, +$('wlRep').value); const ok = L.filter(x => x.ok), bad = L.filter(x => !x.ok); $('wlOk').disabled = !ok.length || !!bad.length; $('wlOk').textContent = ok.length ? `Add ${ok.length} item${ok.length === 1 ? '' : 's'}` : 'Add';
+      $('wlSee').innerHTML = (bad.length ? `<p class="status bad">Needs a year: ${bad.map(x => esc(x.name || 'a line without a name')).join(', ')}</p>` : '') + (ok.length ? `<div class="wprev">${ok.map(x => `<p><span>${esc(x.name)}${x.kind === 'rep' ? ' <small class="muted">Replacement</small>' : ''}</span><span>${x.year}</span><span>${x.price ? money0(x.price) : '<span class="muted">No price</span>'}</span></p>`).join('')}</div>` : ''); };
+    $('wlText').oninput = $('wlRep').oninput = see;
+    $('wlOk').onclick = () => { const W = wishCfg(), used = $('wlUsed').checked; L.filter(x => x.ok).forEach(x => { W.items.push({id:uid(), name:x.name, year:x.year, kind:x.kind, price:x.price, max:0, used, note:''}); }); wishSave(); }; });
+}
 function lifeNow(){
   const keys = ['you','spouse','income','budget','spend','left','saving'], t = {}; keys.forEach(k => t[k] = 0);
   for(let i = 0; i < 12; i++){ const r = lifeMonth(addMonths(THIS_MONTH, i)); keys.forEach(k => t[k] += r[k]); }
@@ -2661,9 +2819,10 @@ function flowChart(el, D, {detail, onCat}){
 /* ============ views ============ */
 const MODES = {
   budget:{label:'Budgeting', blurb:'Transactions, cash flow, budgets', items:[['overview','Overview'],['transactions','Transactions'],['spending','Spending'],['budget','Budget'],['recurring','Recurring'],['accounts','Accounts']], tabs:['overview','transactions','spending','budget']},
-  plan:{label:'Planning', blurb:'Retirement, future pay, taxes and groceries', items:[['retirement','Retirement'],['future-pay','Future pay'],['tax-refund','Tax refund'],['groceries','Grocery costs'],['life-plan','Life plan']], tabs:['retirement','future-pay','groceries']}
+  plan:{label:'Planning', blurb:'Retirement, future pay, taxes, groceries and wishlist', items:[['retirement','Retirement'],['future-pay','Future pay'],['tax-refund','Tax refund'],['groceries','Grocery costs'],['wishlist','Wishlist'],['life-plan','Life plan']], tabs:['retirement','future-pay','groceries']}
 };
 const ICONS = {
+  wishlist:'<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1"/>',
   overview:'<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   transactions:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   spending:'<path d="M3 7c5 0 6 10 11 10h7M3 17c5 0 6-10 11-10h7"/>',
@@ -2675,7 +2834,7 @@ const ICONS = {
   groceries:'<path d="M3 4h2.5l2.2 10.5a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20.5 7H6.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
   more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'
 };
-const VIEWS = ['overview','transactions','cash-flow','spending','budget','recurring','accounts','retirement','future-pay','tax-refund','groceries','life-plan','data'];
+const VIEWS = ['overview','transactions','cash-flow','spending','budget','recurring','accounts','retirement','future-pay','tax-refund','groceries','wishlist','life-plan','data'];
 const modeOf = v => MODES.plan.items.some(i => i[0] === v) ? 'plan' : v === 'data' ? (ui.mode || 'budget') : 'budget';
 const lastView = (() => { try{ return JSON.parse(localStorage.getItem('ledger-last') || '{}'); }catch(e){ return {}; } })();
 function switchMode(m){
@@ -2727,7 +2886,7 @@ function render(){
   renderNav(v);
   const el = $('view');
   ui.curLens = lensFor(v); btBefore(v, el);
-  withLens(ui.curLens, () => ({overview:viewOverview, transactions:viewTx, 'cash-flow':viewCashflow, spending:viewSpending, budget:viewBudget, recurring:viewRecurring, retirement:viewRetirement, 'future-pay':viewFuturePay, 'tax-refund':viewRefund, groceries:viewGroceries, 'life-plan':viewLifePlan, accounts:viewAccounts, data:viewData})[v](el));
+  withLens(ui.curLens, () => ({overview:viewOverview, transactions:viewTx, 'cash-flow':viewCashflow, spending:viewSpending, budget:viewBudget, recurring:viewRecurring, retirement:viewRetirement, 'future-pay':viewFuturePay, 'tax-refund':viewRefund, groceries:viewGroceries, wishlist:viewWish, 'life-plan':viewLifePlan, accounts:viewAccounts, data:viewData})[v](el));
   const sb = scopeBar(v) + (v === 'overview' ? hhInviteBanner() : '') + (v === 'overview' || v === 'transactions' ? bankBanner() : '') + (v === 'transactions' ? bankPendingCard() : '');
   if(sb){ el.insertAdjacentHTML('afterbegin', sb); wireScope(el); wireHH(el); el.querySelectorAll('[data-bkreview]').forEach(b => b.onclick = bankReview); el.querySelectorAll('[data-pend]').forEach(b => b.onclick = () => editPending(b.dataset.pend)); }
   btAfter(v, el);
@@ -7854,7 +8013,7 @@ function homeData(h){
       {id:'cash', label:'Money in accounts', value:u(cash), note:owed ? 'After ' + u(-owed) + ' owed on cards' : 'Everyday and savings'},
       safe && safe.ready ? {id:'safe', label:'Safe to move', value:u(Math.max(0, safe.R.now)), note:'Without running short in 75 days', until:h.today} : null,
       ...goals.map(a => { const g = goalStatus(a); return {id:'goal-' + String(a.id).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 24), label:a.name, value:u(g.bal), note:'Goal ' + u(a.goal.amt), pct:Math.round(g.pct * 100)}; })],
-      todos:bills.map(b => ({id:b.s.id + '-' + b.d, title:'Pay ' + (b.s.p || 'bill') + ', ' + u(-b.s.a), due:b.d, info:!!b.s.auto})),
+      todos:[...(typeof wishHits === 'function' && S.settings.wish ? wishHits() : []).slice(0, 5).map(x => ({id:'wish-' + x.i.id, title:(x.d.k === 'used' ? 'Worth buying used: ' : 'Worth buying: ') + x.i.name + ', ' + u(x.d.p), due:TODAY, info:true})), ...bills.map(b => ({id:b.s.id + '-' + b.d, title:'Pay ' + (b.s.p || 'bill') + ', ' + u(-b.s.a), due:b.d, info:!!b.s.auto}))],
       chart:{id:'spend', label:'Spending this month', value:u(out(TODAY)) + (tb ? ' of ' + u(tb) : ''), points:pts, days:nDays, goal:Math.round(tb / 100), money:true, note:tb ? u(Math.abs(paceLeft)) + (paceLeft >= 0 ? ' under' : ' over') + ' the budget pace' : 'Set a budget to see your pace', tone:tb ? (paceLeft >= 0 ? 'good' : 'late') : '', until:h.monthEnd}};
   };
   return hhOn() ? withLens('mine', run) : run();

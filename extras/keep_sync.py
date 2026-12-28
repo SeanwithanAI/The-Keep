@@ -2,7 +2,7 @@
 """Send Hermes task names, next run times, project names and the reminder list to The Keep.
 It changes one thing in Hermes: a reminder ticked in The Keep is marked done, through the reminder script's own "done" step.
 Set up once in the Hermes shell:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
-Then the scheduled job runs it. It prints nothing when all is well, never task names, and never sends prompts or results."""
+Then the scheduled job runs it. It also passes on the prices from the weekly wishlist job. It prints nothing when all is well, never task names, and never sends prompts or results."""
 import datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
@@ -120,13 +120,45 @@ def sync(conf, skip=()):
     return r
 
 
+WISH = "Weekly wishlist prices"     # the job whose answer holds prices
+
+
+def wish(conf):
+    """Pass the newest price check on, once. The job itself can only search the web; this is what reaches The Keep."""
+    for name, home in homes():
+        f = home / "cron" / "jobs.json"
+        if not f.exists():
+            continue
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for j in (d["jobs"] if isinstance(d, dict) else d):
+            jid = re.sub(r"[^A-Za-z0-9_.-]", "", str(j.get("id")))
+            runs = sorted((home / "cron" / "output" / jid).glob("*.md")) if j.get("name") == WISH and jid.strip(".") else []
+            if not runs or conf.get("wish") == runs[-1].name:
+                continue
+            text = runs[-1].read_text(encoding="utf-8")
+            conf["wish"] = runs[-1].name        # good or bad, each answer is read once
+            if "## Response" not in text:
+                continue                        # skipped: nothing on the list
+            a = text.rpartition("## Response")[2]
+            try:
+                prices = json.loads(a[a.index("{"):a.rindex("}") + 1])["prices"]
+            except (ValueError, KeyError, TypeError):
+                return "This week's wishlist prices came back in a form The Keep can't read. It will try again next week."
+            try:
+                send(conf, {"day": runs[-1].name[:10], "prices": prices}, "/api/hermes/wish")
+            except urllib.error.HTTPError as e:
+                if e.code != 404:               # 404: The Keep is older than this script
+                    raise
+    return ""
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):   # never carry the key to another address
     def redirect_request(self, *a):
         return None
 
 
-def send(conf, data):
-    req = urllib.request.Request(conf["url"] + "/api/hermes/sync", data=json.dumps(data).encode(), method="POST", headers={
+def send(conf, data, path="/api/hermes/sync"):
+    req = urllib.request.Request(conf["url"] + path, data=json.dumps(data).encode(), method="POST", headers={
         "Content-Type": "application/json", "X-PV": "1", "Authorization": "Bearer " + conf["key"], "User-Agent": "keep-sync"})
     with urllib.request.build_opener(NoRedirect).open(req, timeout=20) as r:
         return json.loads(r.read())
@@ -168,7 +200,14 @@ def main():
     try:
         sync(conf, conf.get("skip") or ())
         conf.update(ok=int(time.time()), said=0)
+        say = ""
+        try:
+            say = wish(conf)
+        except Exception:
+            conf.pop("wish", None)              # try again next time
         save(conf)
+        if say:
+            print(say)
     except Exception as e:
         if time.time() - conf.get("ok", 0) > NAG and not conf.get("said"):
             conf["said"] = 1

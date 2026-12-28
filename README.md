@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk16-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--28-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -311,6 +311,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-28** | **A wishlist with a weekly price check.** Budget has a Wishlist page: what you want to buy by year, what each year leaves for shopping after bills, savings and travel, and whether it fits. A weekly Hermes job can look up prices for this year's and next year's items, and fixed rules say when to buy, go used or wait. Only item names are sent. |
 | **2026-12-27 mk16** | **Simpler Cars and Time off.** Time off has a Calendar part and a Setup part. Cars' Expenses keeps its totals and links to History instead of repeating the same list. Fixed: the year plans in Books and Games now say when you need more titles, not more hours. |
 | **2026-12-27 mk15** | **What this week's food costs.** Health's Shopping page shows about how much the week's meals cost, at the prices you keep in Budget, and names anything without a price. Budget's Groceries page is now called Grocery costs, since the weekly shopping list is in Health. |
 | **2026-12-27 mk14** | **A calmer Health.** Diary, Trends and Targets are split into short parts, and Diary names anything at, over or close to its limit so it isn't missed. Weight shows the latest ten weigh-ins, with the rest one tap away. Fixed: changing the sodium number on Targets no longer removes its limit. |
