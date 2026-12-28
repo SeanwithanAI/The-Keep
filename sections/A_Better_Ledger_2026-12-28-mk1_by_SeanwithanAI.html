@@ -2363,7 +2363,7 @@ const wishHits = () => wishOpen().map(i => ({i, d:wishDeal(i)})).filter(x => x.d
 /* Hermes gets this year's and next year's names, and whether used is fine. Never prices, limits, notes or anything from the budget */
 function wishTell(){ if(!PV || !PV.links || !S.settings || !S.settings.wish) return; const v = JSON.stringify({kind:'wish-list', v:1, items:wishOpen().filter(wishSoon).slice(0, 40).map(i => ({id:i.id, name:i.name, used:!!i.used}))}); if(v !== wishSaid) PV.links.put('wish-list', v).then(() => { wishSaid = v; }, () => {}); }
 async function wishPull(){ if(!PV || !PV.links || Date.now() - wishSeen < 3000) return; wishSeen = Date.now(); wishTell(); let j = null; try{ j = JSON.parse((await PV.links.get('wish-deals')).value || 'null'); }catch(e){ return; }
-  if(!j || j.kind !== 'wish-deals' || !j.items || JSON.stringify(j) === JSON.stringify(wishD)) return; wishD = j; if(route() === 'wishlist' && !$('scrim').classList.contains('open')) render(); }
+  if(!j || j.kind !== 'wish-deals' || !j.items || JSON.stringify(j) === JSON.stringify(wishD)) return; wishD = j; if(window.HomeShare) HomeShare.now(); if(route() === 'wishlist' && !$('scrim').classList.contains('open')) render(); }
 if(PV && PV.links){ setTimeout(wishPull, 1500); document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wishPull(); }); }
 const wishHost = u => { try{ const x = new URL(u); return x.protocol === 'https:' ? x : null; }catch(e){ return null; } };
 const wishLink = s => { const u = s && wishHost(s.url); return u ? ` <a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">See it at ${esc(u.hostname.replace(/^www\./, ''))}</a>` : ''; };
