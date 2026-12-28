@@ -77,6 +77,25 @@ header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:bl
 .mpsl{width:70px;flex:none;font-size:12px;font-weight:700;color:var(--muted)}
 .mpprep{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
 .mpsteps li{margin:6px 0}
+#v-meals{max-width:920px}
+#v-meals button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mptop{display:flex;align-items:center;gap:8px;margin:4px 0 22px;flex-wrap:wrap}.mptop .right{gap:8px}
+.mptabs{display:flex;gap:20px}.mptabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;min-height:44px;font:inherit;font-size:17px;font-weight:600;color:var(--muted)}.mptabs button[aria-pressed=true]{color:var(--text);border-color:var(--accent)}
+.mpwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:520px;margin-bottom:14px}.mpwk button{background:none;border:0;border-radius:12px;padding:8px 0;min-height:56px;font:inherit;color:var(--muted);display:grid;gap:2px;justify-items:center}.mpwk span{font-size:13px}.mpwk b{font-size:17px;font-weight:600;color:var(--text)}.mpwk .td span{color:var(--text);font-weight:600}.mpwk button[aria-pressed=true]{background:var(--tint);color:var(--ontint)}.mpwk button[aria-pressed=true] b{color:var(--ontint)}
+.mpmeal{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:baseline;width:100%;padding:16px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;text-align:left}.mpday .mpmeal:last-child{border-bottom:0}.mpmeal b{font-size:18px;font-weight:600;overflow-wrap:anywhere}.mpmeal b.muted{font-weight:400}.mpmeal:hover b:not(.muted){color:var(--accent2)}
+#v-meals .mpq2{color:var(--muted);font-weight:400}
+.mpnote{margin:12px 0 0;font-size:14px}.mpq{max-width:340px;margin:-6px 0 20px}
+.mpbook{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:28px 40px}.mpbook h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--muted)}
+.mpname{display:block;width:100%;min-height:44px;padding:10px 0;background:none;border:0;color:var(--text);font:inherit;font-size:17px;text-align:left;overflow-wrap:anywhere}.mpname.muted{color:var(--muted)}.mpname:hover{color:var(--accent2)}
+.mpback{min-height:44px;text-decoration:none;font-size:15px}#v-meals .mprec h2{font-size:clamp(28px,4.8vw,42px)!important;line-height:1.15;letter-spacing:-.015em;margin:0;outline:0;overflow-wrap:anywhere}.mpnut{margin:8px 0 0}
+.mpcols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:56px;margin-top:30px;align-items:start}.mphd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:4px}.mphd h3{margin:0;font-size:16px;font-weight:600}
+.mpsv{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}.mpsv button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--text);font-size:20px}.mpsv button:hover:not(:disabled){background:var(--panel2)}.mpsv button:disabled{opacity:.3}
+.mping,.mpdo{list-style:none;margin:0 0 12px;padding:0}.mping button,.mpdo button{display:grid;gap:14px;width:100%;background:none;border:0;color:var(--text);font:inherit;text-align:left;align-items:baseline;overflow-wrap:anywhere}.mping button{grid-template-columns:84px minmax(0,1fr);padding:9px 0;font-size:16px;min-height:44px}.mping .q{font-weight:600}
+.mpdo button{grid-template-columns:22px minmax(0,1fr);padding:11px 0;font-size:17px;line-height:1.6}.mpdo .q{color:var(--muted);font-weight:600}
+.mping [aria-pressed=true],.mpdo [aria-pressed=true]{color:var(--muted)}.mping [aria-pressed=true] span:last-child,.mpdo [aria-pressed=true] span:last-child{text-decoration:line-through}
+.mpnone{max-width:52ch;padding:20px 0}
+@media (max-width:759px){.mpcols{grid-template-columns:minmax(0,1fr);gap:26px;margin-top:20px}.mpmeal{grid-template-columns:78px minmax(0,1fr) auto}.mptop{margin-bottom:16px}}
+@media print{.mptop,.mpsv,#mrChg{display:none!important}}
 .awbar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0}.awbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .awlist{display:flex;flex-direction:column;gap:6px}.awrow{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0}.awrow input{margin-top:3px;accent-color:var(--accent)}
 .lplist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
@@ -430,7 +449,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk5</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk6</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -867,7 +886,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk5', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk6', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -1362,7 +1381,7 @@ function openModal(html){ $('#sheet').innerHTML = html; $('#modal').classList.ad
 window.addEventListener('popstate', () => {
   if (skipPops > 0) { skipPops--; return; }
   if (askDone) askDone(false);
-  if (modalHist) { modalHist = false; closeModal(true); }
+  if (modalHist) { modalHist = false; closeModal(true); } else mpPopped();
 });
 function closeModal(fromBack){
   if (modalHist && fromBack !== true) { modalHist = false; skipPops++; try { history.back(); } catch(e) { skipPops--; } }
@@ -1380,7 +1399,7 @@ function onBack(fn){ const b = $('#sBack'); if (b) b.onclick = fn; }
 let view = 'diary', curDate = todayISO();
 function show(v){
   if (v === 'more' && window.innerWidth >= 760) v = 'targets';
-  view = v; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  mpLeave(); view = v; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   // on phones, My foods and Targets live under More
   $$('#bnav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.dataset.v === 'more' && (v === 'foods' || v === 'targets' || v === 'lifting' || v === 'meals'))));
   $$('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
@@ -2683,23 +2702,6 @@ function wirePlanChips(){
   });
 }
 const mpNum = v => v == null || v === '' ? '' : r1(v);
-function mpRecipe(id, d){
-  const m = mpMeal(id); if (!m) return; mpSync(m);
-  const steps = String(m.steps || '').split('\n').map(s => s.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean), its = mpItems(m);
-  const src = mpNeedsAdjust(m) ? mpTotal(mpDraft(m)) : m;
-  const nut = [['kcal', 'kcal'], ['protein', 'g protein'], ['carbs', 'g carbs'], ['fat', 'g fat'], ['fiber', 'g fiber']].filter(([k]) => src[k] != null && src[k] !== '' && +src[k] > 0).map(([k, u]) => `<b>${r0(src[k])}</b> ${u}`).join(' · ');
-  d = d || curDate; const done = mpLogged(d, m), when = d === todayISO() ? 'today' : fmtDay(d);
-  openModal(head(esc(m.name)) + `<div class="sbody">
-    <p class="small muted" style="margin-top:0">${m.guest ? 'For guests · ' : ''}${esc(mpSlot(m.slot || 'Other'))} · ${r1(+m.times || 0)}× a month</p>
-    ${nut ? `<p class="small" style="margin:4px 0 0">${nut} a serving${mpLinked(m) ? ', from its ingredients' : mpNeedsAdjust(m) ? ', from its ingredients (some guessed)' : ''}</p>` : '<p class="small muted">No nutrition yet. Tap Edit to link its ingredients to foods, so logging it counts.</p>'}
-    <div class="sect">Ingredients (1 serving)</div>
-    ${its.length || (m.ing || []).length ? `<ul class="ltips">${its.map(it => `<li>${esc(fmtAmt(it.q, it.u))} ${esc(FOODS[it.f].name)}</li>`).join('')}${(m.ing || []).map(x => `<li>${esc(x)}${its.length ? ' <span class="tiny muted">(not linked)</span>' : ''}</li>`).join('')}</ul>` : '<p class="small muted">None listed.</p>'}
-    ${steps.length ? `<div class="sect">How to make it</div><ol class="ltips mpsteps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-  </div><div class="sfoot"><button class="btn" id="mrEdit">Edit</button>${(mpItems(m).length || (m.ing || []).length) && !done ? '<button class="btn" id="mrChg">Change, then log</button>' : ''}<button class="btn pri block" id="mrLog" ${done ? 'disabled' : ''}>${done ? '✓ Logged ' + esc(when) : 'Log for ' + esc(when)}</button></div>`);
-  $('#mrEdit').onclick = () => mpEdit(m.id);
-  const ch = $('#mrChg'); if (ch) ch.onclick = () => mpLogEdit(d, m);
-  $('#mrLog').onclick = () => { if (mpNeedsAdjust(m)) mpLogEdit(d, m, m.slot); else { mpLog(d, m); closeModal(); render(); } };
-}
 // "2.88 oz Gluten-free rolled oats" → {q: 2.88, u: 'oz', name: 'Gluten-free rolled oats'}
 function mpParseLine(s){
   const fr = {'¼':.25, '½':.5, '¾':.75, '⅓':1/3, '⅔':2/3}, m = String(s).match(/^\s*(\d+(?:\.\d+)?)?\s*([¼½¾⅓⅔])?\s*(g|kg|oz|lb|lbs|cups?|tbsp|tsp|ml|each|slices?|cans?|scoops?|bars?|pouch(?:es)?|packs?)?\b\.?\s*(.*)$/i);
@@ -2760,19 +2762,6 @@ function mpEdit(id, draft, opt = {}){
     save('main'); render(); mpRecipe(mm.id);
   };
 }
-// a planned slot: see the recipe, log it, or swap it for another meal on that day of the week
-function mpSlotMenu(key, d){
-  const P = MP(), plan = mpPlan(), [dw, sl] = key.split('|'), m = mpMeal(plan[key]), alts = P.meals.filter(x => !x.guest && (x.slot || 'Other') === sl && (!m || x.id !== m.id));
-  if (m && !alts.length) return mpRecipe(m.id, d);
-  openModal(head(MP_FULL[+dw] + ' ' + mpSlot(sl).toLowerCase()) + `<div class="sbody">
-    ${m ? `<p class="small" style="margin-top:0">Planned: <b>${esc(m.name)}</b></p><div class="row" style="gap:8px"><button class="btn sm" id="msRec">See the recipe</button><button class="btn sm pri" id="msLog" ${mpLogged(d, m) ? 'disabled' : ''}>${mpLogged(d, m) ? '✓ Logged' : 'Log it'}</button></div>` : ''}
-    <div class="sect">${m ? 'Swap for' : 'Pick a meal'}</div>
-    <div class="list">${alts.map(x => `<div class="it" data-pick="${x.id}"><div class="grow"><div class="nm">${esc(x.name)}</div><div class="tiny muted">${+x.kcal ? r0(x.kcal) + ' kcal' : ''}${+x.kcal && +x.protein ? ' · ' : ''}${+x.protein ? r0(x.protein) + ' g protein' : ''}</div></div></div>`).join('')}
-      ${m ? '<div class="it" data-pick=""><div class="grow"><div class="nm">Nothing this day</div></div></div>' : ''}</div>
-    <p class="tiny muted">Swaps change this day of the week only.</p></div>`);
-  if (m) { $('#msRec').onclick = () => mpRecipe(m.id, d); $('#msLog').onclick = () => { if (mpNeedsAdjust(m)) mpLogEdit(d, m, sl); else { mpLog(d, m, sl); closeModal(); render(); } }; }
-  $$('#sheet [data-pick]').forEach(b => b.onclick = () => { const auto = mpAuto()[key] || ''; if (b.dataset.pick === auto) delete P.week[key]; else P.week[key] = b.dataset.pick; save('main'); closeModal(); render(); });
-}
 // bring meals over from A Better Ledger: a full backup, or a grocery plan file
 function mpQty(q, unit){
   q = +q || 0; let u = String(unit || '');
@@ -2807,46 +2796,76 @@ function pickLedger(){
   };
   inp.click();
 }
+/* The Keep: a quieter meal plan. "This week" says what's planned, "Cookbook" lists every meal, and a recipe opens as its own page. */
+var mpOpen = null, mpTab = 'week', mpFind = '', mpHist = false; const mpMarks = {};   // crossed-off lines: gone when the page reloads
+function mpLeave(){ mpOpen = null; if (mpHist) { mpHist = false; setTimeout(() => { skipPops++; try { history.back(); } catch(e) { skipPops--; } }, 40); } }   // after a closing window's own step back
+function mpPopped(){ if (!mpHist || !mpOpen) return; mpHist = false; mpOpen = null; if (view === 'meals') renderMeals(); }   // the browser's Back
+function mpRecipe(id, d, key){
+  if (!mpMeal(id)) return; const same = mpOpen && mpOpen.id === id ? mpOpen : null, modal = $('#modal').classList.contains('on');
+  const next = {id, d: d || (same ? same.d : curDate), key: key || (same ? same.key : ''), n: same ? same.n : 1};
+  if (modal) closeModal(); if (view !== 'meals') show('meals'); mpOpen = next;
+  if (!mpHist) setTimeout(() => { if (mpOpen && !mpHist) try { history.pushState({abftRecipe:1}, ''); mpHist = true; } catch(e) {} }, 120);
+  renderMeals(); if (!same) window.scrollTo(0, 0);
+}
+const MP_FR = {'¼':.25, '½':.5, '¾':.75, '⅓':1/3, '⅔':2/3, '⅛':.125}, MP_NUM = '(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?\\s*[¼½¾⅓⅔⅛]?|[¼½¾⅓⅔⅛])';
+function mpVal(s){ s = s.trim(); let m; if ((m = s.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/))) return (+m[1] || 0) + m[2] / (+m[3] || 1); m = s.match(/^(\d+(?:\.\d+)?)?\s*([¼½¾⅓⅔⅛])?$/); return m ? (+m[1] || 0) + (MP_FR[m[2]] || 0) : NaN; }
+function mpSay(v){ const w = Math.floor(v + .02), r = v - w, f = Object.entries(MP_FR).find(([, x]) => Math.abs(x - r) < .02); return f ? (w || '') + f[0] : Math.abs(r) < .03 ? String(w) : String(Math.round(v * 100) / 100); }
+// "2 cups rice" → its amount and its name, with the amount multiplied. A line with no number at the start is left as it is
+function mpLine(s, k){
+  const m = String(s).match(new RegExp('^\\s*(' + MP_NUM + ')(?:\\s*[-–]\\s*(' + MP_NUM + '))?\\s*((?:g|kg|oz|lbs?|cups?|tbsp|tsp|ml|l|each|slices?|cans?|cloves?|scoops?|bars?|pouch(?:es)?|packs?)\\b\\.?)?\\s*(.*)$', 'i'));
+  if (!m || !m[4]) return {a:'', n:String(s).trim(), k:false}; const v = mpVal(m[1]), w = m[2] ? mpVal(m[2]) : null; if (!isFinite(v)) return {a:'', n:String(s).trim(), k:false};
+  return {a:(k === 1 ? m[1].trim() + (m[2] ? '–' + m[2].trim() : '') : mpSay(v * k) + (w ? '–' + mpSay(w * k) : '')) + (m[3] ? ' ' + m[3] : ''), n:m[4].trim(), k:true};
+}
+const mpAlts = (sl, id) => MP().meals.filter(x => !x.guest && (x.slot || 'Other') === sl && x.id !== id);
+function mpSlotMenu(key, d){
+  const P = MP(), [dw, sl] = key.split('|'), m = mpMeal(mpPlan()[key]), alts = mpAlts(sl, m && m.id);
+  openModal(head(MP_FULL[+dw] + ' ' + mpSlot(sl).toLowerCase()) + `<div class="sbody"><div class="list">${alts.map(x => `<button type="button" class="mpname" data-pick="${esc(x.id)}">${esc(x.name)}</button>`).join('')}${m ? '<button type="button" class="mpname muted" data-pick="">Nothing this day</button>' : ''}</div><p class="tiny muted">This changes ${MP_FULL[+dw]}s only.</p></div>`);
+  $$('#sheet [data-pick]').forEach(b => b.onclick = () => { const auto = mpAuto()[key] || '', to = b.dataset.pick; if (to === auto) delete P.week[key]; else P.week[key] = to; save('main');
+    closeModal(); if (mpOpen && mpOpen.key === key) { if (to) { Object.assign(mpOpen, {id:to, n:1}); } else mpLeave(); } render(); });
+}
+function mpPage(el){
+  const o = mpOpen, m = mpMeal(o.id), its = mpItems(m), k = o.n, sl = o.key ? o.key.split('|')[1] : m.slot, done = mpLogged(o.d, m), when = o.d === todayISO() ? 'today' : fmtDay(o.d), mk = mpMarks[m.id] = mpMarks[m.id] || new Set();
+  const steps = String(m.steps || '').split('\n').map(s => s.replace(/^\s*(\d+[.)](?!\d)|[-•*])\s*/, '').trim()).filter(Boolean);
+  const ing = its.map(it => ({a:fmtAmt(it.q * k, it.u), n:FOODS[it.f].name, k:true})).concat((m.ing || []).map(x => mpLine(x, k)));
+  const pro = mpNeedsAdjust(m) ? mpTotal(mpDraft(m)).protein : +m.protein, kc = mpKcal(m), nut = [kc ? r0(kc).toLocaleString() + ' calories' : '', pro > 0 ? r0(pro) + ' g protein' : ''].filter(Boolean).join(' and ');
+  const line = (t, i, html) => `<li><button type="button" data-mk="${t}${i}" aria-pressed="${mk.has(t + i)}">${html}</button></li>`;
+  el.innerHTML = `<div class="mptop"><button type="button" class="linkish mpback" id="mpBack">‹ ${mpTab === 'cook' ? 'Cookbook' : 'This week'}</button><span class="right row"><button class="btn sm" id="mrEdit">Edit</button>${o.key && mpAlts(sl, m.id).length ? '<button class="btn sm" id="mrSwap">Swap</button>' : ''}<button class="btn sm pri" id="mrLog"${done ? ' disabled' : ''}>${done ? 'Logged ' : 'Log for '}${esc(when)}</button></span></div>
+    <article class="mprec"><h2 tabindex="-1">${esc(m.name)}</h2>${nut ? `<p class="muted mpnut">${nut} a serving</p>` : ''}
+    <div class="mpcols"><section><div class="mphd"><h3>Ingredients</h3>${ing.length ? `<span class="mpsv"><button type="button" id="svDn" aria-label="Fewer servings"${k <= 1 ? ' disabled' : ''}>−</button><span aria-live="polite">${k} serving${k === 1 ? '' : 's'}</span><button type="button" id="svUp" aria-label="More servings"${k >= 20 ? ' disabled' : ''}>+</button></span>` : ''}</div>
+      ${ing.length ? `<ul class="mping">${ing.map((x, i) => line('i', i, `<span class="q">${esc(x.a)}</span><span>${esc(x.n)}</span>`)).join('')}</ul>${k > 1 && ing.some(x => !x.k) ? '<p class="small muted">Lines without an amount stay the same.</p>' : ''}${done ? '' : '<button type="button" class="linkish small mpq2" id="mrChg">Made it differently? Change it, then log</button>'}` : '<p class="muted">None yet. Tap Edit to add them.</p>'}</section>
+    <section><div class="mphd"><h3>Steps</h3></div>${steps.length ? `<ol class="mpdo">${steps.map((s, i) => line('s', i, `<span class="q">${i + 1}</span><span>${esc(s)}</span>`)).join('')}</ol>${k > 1 ? '<p class="small muted">Amounts inside the steps don’t change with servings.</p>' : ''}` : '<p class="muted">None yet. Tap Edit to add them.</p>'}</section></div></article>`;
+  $('#mpBack').onclick = () => { mpLeave(); renderMeals(); window.scrollTo(0, 0); }; $('#mrEdit').onclick = () => mpEdit(m.id);
+  const sw = $('#mrSwap'), ch = $('#mrChg'), dn = $('#svDn'), up = $('#svUp'), sv = (n, id) => { o.n = n; renderMeals(); const b = $(id); if (b && !b.disabled) b.focus(); }; if (sw) sw.onclick = () => mpSlotMenu(o.key, o.d); if (ch) ch.onclick = () => mpLogEdit(o.d, m, sl); if (dn) { dn.onclick = () => sv(k - 1, '#svDn'); up.onclick = () => sv(k + 1, '#svUp'); }
+  $('#mrLog').onclick = () => { if (mpNeedsAdjust(m)) mpLogEdit(o.d, m, sl); else { mpLog(o.d, m, sl); renderMeals(); } };
+  $$('[data-mk]', el).forEach(b => b.onclick = () => { const t = b.dataset.mk; if (!mk.delete(t)) mk.add(t); b.setAttribute('aria-pressed', mk.has(t)); });
+}
 let mpSel = null;
 function renderMeals(){
-  MP().meals.forEach(mpSync);
-  const P = MP(), el = $('#v-meals'), plan = mpPlan(), td = mpDow(todayISO());
-  if (mpSel == null) mpSel = mpDow(curDate);
-  const mon = addDays(todayISO(), -td), dsel = addDays(mon, mpSel);
-  let h = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Meal plan</h2><button class="btn pri right" id="mpAdd">+ Add meal</button></div>`;
+  MP().meals.forEach(mpSync); const P = MP(), el = $('#v-meals'); if (mpOpen && !mpMeal(mpOpen.id)) mpLeave(); if (mpOpen) return mpPage(el);
+  const plan = mpPlan(), td = mpDow(todayISO()); if (mpSel == null) mpSel = mpDow(curDate); const mon = addDays(todayISO(), -td), dsel = addDays(mon, mpSel);
   if (!P.meals.length) {
-    el.innerHTML = h + `<div class="panel"><h3 style="margin:0 0 6px">Plan what you eat</h3><p class="small muted" style="margin:0 0 10px">Add your go-to meals with their recipe, calories and protein, and how many times a month you have each. Your week fills itself in, and each day's planned meals sit in your diary, one tap to log. Using A Better Ledger's grocery plan? Bring its meals over from a backup or plan file.</p>
-      <div class="row" style="gap:8px"><button class="btn sm pri" id="mpImp">Import from A Better Ledger</button><button class="btn sm" id="mpNew">Add a meal</button></div></div>`;
-    $('#mpAdd').onclick = $('#mpNew').onclick = () => mpEdit(null); $('#mpImp').onclick = pickLedger; return;
+    el.innerHTML = `<div class="mpnone"><h2>Plan what you eat</h2><p class="muted">Add the meals you make most, with their ingredients and steps. Your week fills itself in from how often you have each one.</p><div class="row" style="gap:8px"><button class="btn pri" id="mpNew">Add a meal</button><button class="btn" id="mpImp">Import from Budget’s groceries</button></div></div>`;
+    $('#mpNew').onclick = () => mpEdit(null); $('#mpImp').onclick = pickLedger; return;
   }
-  // this week
-  const prep = P.meals.filter(m => new RegExp('^\\s*' + MP_FULL[mpSel] + '\\b', 'im').test(m.steps || ''));
-  let kc = 0, pr = 0;
-  const rows = MP_SLOTS.map(sl => {
-    const k = mpSel + '|' + sl, m = mpMeal(plan[k]), alts = P.meals.filter(x => !x.guest && (x.slot || 'Other') === sl);
-    if (!m && !alts.length) return '';
-    if (m) { kc += mpKcal(m); pr += +m.protein || 0; }
-    const done = m && mpLogged(dsel, m);
-    return `<div class="it" data-slot="${k}"><span class="mpsl">${mpSlot(sl)}</span><div class="grow"><div class="nm">${m ? esc(m.name) : '<span class="muted">Nothing planned</span>'}</div>${m && alts.length > 1 ? '<div class="tiny muted">Tap for the recipe, or to swap</div>' : ''}</div><span class="small num ${done ? '' : 'muted'}">${done ? '✓ ' : ''}${m && mpKcal(m) ? r0(mpKcal(m)) + ' kcal' : ''}</span></div>`;
-  }).join('');
-  const tgt = targets(), guests = P.meals.filter(m => m.guest);
-  h += `<div class="panel"><h3 style="margin:0 0 8px">This week</h3>
-    <div class="mpdays">${MP_DAY.map((n, i) => `<button data-mpd="${i}" class="${i === mpSel ? 'on' : ''}${i === td ? ' td' : ''}"><b>${n}</b><small>${i === td ? 'Today' : parseISO(addDays(mon, i)).getDate()}</small></button>`).join('')}</div>
-    ${prep.length ? `<div class="mpprep"><b>Prep day.</b> Make ahead: ${prep.map(m => `<button class="linkish" data-rec="${m.id}">${esc(m.name)}</button>`).join(', ')}.</div>` : ''}
-    <div class="list">${rows}</div>
-    <div class="row tiny muted" style="margin-top:6px">${MP_FULL[mpSel]}: ${r0(kc).toLocaleString()} kcal of ${r0(tgt.kcal.min).toLocaleString()} · ${r0(pr)} g protein of ${r0(tgt.protein.min)} g${Object.keys(P.week).length ? '<button class="linkish right" id="mpUndo">Undo my swaps</button>' : ''}</div>
-    ${guests.length ? `<p class="tiny muted" style="margin:6px 0 0">For guests: ${guests.map(m => esc(m.name)).join(', ')}.</p>` : ''}</div>`;
-  // recipes
-  const order = m => { const i = MP_SLOTS.indexOf(m.slot); return i < 0 ? 9 : i; };
-  h += `<div class="panel"><h3 style="margin:0 0 6px">Meals</h3><div class="list">${[...P.meals].sort((a, b) => order(a) - order(b)).map(m => `<div class="it" data-rec="${m.id}"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="tiny muted">${m.guest ? 'For guests' : esc(mpSlot(m.slot || 'Other'))} · ${r1(+m.times || 0)}× a month${+m.protein ? ' · ' + r0(m.protein) + ' g protein' : ''}</div></div><span class="small num">${mpKcal(m) ? r0(mpKcal(m)) + ' kcal' : ''}</span></div>`).join('')}</div></div>
-    <p class="tiny muted">Each day's planned meals also show under your diary meals: tap to log, or ✎ to swap an ingredient first. Your shopping list and grocery costs stay in A Better Ledger. <button class="linkish" id="mpImp">Import meals from A Better Ledger</button></p>`;
-  el.innerHTML = h;
-  $('#mpAdd').onclick = () => mpEdit(null);
-  $('#mpImp').onclick = pickLedger;
-  $$('[data-mpd]', el).forEach(b => b.onclick = () => { mpSel = +b.dataset.mpd; renderMeals(); });
-  $$('[data-slot]', el).forEach(r => r.onclick = () => mpSlotMenu(r.dataset.slot, dsel));
+  const slotOf = m => MP_SLOTS.includes(m.slot) ? m.slot : 'Other'; let h = `<div class="mptop"><div class="mptabs" role="group" aria-label="Meal plan">${[['week', 'This week'], ['cook', 'Cookbook']].map(([k, n]) => `<button type="button" data-mt="${k}" aria-pressed="${mpTab === k}">${n}</button>`).join('')}</div><button class="btn sm right" id="mpAdd">Add meal</button></div>`;
+  if (mpTab === 'week') {
+    const prep = P.meals.filter(m => new RegExp('^\\s*(?:\\d+[.)]|[-•*])?\\s*' + MP_FULL[mpSel] + '\\b', 'im').test(m.steps || '')); let kc = 0, pr = 0;
+    const rows = MP_SLOTS.map(sl => { const k = mpSel + '|' + sl, m = mpMeal(plan[k]); if (!m && !mpAlts(sl).length) return ''; if (m) { kc += mpKcal(m); pr += +m.protein || 0; }
+      return `<button type="button" class="mpmeal" data-slot="${k}"><span class="muted">${mpSlot(sl)}</span><b${m ? '' : ' class="muted"'}>${m ? esc(m.name) : 'Nothing planned'}</b>${m && mpLogged(dsel, m) ? '<span class="muted small">Logged</span>' : ''}</button>`; }).join('');
+    h += `<div class="mpwk">${MP_DAY.map((n, i) => `<button type="button" data-mpd="${i}" aria-pressed="${i === mpSel}" aria-label="${MP_FULL[i]}${i === td ? ', today' : ''}"${i === td ? ' class="td"' : ''}><span>${i === td ? 'Today' : n}</span><b>${parseISO(addDays(mon, i)).getDate()}</b></button>`).join('')}</div>
+      <div class="mpday">${rows}</div>${prep.length ? `<p class="mpnote">Make ahead: ${prep.map(m => `<button type="button" class="linkish" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join(', ')}</p>` : ''}
+      <p class="mpnote muted">${kc ? `${r0(kc).toLocaleString()} calories${pr ? ` and ${r0(pr)} g protein` : ''} planned` : ''}${Object.keys(P.week).length ? `${kc ? '. ' : ''}<button type="button" class="linkish" id="mpUndo">Undo my swaps</button>` : ''}</p>`;
+  } else {
+    const f = mpFind.trim().toLowerCase(), hit = m => !f || m.name.toLowerCase().includes(f) || (m.ing || []).some(x => x.toLowerCase().includes(f)) || mpItems(m).some(it => FOODS[it.f].name.toLowerCase().includes(f));
+    const groups = MP_SLOTS.map(sl => [mpSlot(sl), P.meals.filter(m => !m.guest && slotOf(m) === sl)]).concat([['For guests', P.meals.filter(m => m.guest)]]).map(([n, L]) => [n, L.filter(hit).sort((a, b) => a.name.localeCompare(b.name))]).filter(g => g[1].length);
+    h += `${P.meals.length > 6 ? `<input type="search" id="mpQ" class="mpq" placeholder="Find a meal or ingredient" aria-label="Find a meal or ingredient" value="${esc(mpFind)}">` : ''}<div class="mpbook">${groups.map(([n, L]) => `<section><h3>${n}</h3>${L.map(m => `<button type="button" class="mpname" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</section>`).join('') || '<p class="muted">No meals match that.</p>'}</div><p class="mpnote"><button type="button" class="linkish small" id="mpImp">Import meals from a file</button></p>`;
+  }
+  el.innerHTML = h; $('#mpAdd').onclick = () => mpEdit(null); const imp = $('#mpImp'), u = $('#mpUndo'), q = $('#mpQ'); if (imp) imp.onclick = pickLedger; if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
+  if (q) q.oninput = () => { mpFind = q.value; const at = q.selectionStart; renderMeals(); const n = $('#mpQ'); n.focus(); try { n.setSelectionRange(at, at); } catch(e) {} };
+  $$('[data-mt]', el).forEach(b => b.onclick = () => { mpTab = b.dataset.mt; mpFind = ''; renderMeals(); $(`[data-mt="${mpTab}"]`).focus(); });
+  $$('[data-mpd]', el).forEach(b => b.onclick = () => { mpSel = +b.dataset.mpd; renderMeals(); $(`[data-mpd="${mpSel}"]`).focus(); });
+  $$('[data-slot]', el).forEach(r => r.onclick = () => { const id = plan[r.dataset.slot]; if (id) mpRecipe(id, dsel, r.dataset.slot); else mpSlotMenu(r.dataset.slot, dsel); });
   $$('[data-rec]', el).forEach(r => r.onclick = () => mpRecipe(r.dataset.rec, dsel));
-  const u = $('#mpUndo'); if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
 }
 
 // ---------- Apple Watch workouts, from the Health app's "Export All Health Data" (export.zip, or the export.xml inside it) ----------
