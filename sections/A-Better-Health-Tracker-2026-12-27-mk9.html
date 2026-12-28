@@ -77,6 +77,12 @@ header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:bl
 .mpsl{width:70px;flex:none;font-size:12px;font-weight:700;color:var(--muted)}
 .mpprep{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
 .mpsteps li{margin:6px 0}
+.htseg{margin:0 0 16px}.htseg button{min-height:40px;padding:8px 14px;font-size:14px}
+#v-diary[data-ht=food] [data-hp=nut],#v-diary[data-ht=nut] [data-hp=food],#v-trends[data-ht=cal] [data-hp]:not([data-hp=cal]),#v-trends[data-ht=nut] [data-hp]:not([data-hp=nut]),#v-trends[data-ht=body] [data-hp]:not([data-hp=body]),#v-targets[data-ht=you] [data-hp]:not([data-hp=you]),#v-targets[data-ht=mac] [data-hp]:not([data-hp=mac]),#v-targets[data-ht=vit] [data-hp]:not([data-hp=vit]){display:none}
+#v-diary[data-ht=nut] .dgrid{display:block}
+@media(min-width:960px){#v-diary[data-ht=nut] .dcol .ngrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.htflag{margin:10px 0 0;border-top:1px solid var(--line);padding-top:4px}.htflag button{background:none;border:0;padding:10px 0;min-height:44px;font:inherit;font-size:14px;color:var(--text);text-align:left;width:100%}.htflag b{color:var(--st-r-ink)}
+@media (max-width:480px){.htseg button{flex:1 1 auto;padding:8px 8px;font-size:13px}}
 #v-meals{max-width:920px}
 #v-meals button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mptop{display:flex;align-items:center;gap:8px;margin:4px 0 22px;flex-wrap:wrap}.mptop .right{gap:8px}
@@ -455,7 +461,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk8</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk9</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -892,7 +898,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk8', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk9', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -1372,7 +1378,7 @@ function targets(kcalBudget){
   t.transFat = {max: 2}; t.cholesterol = {max: 300}; t.caffeine = {max: 400}; t.alcohol = {max: s.sex === 'female' ? 14 : 28};
   for (const id in RDI) { const v = rdi(id, s.sex, s.age); if (v != null) t[id] = {min:v}; }
   t.sodium = {min:1500, max:2300};
-  for (const id in s.overrides) { const o = s.overrides[id]; if (o && (o.min != null || o.max != null)) t[id] = {min:o.min ?? null, max:o.max ?? null}; }
+  for (const id in s.overrides) { const o = s.overrides[id]; if (o && (o.min != null || o.max != null)) t[id] = id === 'sodium' ? {min:Math.min(1500, o.max ?? o.min), max:o.max ?? o.min} : {min:o.min ?? null, max:o.max ?? null}; }
   return t;
 }
 // today's energy budget: the target, plus exercise if you count it
@@ -1405,7 +1411,7 @@ function onBack(fn){ const b = $('#sBack'); if (b) b.onclick = fn; }
 let view = 'diary', curDate = todayISO();
 function show(v){
   if (v === 'more' && window.innerWidth >= 760) v = 'targets';
-  mpLeave(); view = v; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  mpLeave(); view = v; delete htOn[v]; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   // on phones, My foods and Targets live under More
   $$('#bnav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.dataset.v === 'more' && (v === 'foods' || v === 'targets' || v === 'lifting' || v === 'meals'))));
   $$('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
@@ -1513,16 +1519,15 @@ function renderDiary(){
     <div class="wk">${wk.map(x => `<button data-day="${x}" class="${x === d ? 'on' : ''} ${x === todayISO() ? 'today' : ''} ${dayHasData(DAYS[x]) ? 'has' : ''} ${x > todayISO() ? 'future' : ''}" aria-label="${fmtDay(x, {weekday:'long', month:'long', day:'numeric'})}"><span class="l">${fmtDay(x, {weekday:'narrow'})}</span><span class="n">${parseISO(x).getDate()}</span><span class="dot"></span></button>`).join('')}</div>`;
   if (!M.onboarded) h += `<div class="note" style="margin-bottom:12px"><b>Welcome!</b> Set your targets first so the numbers mean something: age, height, weight and goal. <button class="btn sm pri" id="goSetup" style="margin-left:6px">Set my targets</button> <button class="linkish small" id="skipSetup">Later</button></div>`;
   const burnedAll = r0(tdee() + bu), rem = Math.max(0, left), simple = (frac, col) => { const R = 42, C = 2 * Math.PI * R; return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--track)" stroke-width="10"/><circle cx="50" cy="50" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.max(0, Math.min(1, frac)) * C} ${C}"/></svg>`; };
-  h += `<div class="sect">Energy summary<span class="right">${goalChip()}</span></div>
-  <div class="panel"><div class="esum">
+  h += `<div class="sect" data-hp="food">Energy summary<span class="right">${goalChip()}</span></div>
+  <div class="panel" data-hp="food"><div class="esum">
     <div><div class="ring">${ringSVG(t, B)}<div class="c"><b class="num" ${kst.ink ? `style="color:${kst.ink}"` : ''}>${r0(t.kcal).toLocaleString()}</b><span>kcal</span></div></div><div class="lbl">Consumed</div></div>
     <div><div class="ring">${simple(burnedAll ? 1 : 0, 'var(--st-o)')}<div class="c"><b class="num">${burnedAll.toLocaleString()}</b><span>kcal</span></div></div><div class="lbl">Burned</div></div>
     <div><div class="ring">${simple(B ? rem / B : 0, left < 0 ? 'var(--st-r)' : 'var(--accent)')}<div class="c"><b class="num" style="color:${kst.ink || 'var(--accent2)'}">${r0(Math.abs(left)).toLocaleString()}</b><span>${left < 0 ? 'over' : 'left'}</span></div></div><div class="lbl">Remaining</div></div>
   </div>
-  ${kst.lvl === 'r' || kst.lvl === 'o' ? `<div class="stopnote l-${kst.lvl}">${kst.lvl === 'r' ? '⛔' : '⚠'} ${esc(kst.note)}</div>` : ''}
   <div class="tgrid">${bar('kcal', 'Energy', t.kcal || 0, {min: B}, 'kcal', 'var(--accent)')}${bar('protein', 'Protein', t.protein || 0, tg.protein, 'g', 'var(--pro)')}${bar('carbs', 'Carbs', t.carbs || 0, tg.carbs, 'g', 'var(--carb)', {sub: 'net ' + r0(net) + ' g'})}${bar('fat', 'Fat', t.fat || 0, tg.fat, 'g', 'var(--fat)')}</div>
-  <div class="energyline"><span>Target <b>${calTarget().toLocaleString()}</b></span>${bu ? `<span>Exercise <b>${r0(bu)}</b>${S().exerciseBudget ? '' : ' (not added)'}</span>` : ''}${t.alcohol ? `<span>Alcohol <b>${r1(t.alcohol)} g</b></span>` : ''}<span>Fiber <b>${r1(t.fiber)}</b> / ${r0(tg.fiber.min)} g</span><span>Split ${macroSplit(t)}</span></div></div>`;
-  h += `<div class="dgrid"><div class="dcol"><div class="sect">Diary</div>`;
+  <div class="energyline"><span>Target <b>${calTarget().toLocaleString()}</b></span>${bu ? `<span>Exercise <b>${r0(bu)}</b>${S().exerciseBudget ? '' : ' (not added)'}</span>` : ''}${t.alcohol ? `<span>Alcohol <b>${r1(t.alcohol)} g</b></span>` : ''}<span>Fiber <b>${r1(t.fiber)}</b> / ${r0(tg.fiber.min)} g</span><span>Split ${macroSplit(t)}</span></div>${htFlags(t, tg)}</div>`;
+  h += `<div class="dgrid"><div class="dcol" data-hp="food"><div class="sect">Diary</div>`;
   S().meals.forEach((name, mi) => {
     const es = dd.e.map((e, i) => ({e, i})).filter(x => x.e.m === mi).sort((a, b) => (a.e.t || '').localeCompare(b.e.t || ''));
     const mt = mealTotals(d, mi);
@@ -1540,13 +1545,13 @@ function renderDiary(){
   h += `</div><div class="dcol">`;
   // water
   const wt = S().waterTarget || 2000, step = S().waterStep || 250, cups = Math.max(1, Math.round(wt / step)), w = dd.w || 0;
-  h += `<div class="sect">Water</div><div class="panel waterbox"><div class="row"><b style="color:var(--water)">${icon('drop', 20)}</b><span class="muted small num">${volShow(w)} / ${volShow(wt)} ${volUnit()}</span><span class="right row"><button class="btn sm" id="wMinus" aria-label="Less water">−</button><button class="btn sm pri" id="wPlus">+ ${volShow(step)} ${volUnit()}</button><button class="btn sm" id="wSet">Set</button></span></div>
+  h += `<div class="sect" data-hp="food">Water</div><div class="panel waterbox" data-hp="food"><div class="row"><b style="color:var(--water)">${icon('drop', 20)}</b><span class="muted small num">${volShow(w)} / ${volShow(wt)} ${volUnit()}</span><span class="right row"><button class="btn sm" id="wMinus" aria-label="Less water">−</button><button class="btn sm pri" id="wPlus">+ ${volShow(step)} ${volUnit()}</button><button class="btn sm" id="wSet">Set</button></span></div>
     <div class="cups">${Array.from({length: Math.min(24, Math.max(cups, Math.ceil(w / step)))}, (_, i) => `<div class="cup"><i style="height:${Math.max(0, Math.min(1, (w - i * step) / step)) * 100}%"></i></div>`).join('')}</div></div>`;
   // nutrient targets
   const thin = dd.e.filter(e => { const f = FOODS[e.f]; return f && Object.keys(f.n || {}).length < 12; }).length;
-  h += `<div class="sect">Nutrient targets<span class="right small">tap one to see its sources</span></div><div class="panel"><div class="row" style="display:none"></div>${thin ? `<p class="tiny muted" style="margin:6px 0 0">${thin} of today's ${dd.e.length} foods list only the basics, so vitamin and mineral totals may read low. USDA foods list them all.</p>` : ''}${nutrientTargetsHTML(t, tg)}</div>`;
+  h += `<div class="sect" data-hp="nut">Nutrient targets<span class="right small">tap one to see its sources</span></div><div class="panel" data-hp="nut"><div class="row" style="display:none"></div>${thin ? `<p class="tiny muted" style="margin:6px 0 0">${thin} of today's ${dd.e.length} foods list only the basics, so vitamin and mineral totals may read low. USDA foods list them all.</p>` : ''}${nutrientTargetsHTML(t, tg)}</div>`;
   // note and day tools
-  h += `<div class="panel"><label class="f" style="margin-top:0" for="dNote">Note for this day</label><textarea id="dNote" placeholder="How you felt, hunger, sleep, anything worth remembering…">${esc(dd.note || '')}</textarea>
+  h += `<div class="panel" data-hp="food"><label class="f" style="margin-top:0" for="dNote">Note for this day</label><textarea id="dNote" placeholder="How you felt, hunger, sleep, anything worth remembering…">${esc(dd.note || '')}</textarea>
     <div class="row" style="margin-top:10px"><button class="btn sm" id="dDone">${dd.done ? '✓ Day complete' : 'Mark day complete'}</button><button class="btn sm" id="dCopyPrev">Copy ${esc(fmtDay(addDays(d, -1), {weekday:'short'}))}'s food</button><button class="btn sm" id="dForClaude">Copy day for AI</button></div></div>`;
   h += `</div></div>`;
   $('#v-diary').innerHTML = h;
@@ -3484,19 +3489,19 @@ function renderTrends(){
   const short = d => fmtDay(d, trRange > 60 ? {month:'short'} : {month:'numeric', day:'numeric'});
   let h = `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Trends</h2><div class="seg right" id="trR">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],[365,'1 year']].map(([k, l]) => `<button data-r="${k}" class="${trRange === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
   if (!logged.length) { $('#v-trends').innerHTML = h + '<div class="panel empty">Log a few days of food and your trends show up here.</div>'; wireTr(); return; }
-  h += `<div class="stats"><div class="stat"><div class="l">Avg calories</div><div class="v num">${r0(avg('kcal')).toLocaleString()}</div><div class="s">target ${calTarget().toLocaleString()}</div></div>
+  h += `<div class="stats" data-hp="cal"><div class="stat"><div class="l">Avg calories</div><div class="v num">${r0(avg('kcal')).toLocaleString()}</div><div class="s">target ${calTarget().toLocaleString()}</div></div>
     <div class="stat"><div class="l">Avg protein</div><div class="v num">${r0(avg('protein'))} g</div><div class="s">target ${r0(tg.protein.min)} g</div></div>
     <div class="stat"><div class="l">Days logged</div><div class="v num">${logged.length}<span class="small muted"> / ${ds.length}</span></div><div class="s">${r0(within / n * 100)}% within 10% of budget</div></div>
     <div class="stat"><div class="l">Avg split</div><div class="v" style="font-size:16px">${macroSplit({protein: avg('protein'), carbs: avg('carbs'), fat: avg('fat')})}</div></div></div>`;
   const lab = ds.map(short), tip = ds.map(d => fmtDay(d));
-  h += `<div class="panel"><b>Calories</b>${chartHTML({id:'trK', title:'Calories per day', labels: lab, tipLabels: tip, unit:'kcal', target: calTarget(), series:[{name:'Calories', color:'var(--accent)', type:'bar', vals: per.map(t => t.kcal ? r0(t.kcal) : null)}]})}</div>`;
-  h += `<div class="panel"><b>Macros (g)</b>${chartHTML({id:'trM', title:'Macros per day', labels: lab, tipLabels: tip, unit:'g', series:[{name:'Protein', color:'var(--pro)', vals: per.map(t => t.kcal ? r0(t.protein) : null), dots: trRange <= 30}, {name:'Carbs', color:'var(--carb)', vals: per.map(t => t.kcal ? r0(t.carbs) : null), dots: trRange <= 30}, {name:'Fat', color:'var(--fat)', vals: per.map(t => t.kcal ? r0(t.fat) : null), dots: trRange <= 30}]})}</div>`;
+  h += `<div class="panel" data-hp="cal"><b>Calories</b>${chartHTML({id:'trK', title:'Calories per day', labels: lab, tipLabels: tip, unit:'kcal', target: calTarget(), series:[{name:'Calories', color:'var(--accent)', type:'bar', vals: per.map(t => t.kcal ? r0(t.kcal) : null)}]})}</div>`;
+  h += `<div class="panel" data-hp="cal"><b>Macros (g)</b>${chartHTML({id:'trM', title:'Macros per day', labels: lab, tipLabels: tip, unit:'g', series:[{name:'Protein', color:'var(--pro)', vals: per.map(t => t.kcal ? r0(t.protein) : null), dots: trRange <= 30}, {name:'Carbs', color:'var(--carb)', vals: per.map(t => t.kcal ? r0(t.carbs) : null), dots: trRange <= 30}, {name:'Fat', color:'var(--fat)', vals: per.map(t => t.kcal ? r0(t.fat) : null), dots: trRange <= 30}]})}</div>`;
   const wts = ds.map(d => { const w = M.weights.find(x => x.d === d); return w ? r1(metric() ? w.kg : w.kg * KG_LB) : null; });
-  if (wts.some(v => v != null)) { const tr = trendSeries(ds); h += `<div class="panel"><b>Weight (${wUnit()})</b>${chartHTML({id:'trW', title:'Weight', labels: lab, tipLabels: tip, unit: wUnit(), series:[{name:'Weigh-in', color:'var(--blue)', vals: wts, dots:true, type:'line'}, {name:'Trend', color:'var(--accent)', type:'line', vals: tr}]})}</div>`; }
+  if (wts.some(v => v != null)) { const tr = trendSeries(ds); h += `<div class="panel" data-hp="body"><b>Weight (${wUnit()})</b>${chartHTML({id:'trW', title:'Weight', labels: lab, tipLabels: tip, unit: wUnit(), series:[{name:'Weigh-in', color:'var(--blue)', vals: wts, dots:true, type:'line'}, {name:'Trend', color:'var(--accent)', type:'line', vals: tr}]})}</div>`; }
   const water = ds.map(d => DAYS[d] && DAYS[d].w ? r1(metric() ? DAYS[d].w : DAYS[d].w / 29.5735) : null);
-  if (water.some(v => v)) h += `<div class="panel"><b>Water (${volUnit()})</b>${chartHTML({id:'trWa', title:'Water', labels: lab, tipLabels: tip, unit: volUnit(), target: r1(metric() ? S().waterTarget : S().waterTarget / 29.5735), series:[{name:'Water', color:'var(--water)', type:'bar', vals: water}]})}</div>`;
-  h += `<div class="panel"><div class="row"><b>Average nutrients</b><span class="small muted">per logged day</span></div>${nutrientTargetsHTML(T, tg, n)}</div>`;
-  h += `<div class="panel"><b>Most logged foods</b><table class="t" style="margin-top:6px">${topFoods(logged).map(x => `<tr><td>${esc(x.f.name)}</td><td class="n">${x.c}×</td><td class="n">${r0(x.k).toLocaleString()} kcal</td></tr>`).join('')}</table></div>`;
+  if (water.some(v => v)) h += `<div class="panel" data-hp="body"><b>Water (${volUnit()})</b>${chartHTML({id:'trWa', title:'Water', labels: lab, tipLabels: tip, unit: volUnit(), target: r1(metric() ? S().waterTarget : S().waterTarget / 29.5735), series:[{name:'Water', color:'var(--water)', type:'bar', vals: water}]})}</div>`;
+  h += `<div class="panel" data-hp="nut"><div class="row"><b>Average nutrients</b><span class="small muted">per logged day</span></div>${nutrientTargetsHTML(T, tg, n)}</div>`;
+  h += `<div class="panel" data-hp="cal"><b>Most logged foods</b><table class="t" style="margin-top:6px">${topFoods(logged).map(x => `<tr><td>${esc(x.f.name)}</td><td class="n">${x.c}×</td><td class="n">${r0(x.k).toLocaleString()} kcal</td></tr>`).join('')}</table></div>`;
   h += `<div class="row"><button class="btn sm" id="trCsv">Download this range (.csv)</button><button class="btn sm" id="trClaude">Copy ${trRange === 7 ? 'week' : 'range'} summary for AI</button></div>`;
   $('#v-trends').innerHTML = h; wireTr(); wireCharts();
   $$('#v-trends [data-grp]').forEach(b => b.onclick = () => { const g = b.dataset.grp; S().ntOpen[g] = !S().ntOpen[g]; save('main'); renderTrends(); });
@@ -3582,8 +3587,9 @@ function renderWeight(){
   if (end && gp.atPace) series.push({name:'Current pace', color:'var(--fat)', type:'line', dash:true, vals: lineTo(gp.pace, gp.atPace)});
   h += `<div class="panel">${gp && (gp.planned || gp.atPace) ? `<div class="seg" id="wProj" style="margin-bottom:8px"><button data-p="0" class="${wShowProj ? '' : 'on'}">History</button><button data-p="1" class="${wShowProj ? 'on' : ''}">With projection to goal</button></div>` : ''}
     ${chartHTML({id:'wC', title:'Weight', labels: ds.map(d => fmtDay(d, long ? {month:'short'} : {month:'numeric', day:'numeric'})), tipLabels: ds.map(d => fmtDay(d) + (d > todayISO() ? ' (projected)' : '')), unit: wUnit(), target: goal ? toU(goal) : null, targetLabel:'Goal', series, h:230})}</div>`;
-  h += `<div class="panel"><table class="t"><tr><th>Date</th><th class="n">${wUnit()}</th><th class="n">Trend</th><th class="n">Body fat</th><th class="n">Waist</th></tr>${w.slice(0, 120).map(x => `<tr data-w="${x.d}" style="cursor:pointer"><td>${fmtDay(x.d, {weekday:'short', month:'short', day:'numeric', year: x.d.slice(0, 4) === todayISO().slice(0, 4) ? undefined : 'numeric'})}</td><td class="n">${wShow(x.kg)}</td><td class="n muted">${tm[x.d] != null ? wShow(tm[x.d]) : ''}</td><td class="n">${x.bf ? r1(x.bf) + '%' : ''}</td><td class="n">${x.waist ? (metric() ? r1(x.waist) + ' cm' : r1(x.waist / 2.54) + ' in') : ''}</td></tr>`).join('')}</table></div>`;
-  $('#v-weight').innerHTML = h; wireCharts();
+  h += `<div class="panel"><table class="t"><tr><th>Date</th><th class="n">${wUnit()}</th><th class="n">Trend</th><th class="n">Body fat</th><th class="n">Waist</th></tr>${w.slice(0, wAll ? 120 : 10).map(x => `<tr data-w="${x.d}" style="cursor:pointer"><td>${fmtDay(x.d, {weekday:'short', month:'short', day:'numeric', year: x.d.slice(0, 4) === todayISO().slice(0, 4) ? undefined : 'numeric'})}</td><td class="n">${wShow(x.kg)}</td><td class="n muted">${tm[x.d] != null ? wShow(tm[x.d]) : ''}</td><td class="n">${x.bf ? r1(x.bf) + '%' : ''}</td><td class="n">${x.waist ? (metric() ? r1(x.waist) + ' cm' : r1(x.waist / 2.54) + ' in') : ''}</td></tr>`).join('')}</table></div>`;
+  if (w.length > 10) h += `<p style="margin:0 0 12px"><button type="button" class="linkish" id="wMore">${wAll ? 'Show fewer' : `Show ${w.length > 120 ? 'the last 120' : 'all ' + w.length} weigh-ins`}</button></p>`;
+  $('#v-weight').innerHTML = h; wireCharts(); if ($('#wMore')) $('#wMore').onclick = () => { wAll = !wAll; renderWeight(); $('#wMore').focus({preventScroll:true}); };
   $('#wAdd').onclick = () => openWeightEntry(todayISO()); $('#wAH').onclick = openAppleHealth;
   const wg = $('#wGoal'); if (wg) wg.onclick = () => show('targets');
   const wp = $('#wProj'); if (wp) wp.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { wShowProj = b.dataset.p === '1'; renderWeight(); } };
@@ -3640,7 +3646,7 @@ function renderTargets(){
   const perW = x => metric() ? r1(x / (kg || 75)) + ' g/kg' : r1(x / ((kg || 75) * KG_LB)) + ' g/lb';
   const srcTxt = m.source === 'observed' ? `learned from your last ${m.days} logged days` : m.source === 'blend' ? `formula, adjusted by ${m.days} logged days` : 'formula estimate';
   let h = `<h2>Targets</h2>
-  <div class="panel"><b>About you</b>
+  <div class="panel" data-hp="you"><b>About you</b>
     <div class="three"><div><label class="f" for="tSex">Sex</label><select id="tSex"><option value="male" ${s.sex !== 'female' ? 'selected' : ''}>Male</option><option value="female" ${s.sex === 'female' ? 'selected' : ''}>Female</option></select></div>
     <div><label class="f" for="tAge">Age</label><input type="number" inputmode="numeric" id="tAge" value="${s.age || ''}"></div>
     <div><label class="f">Height</label>${metric() ? `<input type="number" inputmode="decimal" id="tHcm" value="${r0(s.heightCm)}" placeholder="cm">` : `<div class="row" style="flex-wrap:nowrap"><input type="number" inputmode="numeric" id="tHft" value="${ft}" aria-label="feet"><span class="small">ft</span><input type="number" inputmode="decimal" id="tHin" value="${inch}" aria-label="inches"><span class="small">in</span></div>`}</div></div>
@@ -3649,14 +3655,14 @@ function renderTargets(){
     <label class="f" for="tAct">Daily activity, not counting logged exercise</label><select id="tAct">${[[1.2,'Sedentary: desk job, little walking'],[1.375,'Lightly active: on your feet some of the day'],[1.55,'Active: on your feet most of the day'],[1.725,'Very active: physical job'],[1.9,'Extra active: hard physical job and training']].map(([v, l]) => `<option value="${v}" ${Math.abs(s.activity - v) < 0.01 ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <p class="tiny muted" style="margin:4px 0 0">${s.exerciseBudget ? 'Workouts you log add to the day on their own, so leave them out here.' : "You don't add logged exercise to your budget, so include your workouts in this level."}</p>
   </div>
-  <div class="panel"><b>Goal</b>
+  <div class="panel" data-hp="you"><b>Goal</b>
     <div class="seg" id="tGoal" style="margin-top:8px">${[['lose','📉 Lose weight (deficit)'],['maintain','⚖️ Maintain'],['gain','📈 Gain weight (surplus)']].map(([k, l]) => `<button data-g="${k}" class="${g === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${g !== 'maintain' ? `<label class="f">How fast</label><div class="seg" id="tRate">${rates.map(r => `<button data-r="${r}" class="${r === near ? 'on' : ''}">${rateName(r)}${kg ? ` <span class="faint">(${r1(r / kg * 100)}%)</span>` : ''}</button>`).join('')}</div>
       <p class="tiny muted" style="margin:4px 0 0">${g === 'lose' ? 'About 0.5–1% of body weight a week keeps the most muscle. That\'s a daily deficit of about ' : 'Lean gains are slow: a small surplus of about '}${r0(Math.abs(goalRateKg()) * KCAL_PER_KG / 7).toLocaleString()} kcal.</p>` : ''}
     <label class="f" for="tGW">Goal weight (${wUnit()})${g === 'maintain' ? ' (optional)' : ''}</label><input type="number" inputmode="decimal" step="any" id="tGW" value="${s.goalWeightKg ? wShow(s.goalWeightKg).replace(/,/g, '') : ''}" style="max-width:200px">
     ${gp && !gp.reached && (gp.planned || gp.atPace) ? `<div class="note" style="margin-top:10px"><b>${wShow(gp.goal)} ${wUnit()}</b>${gp.planned ? ` by about <b>${fmtGoalDate(gp.planned)}</b> at ${rateName(Math.abs(plannedRateKg()))}${s.calMode === 'manual' ? ' (from your calories)' : ''}` : ''}${gp.atPace ? `${gp.planned ? '; ' : ' '}<b>${fmtGoalDate(gp.atPace)}</b> at your actual pace` : ''}. <button class="linkish" id="tSeeW">See the projection</button></div>` : gp && gp.reached ? `<div class="note" style="margin-top:10px">You're at your goal weight.</div>` : ''}
   </div>
-  <div class="panel"><b>Calories</b>
+  <div class="panel" data-hp="you"><b>Calories</b>
     <div class="stats" style="margin-top:8px"><div class="stat"><div class="l">At rest</div><div class="v num">${r0(bmr()).toLocaleString()}</div><div class="s">${bmrFormula()}</div></div><div class="stat"><div class="l">Maintenance</div><div class="v num">${r0(m.kcal).toLocaleString()}</div><div class="s">${srcTxt}</div></div><div class="stat"><div class="l">Daily target</div><div class="v num" style="color:var(--accent2)">${ct.toLocaleString()}</div><div class="s">${s.calMode === 'manual' ? 'set by you' : g === 'maintain' ? 'maintenance' : (g === 'lose' ? '−' : '+') + r0(Math.abs(ct - m.kcal)).toLocaleString() + ' a day'}</div></div></div>
     ${warn.map(x => `<div class="warnbox" style="margin-bottom:8px">${esc(x)}</div>`).join('')}
     <label class="ck"><input type="checkbox" id="tAd" ${s.adaptive !== false ? 'checked' : ''}> Learn my real maintenance from what I log and weigh</label>
@@ -3665,9 +3671,9 @@ function renderTargets(){
     <div class="${s.calMode === 'manual' ? '' : 'hidden'}"><label class="f" for="tCal">Calories per day</label><input type="number" inputmode="numeric" id="tCal" value="${s.calories || ''}" style="max-width:180px"></div>
     <label class="ck"><input type="checkbox" id="tEx" ${s.exerciseBudget ? 'checked' : ''}> Add exercise calories to the day's budget (eat them back)</label>
   </div>
-  <div class="panel"><b>Macros</b>
+  <div class="panel" data-hp="mac"><b>Macros</b>
     <div class="seg" id="tPlan" style="margin-top:8px">${Object.entries(MACRO_PLANS).map(([k, p]) => `<button data-p="${k}" class="${plan === k ? 'on' : ''}">${p.name}</button>`).join('')}</div>
-    <p class="small muted" style="margin:6px 0">${planNote(plan, g)}</p>
+    <p class="small muted" style="margin:6px 0">${planNote(plan, g)}${['auto', 'highprotein'].includes(plan) && mt.fat * 9 > ct * (g === 'maintain' ? .30 : .25) + 9 ? ' At your calories that would be too little fat, so it uses a minimum of ' + r0(mt.fat) + ' g instead.' : ''}</p>
     <div class="track" style="height:14px;display:flex;gap:2px;background:none">${['protein','carbs','fat'].map(k => `<i style="width:${kcalOf[k] / kt * 100}%;--c:${MACRO_COLORS[k]};border-radius:4px"></i>`).join('')}</div>
     <div class="three" style="margin-top:8px">${[['protein','Protein'],['carbs','Carbs'],['fat','Fat']].map(([k, n]) => `<div class="stat"><div class="l" style="color:${MACRO_COLORS[k]}">${n}</div><div class="v num">${r0(mt[k])} g</div><div class="s">${r0(kcalOf[k] / kt * 100)}% · ${perW(mt[k])}</div></div>`).join('')}</div>
     ${plan === 'custom' ? `<div class="seg" id="tMM" style="margin-top:10px"><button data-m="g" class="${s.macroMode !== 'pct' ? 'on' : ''}">Grams</button><button data-m="pct" class="${s.macroMode === 'pct' ? 'on' : ''}">Percent of calories</button></div>
@@ -3677,10 +3683,10 @@ function renderTargets(){
     <p class="tiny muted" style="margin:8px 0 0">Macros follow your calories every day, so on days you add exercise they grow to match.</p>
     <div class="two"><div><label class="f" for="tFib">Fiber g</label><input type="number" inputmode="decimal" id="tFib" value="${s.fiber ?? ''}" placeholder="${tg.fiber.min} (14 g per 1,000 kcal)"></div></div>
   </div>
-  <div class="panel"><b>Water</b><div class="two"><div><label class="f" for="tWa">Daily target (${volUnit()})</label><input type="number" inputmode="decimal" id="tWa" value="${volShow(s.waterTarget)}"></div><div><label class="f" for="tWs">One tap adds (${volUnit()})</label><input type="number" inputmode="decimal" id="tWs" value="${volShow(s.waterStep)}"></div></div></div>
-  <div class="panel"><div class="row"><b>Vitamins, minerals &amp; limits</b><button class="btn sm right" id="tReset">Reset to recommended</button></div>
+  <div class="panel" data-hp="mac"><b>Water</b><div class="two"><div><label class="f" for="tWa">Daily target (${volUnit()})</label><input type="number" inputmode="decimal" id="tWa" value="${volShow(s.waterTarget)}"></div><div><label class="f" for="tWs">One tap adds (${volUnit()})</label><input type="number" inputmode="decimal" id="tWs" value="${volShow(s.waterStep)}"></div></div></div>
+  <div class="panel" data-hp="vit"><div class="row"><b>Vitamins, minerals &amp; limits</b><button class="btn sm right" id="tReset">Reset to recommended</button></div>
     <p class="small muted">Recommended amounts for your age and sex (US Dietary Reference Intakes). Change any of them; ≤ marks a limit not to go over.</p>
-    <table class="t">${NUTS.filter(n => tg[n.id] && !['kcal','protein','carbs','fat','fiber'].includes(n.id)).map(n => { const t = tg[n.id], o = s.overrides[n.id]; return `<tr><td>${esc(n.name)}${o ? ' <span class="tag mine">custom</span>' : ''}</td><td class="n" style="width:130px"><input type="number" inputmode="decimal" step="any" data-ov="${n.id}" data-k="${t.min != null ? 'min' : 'max'}" value="${t.min != null ? t.min : t.max}" style="padding:5px 8px;text-align:right"></td><td style="width:70px" class="small muted">${t.min == null ? '≤ ' : ''}${n.unit}</td></tr>`; }).join('')}</table></div>`;
+    <table class="t">${NUTS.filter(n => tg[n.id] && !['kcal','protein','carbs','fat','fiber'].includes(n.id)).map(n => { const t = tg[n.id], o = s.overrides[n.id]; return `<tr><td>${esc(n.name)}${o ? ' <span class="tag mine">custom</span>' : ''}</td><td class="n" style="width:130px"><input type="number" inputmode="decimal" step="any" data-ov="${n.id}" data-k="${t.max == null ? 'min' : 'max'}" value="${t.max == null ? t.min : t.max}" style="padding:5px 8px;text-align:right"></td><td style="width:70px" class="small muted">${t.max != null ? '≤ ' : ''}${n.unit}</td></tr>`; }).join('')}</table></div>`;
   $('#v-targets').innerHTML = h;
   const upd = () => { save('main'); renderTargets(); };
   $('#tSex').onchange = e => { s.sex = e.target.value; upd(); };
@@ -3716,6 +3722,23 @@ function planNote(plan, g){
   if (plan === 'lowcarb') return 'Carbs at 25% of calories, protein for your goal, fat fills the rest.';
   if (plan === 'keto') return 'About 40 g of total carbs (around 25 g net), moderate protein, and fat fills the rest.';
   return 'Your own numbers. Switch back to Balanced any time to have them worked out for you.';
+}
+/* The Keep: Diary, Trends and Targets in short parts. Every panel stays on the page and is only hidden, so saving works the same. */
+const HT = {diary:[['food', 'Food'], ['nut', 'Nutrients']], trends:[['cal', 'Calories'], ['nut', 'Nutrients'], ['body', 'Weight and water']], targets:[['you', 'You and your goal'], ['mac', 'Macros and water'], ['vit', 'Vitamins and limits']]};
+const htOn = {}; let wAll = false;
+const htNow = v => htOn[v] || HT[v][0][0];
+function htDraw(v, draw){
+  const el = $('#v-' + v); el.dataset.ht = htNow(v); draw(); const L = HT[v].filter(([k]) => el.querySelector(`[data-hp="${k}"]`)); if (L.length < 2) { delete el.dataset.ht; return; }
+  if (!L.some(x => x[0] === htNow(v))) { htOn[v] = L[0][0]; return htDraw(v, draw); }
+  const at = v === 'diary' ? el.querySelector('.wk') : v === 'trends' ? el.querySelector('#trR').closest('.row') : el.querySelector('h2'), on = htNow(v);
+  at.insertAdjacentHTML('afterend', `<div class="seg htseg" role="group" aria-label="Parts of this page">${L.map(([k, n]) => `<button type="button" data-ht-to="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${n}</button>`).join('')}</div>`);
+  el.querySelectorAll('[data-ht-to]').forEach(b => b.onclick = () => { const top = b.classList.contains('htgo'); htOn[v] = b.dataset.htTo; render(); if (top) window.scrollTo(0, 0); const n = el.querySelector(`.htseg [data-ht-to="${htOn[v]}"]`); if (n) n.focus({preventScroll:true}); });
+}
+{ const d = renderDiary, t = renderTrends, g = renderTargets; renderDiary = () => htDraw('diary', d); renderTrends = () => htDraw('trends', t); renderTargets = () => htDraw('targets', g); }
+// on the Food part: name anything at, over or near its limit, so it isn't missed
+function htFlags(t, tg){
+  const L = NUTS.filter(n => !['kcal', 'protein', 'carbs', 'fat'].includes(n.id) && tg[n.id] && tg[n.id].max != null && (t[n.id] || 0) > 0).map(n => ({n:n.name, p:(t[n.id] || 0) / tg[n.id].max})), say = (w, X) => X.length ? `${w}: <b>${X.map(x => esc(x.n)).join(', ')}</b>` : '';
+  const a = say('At or over your limit', L.filter(x => x.p >= 1)), b = say(a ? 'close' : 'Close to your limit', (S().warnMode === 'off' ? [] : L.filter(x => x.p >= (S().warnAt || [50, 75, 100])[1] / 100 && x.p < 1))); return a || b ? `<p class="htflag"><button type="button" class="htgo" data-ht-to="nut">${[a, b].filter(Boolean).join('; ')} <span aria-hidden="true">›</span></button></p>` : '';
 }
 // ---------- settings / backup ----------
 function backupData(){ flushSave(); return {app: APP_NAME, version: APP_VERSION, exported: new Date().toISOString(), data: {main: M, foods: FOODS, days: DAYS}}; }
