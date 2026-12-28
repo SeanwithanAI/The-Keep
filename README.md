@@ -27,6 +27,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 - **Home** shows a few numbers, what leaves checking before payday, and one list of your calendar, reminders, chores and bills.
 - **House** draws your own plans in 3D: from outside, inside each floor, on a walk through the rooms, or behind the walls. Upkeep sits beside it, and Edit has the drawing tools. Lights, energy and cameras come in through Home Assistant.
 - **Planner** is one page for your calendar, to-dos and what Hermes has scheduled.
+- **Wishlist**, in Budget, lists what you want to buy by year and shows what each year leaves for it after bills, savings, travel and other goals. Finished months use what you really earned and spent. Import a list from Excel, CSV or text, and let Hermes [check prices each week](#weekly-wishlist-prices-optional).
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
 - **Your data stays on your server**, separately for each person who signs in.
@@ -162,6 +163,23 @@ With [Hermes Agent](https://github.com/NousResearch/hermes-agent) connected, Ask
 3. In The Keep, open **Settings → Answers from Hermes** and enter the address and key.
 
 Fixed rules choose the agent, and you can change them: money, health, time off, cars, house and mixed questions go to `trackers`, language to `study`, books and games to `default`. Before each question The Keep checks that the agent's tools are off, and sends nothing if they aren't. The key is stored encrypted on your server. Your question goes to whatever AI model that agent uses, and The Keep clears it from Hermes' history after 7 days (set `AGENT_KEEP_DAYS` to change that).
+
+## Weekly wishlist prices (optional)
+
+Hermes can look up prices once a week for the Wishlist items planned for this year and next. It gets only their names and whether used is fine, never prices, notes or anything from your budget. The names go to the AI model that runs the job and to its web search service.
+
+1. In The Keep, open **Settings → Hermes** and choose **Connect Hermes** to get a key.
+2. Copy [`extras/keep_sync.py`](extras/keep_sync.py) and [`extras/keep_wish.py`](extras/keep_wish.py) into the `scripts` folder of a Hermes profile. The scripts expect a profile called `coder`; for another one, set `KEEP_SYNC_CONF` to where the settings file should go.
+3. Run `python3 keep_sync.py --setup` there, enter The Keep's address and paste the key. Schedule `keep_sync.py` every 10 minutes as a script-only job.
+4. Add a weekly Hermes job named exactly `Weekly wishlist prices`, with the script `keep_wish.py`, the text of [`extras/keep_wish_prompt.txt`](extras/keep_wish_prompt.txt) as its prompt, and only the `search` toolset.
+
+The job can search the web and nothing else, so a web page can't make it change anything. `keep_sync.py` passes its answer on, and The Keep drops anything that isn't a sensible price. Fixed rules, not the AI, then decide:
+
+- **Buy now:** the lowest price in the past 12 months, at least 5% under the usual price, and within what's left this year.
+- **Go used:** not at a yearly low, and used saves at least 25% (you can change this).
+- **Wait:** anything else.
+
+A yearly low needs a published price history covering about a year, or 8 weekly checks. Prices found by searching can be old or for a slightly different model, so check the page before you buy. Nothing is ever bought for you.
 
 ## App updates from GitHub
 
@@ -303,7 +321,9 @@ Dockerfile           how the image is built
 .github/workflows/   builds and publishes the image on every release
 docs/screenshots/    README images
 sections/            the trackers The Keep opens as sections
-extras/keep_sync.py  sends Hermes tasks and reminders to The Keep (optional)
+extras/keep_sync.py  sends Hermes tasks, reminders and wishlist prices to The Keep (optional)
+extras/keep_wish.py  gives the weekly price job the wishlist names to look up (optional)
+extras/keep_wish_prompt.txt  the instructions for that job
 extras/keep_answers.py  sets Hermes up to answer questions from The Keep (optional)
 ```
 
