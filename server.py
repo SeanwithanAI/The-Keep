@@ -1073,6 +1073,10 @@ def wish_price(x, dated=False):
         if not DAY_RE.fullmatch(str(x["date"])):
             return None
         out["d"] = x["date"]
+        try:        # how far back the page's own history goes; without it the low can't vouch for a whole year
+            out["since"] = min(datetime.date.fromisoformat(str(x.get("since"))).isoformat(), x["date"])
+        except ValueError:
+            out["since"] = x["date"]
     return out
 
 
@@ -1091,11 +1095,11 @@ def wish_merge(old, items, report, day):
             continue
         new, used = wish_price(r.get("new")), wish_price(r.get("used")) if it["used"] else None
         low = wish_price(r.get("low"), dated=True)
-        if low and not first <= low["d"] <= day:
-            low = None
+        lows = [x for x in (low, was.get("low")) if x and first <= x["d"] <= day]
+        low = {**min(lows, key=lambda x: x["p"]), "since": min(x.get("since", x["d"]) for x in lows)} if lows else None     # a lower price already found isn't forgotten
         usual = r.get("usual") if type(r.get("usual")) in (int, float) and 0 < r["usual"] < 1000000 else None
         hist = [h for h in was.get("hist", []) if first <= h[0] and h[0] != day] + ([[day, new["p"] if new else 0, used["p"] if used else 0]] if new or used else [])
-        out[it["id"]] = {"name": it["name"], "at": day, "new": new, "used": used, "low": low or was.get("low"), "usual": usual, "hist": sorted(hist)[-120:]}
+        out[it["id"]] = {"name": it["name"], "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:]}
     return out
 
 

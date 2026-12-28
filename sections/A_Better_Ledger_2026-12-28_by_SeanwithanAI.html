@@ -2327,9 +2327,10 @@ function wishDeal(i){
   const now = wishC(D.new && D.new.p), used = i.used ? wishC(D.used && D.used.p) : 0, age = daysApart(D.at, TODAY); if(!now && !used) return {k:'none', t:'No price found', D};
   if(age > WISH_STALE) return {k:'old', t:`Last checked ${shortDate(D.at)}`, D};
   const from = addDays(TODAY, -365), H = (D.hist || []).filter(h => h[0] >= from && h[1] > 0), pub = D.low && D.low.p > 0 && D.low.d >= from ? D.low : null;
-  const known = !!pub || H.length >= WISH_NEED, low = Math.min(...H.map(h => wishC(h[1])), pub ? wishC(pub.p) : Infinity, now || Infinity), mid = H.map(h => wishC(h[1])).sort((a, b) => a - b)[H.length >> 1] || 0, usual = wishC(D.usual) || mid || i.price;
+  // a page that only started tracking lately can show something isn't the lowest, but not that it is
+  const full = !!pub && (pub.since || pub.d) <= addDays(TODAY, -330), known = full || H.length >= WISH_NEED, low = Math.min(...H.map(h => wishC(h[1])), pub ? wishC(pub.p) : Infinity, now || Infinity), mid = H.map(h => wishC(h[1])).sort((a, b) => a - b)[H.length >> 1] || 0, usual = (H.length >= WISH_NEED && mid) || wishC(D.usual) || mid || i.price;
   const R = wishRoom(wishY0()), base = {D, now, used, low, usual, known, pub, checks:H.length}, fits = p => !R.ready || p <= R.left, under = p => !i.max || p <= i.max;
-  const why = known ? (pub && wishC(pub.p) <= low ? `last ${money0(low)} on ${shortDate(pub.d)}` : pub ? `it was ${money0(wishC(pub.p))} on ${shortDate(pub.d)}` : `from ${H.length} weekly checks`) : `${H.length} of ${WISH_NEED} weekly checks so far`;
+  const why = known ? (pub && wishC(pub.p) <= low ? `last ${money0(low)} on ${shortDate(pub.d)}` : full ? `it was ${money0(wishC(pub.p))} on ${shortDate(pub.d)}` : `from ${H.length} weekly checks`) : `${H.length} of ${WISH_NEED} weekly checks so far`;
   if(i.price && now && now < i.price * .4) return {...base, k:'odd', p:now, src:D.new, t:'Looks too cheap. Check it’s the same item', why:`${money0(now)}, and you expected about ${money0(i.price)}`};
   const best = now && known && now <= low * 1.01 && now <= usual * .95;
   const say = r => i.no && r.p >= i.no ? {...r, k:'wait', t:'You passed on this price', src:r.src} : r;
@@ -2337,7 +2338,7 @@ function wishDeal(i){
   const ref = now || i.price, cut = ref * (1 - (wishCfg().usedPct || 0) / 100);
   if(used && ref && used <= cut && under(used)){ if(i.price && used < i.price * .15) return {...base, k:'odd', p:used, src:D.used, t:'Used price looks too cheap. Check it’s the same item', why:money0(used)};
     return say(fits(used) ? {...base, k:'used', p:used, src:D.used, t:'Go used', why:`Saves ${money0(ref - used)} over ${now ? 'the best new price' : 'what you expected to pay'}`} : {...base, k:'nofit', p:used, src:D.used, t:'Good used price, but over what’s left', why:`${money0(Math.max(0, R.left))} left this year`}); }
-  return {...base, k:'wait', p:now || used, src:now ? D.new : D.used, t:'Wait', why:best ? `Lowest in the past year, but over your ${money0(i.max)} limit` : known ? `Low in the past year: ${money0(low)}${pub && wishC(pub.p) <= low ? ' on ' + shortDate(pub.d) : ''}` : why};
+  return {...base, k:'wait', p:now || used, src:now ? D.new : D.used, t:'Wait', why:best ? `Lowest in the past year, but over your ${money0(i.max)} limit` : known || pub && wishC(pub.p) < now ? `It was ${money0(low)}${pub && wishC(pub.p) <= low ? ' on ' + shortDate(pub.d) : ' in the past year'}` : why};
 }
 const wishHits = () => wishOpen().map(i => ({i, d:wishDeal(i)})).filter(x => x.d && (x.d.k === 'buy' || x.d.k === 'used'));
 /* Hermes gets this year's and next year's names, and whether used is fine. Never prices, limits, notes or anything from the budget */
