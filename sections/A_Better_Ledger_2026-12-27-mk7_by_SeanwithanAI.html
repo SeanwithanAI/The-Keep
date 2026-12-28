@@ -406,6 +406,14 @@
   .lifeends summary{cursor:pointer;margin-bottom:4px}
   .lifekid{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
   .lifewrap{overflow-x:auto}
+.btseg{margin:0 0 16px;flex-wrap:wrap;max-width:100%}.btseg button{min-height:38px;padding:7px 14px;font-size:14px}
+#view[data-bt^="future-pay:"]:not([data-bt$=":setup"]) .plan{grid-template-columns:minmax(0,1fr)}
+#view[data-bt^="future-pay:"]:not([data-bt$=":setup"]) .plan>.card,#view:is([data-bt="future-pay:take"],[data-bt="future-pay:ret"]) .plan,#view:is([data-bt="future-pay:take"],[data-bt="future-pay:setup"]) #fpBelow,#view[data-bt^="future-pay:"]:not([data-bt$=":take"]) #fpTH,#view[data-bt="future-pay:raises"] #fpRet,#view[data-bt="future-pay:ret"] #fpBelow>:not(#fpRet),
+#view[data-bt="recurring:now"] :is(#rcSave,#rcAll,.rckp>:nth-child(n+3)),#view[data-bt="recurring:all"] :is(#safeCard,.calwrap,#rcUp,.rckp>:nth-child(-n+2),#rPrev,#rNext,#rToday),
+#view[data-bt="tax-refund:res"] .rfset,#view[data-bt="tax-refund:set"] :is(#rfHow,#rfFoot){display:none}
+#rcSave:empty{display:none}
+@media (max-width:640px){.btseg{display:flex}.btseg button{flex:1 1 auto;padding:7px 6px;font-size:13px;white-space:nowrap}}
+#fpYears{flex-wrap:wrap;max-width:100%}#fpBelow .t td:last-child{white-space:normal;min-width:150px}
 .lifecols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .lifecols>div{display:grid;gap:16px;min-width:0}
 @media (max-width:860px){.lifecols{grid-template-columns:minmax(0,1fr)}.lifecols>div{display:contents}}
@@ -728,7 +736,7 @@ html.aqlock{overflow:hidden}
 <div id="nojs" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 22px;line-height:1.6;color:#101828;background:#fff">
   <div style="width:56px;height:56px;margin-bottom:16px"><svg width="56" height="56" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg0)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg></div>
   <h1 style="font-size:28px;font-weight:800;margin:0 0 10px;letter-spacing:-.02em">A Better Ledger</h1>
-  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2026-12-27 mk6 · by SeanwithanAI</p>
+  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2026-12-27 mk7 · by SeanwithanAI</p>
   <p style="margin:0 0 12px">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:0 0 12px"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Ledger/">seanwithanai.github.io/A-Better-Ledger</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:0 0 12px"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -738,7 +746,7 @@ html.aqlock{overflow:hidden}
 </div>
 <div class="app">
   <nav class="side" aria-label="Sections">
-    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2026-12-27 mk6</b></span></div>
+    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2026-12-27 mk7</b></span></div>
     <div class="seg modeseg" role="group" aria-label="Mode"><button type="button" data-mode="budget">Budgeting</button><button type="button" data-mode="plan">Planning</button></div>
     <div class="navlabel" id="navLabel"></div>
     <div id="navLinks" class="navlinks"></div>
@@ -1110,7 +1118,7 @@ const IDB = {
    page runs in Claude, otherwise in this browser ----
    t.att = [{id, n:name, ty:type, sz:bytes, w:'v' (The Keep) | 'a' (Claude) | 'l' (this browser), u:url}] */
 // version = the date of the update; a second update that day is "mk2", then "mk3"…
-const APP_NAME = 'A Better Ledger', APP_VERSION = '2026-12-27 mk6', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Ledger', APP_VERSION = '2026-12-27 mk7', APP_BY = 'SeanwithanAI';   // bump the version with every update
 let assetsNs;
 const getAssets = async () => { if(assetsNs !== undefined) return assetsNs; try{ assetsNs = window.claude && window.claude.use ? await window.claude.use('assets') : null; }catch(e){ assetsNs = null; } return assetsNs; };
 const IDBX = {
@@ -2650,13 +2658,13 @@ function flowChart(el, D, {detail, onCat}){
 
 /* ============ views ============ */
 const MODES = {
-  budget:{label:'Budgeting', blurb:'Transactions, cash flow, budgets', items:[['overview','Overview'],['transactions','Transactions'],['cash-flow','Cash flow'],['spending','Spending'],['budget','Budget'],['recurring','Recurring'],['accounts','Accounts']], tabs:['overview','transactions','cash-flow','budget']},
+  budget:{label:'Budgeting', blurb:'Transactions, cash flow, budgets', items:[['overview','Overview'],['transactions','Transactions'],['spending','Spending'],['budget','Budget'],['recurring','Recurring'],['accounts','Accounts']], tabs:['overview','transactions','spending','budget']},
   plan:{label:'Planning', blurb:'Retirement, future pay, taxes and groceries', items:[['retirement','Retirement'],['future-pay','Future pay'],['tax-refund','Tax refund'],['groceries','Groceries'],['life-plan','Life plan']], tabs:['retirement','future-pay','groceries']}
 };
 const ICONS = {
   overview:'<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   transactions:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-  'cash-flow':'<path d="M3 7c5 0 6 10 11 10h7M3 17c5 0 6-10 11-10h7"/>',
+  spending:'<path d="M3 7c5 0 6 10 11 10h7M3 17c5 0 6-10 11-10h7"/>',
   budget:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
   retirement:'<path d="M3 19h18M5 15l4-4 3 3 7-7M15 7h4v4"/>',
   'future-pay':'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 6V4h8v2M12 10v5M10 12.5h4"/>',
@@ -2673,6 +2681,7 @@ function switchMode(m){
   ui.mode = m; go(v);
 }
 function renderNav(v){
+  if(v === 'cash-flow') v = 'spending';   // one page, two views
   const m = ui.mode = modeOf(v), M = MODES[m];
   if(v !== 'data'){ lastView[m] = v; try{ localStorage.setItem('ledger-last', JSON.stringify(lastView)); }catch(e){} }
   document.querySelectorAll('.modeseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
@@ -2689,6 +2698,25 @@ document.querySelectorAll('.modeseg button').forEach(b => b.onclick = () => swit
 function route(){ const h = location.hash.slice(1); return h === 'planning' ? 'retirement' : VIEWS.includes(h) ? h : (lastView[ui.mode || 'budget'] || 'overview'); }
 function go(v){ if(location.hash.slice(1) === v) render(); else location.hash = v; }
 
+/* The Keep: long Budget pages split into a few short parts, and Cash flow and Spending as one page.
+   Every field stays on the page and is only hidden, so saving and the math work the same as before. */
+const BT = {
+  'future-pay':{has:'#fpOut', start:() => S.settings.pay ? 'raises' : 'setup', tabs:[['raises', 'Raises'], ['take', 'Take-home'], ['ret', 'At retirement'], ['setup', 'Setup']]},
+  recurring:{has:'.calwrap', start:() => 'now', tabs:[['now', 'Calendar'], ['all', 'All bills']]},
+  'tax-refund':{has:'#rfKpis', start:() => 'res', tabs:[['res', 'Your refund'], ['set', 'Your details']]},
+  spending:{links:1, tabs:[['spending', 'By category'], ['cash-flow', 'Money in and out']]}
+};
+BT['cash-flow'] = BT.spending; ui.bt = ui.bt || {};
+const btNow = v => { const b = BT[v]; return !b ? '' : b.links ? v : ui.bt[v] = b.tabs.some(t => t[0] === ui.bt[v]) ? ui.bt[v] : b.start(); };
+function btBefore(v, el){ el.dataset.bt = BT[v] ? v + ':' + btNow(v) : ''; }   // set first, so charts are drawn at the width they'll have
+function btAfter(v, el){
+  const b = BT[v], h = el.querySelector('.pagehead'); if(!b || !h || b.has && !el.querySelector(b.has)){ el.dataset.bt = ''; return; }
+  const on = btNow(v); h.insertAdjacentHTML('afterend', `<div class="seg btseg" role="group" aria-label="Parts of this page">${b.tabs.map(([k, n]) => `<button type="button" data-btab="${k}" aria-pressed="${k === on}">${n}</button>`).join('')}</div>`);
+  el.querySelectorAll('[data-btab]').forEach(x => x.onclick = () => btGo(v, x.dataset.btab));
+  const d = el.querySelector('#fpCheckDetails'); if(d){ d.open = !!ui.thOpen; d.ontoggle = () => { ui.thOpen = d.open; }; }
+}
+function btGo(v, k){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); ui.refocus = `[data-btab="${k}"]`; if(BT[v].links) go(k); else { ui.bt[v] = k; render(); } }
+
 function render(){
   restMemo.clear();
   hideTip(); try{ bkCheck(); }catch(e){}
@@ -2696,10 +2724,11 @@ function render(){
   const v = route();
   renderNav(v);
   const el = $('view');
-  ui.curLens = lensFor(v);
+  ui.curLens = lensFor(v); btBefore(v, el);
   withLens(ui.curLens, () => ({overview:viewOverview, transactions:viewTx, 'cash-flow':viewCashflow, spending:viewSpending, budget:viewBudget, recurring:viewRecurring, retirement:viewRetirement, 'future-pay':viewFuturePay, 'tax-refund':viewRefund, groceries:viewGroceries, 'life-plan':viewLifePlan, accounts:viewAccounts, data:viewData})[v](el));
   const sb = scopeBar(v) + (v === 'overview' ? hhInviteBanner() : '') + (v === 'overview' || v === 'transactions' ? bankBanner() : '') + (v === 'transactions' ? bankPendingCard() : '');
   if(sb){ el.insertAdjacentHTML('afterbegin', sb); wireScope(el); wireHH(el); el.querySelectorAll('[data-bkreview]').forEach(b => b.onclick = bankReview); el.querySelectorAll('[data-pend]').forEach(b => b.onclick = () => editPending(b.dataset.pend)); }
+  btAfter(v, el);
   if(ui.refocus){ const f = el.querySelector(ui.refocus); ui.refocus = null; if(f){ f.focus(); if(f.select) f.select(); } }
 }
 window.addEventListener('hashchange', () => { if($('scrim').classList.contains('open')) closeModal(); render(); window.scrollTo(0, 0); });
@@ -2775,7 +2804,7 @@ function viewOverview(el){
       <div class="cols-2-1">
         <div class="card"><div class="card-h" style="--dot:var(--c)"><h2>Recent transactions</h2><a class="sub linkbtn" href="#transactions">All transactions</a></div>
           <div style="padding-top:10px">${recent.map(t => txRowHtml(t)).join('')}</div><div style="height:8px"></div></div>
-        <div class="card"><div class="card-h" style="--dot:var(--p)"><h2>Accounts</h2><a class="sub linkbtn" href="#accounts">Net ${money0(net)} · trend</a></div>
+        <div class="card"><div class="card-h" style="--dot:var(--p)"><h2>Accounts</h2><a class="sub linkbtn" href="#accounts">Net worth ${money0(net)}</a></div>
           <div class="card-b">${safeLine()}<div class="blist">${live.map(a => `<button type="button" class="brow" data-acct="${esc(a.id)}"><span class="nm">${esc(a.name)}${a.off ? '<span class="tag">Off budget</span>' : ''}</span><span class="am ${(bal.get(a.id) || 0) < 0 ? 'bad' : ''}" style="text-align:right">${money(bal.get(a.id) || 0)}${pendingLine(a.id)}</span></button>`).join('') || '<div class="empty">No accounts yet.</div>'}</div></div></div>
       </div>
       ${cardsCard(true)}
@@ -4759,7 +4788,7 @@ function viewRecurring(el){
 
   el.innerHTML = head('Recurring', MONTH[Mo-1] + ' <span>' + Y + '</span>', '<button class="btn primary" id="addSch">+ Add recurring</button>' + navBtns('rPrev', 'rNext', 'rToday'))
     + `<div class="stack">
-      <div class="kpis">
+      <div class="kpis rckp">
         ${kpi('Still due in ' + MON[Mo-1], money0(dueOut), 'Scheduled spending not yet added', 'var(--s)')}
         ${kpi('Income still expected', money0(dueIn), 'Scheduled income not yet added', 'var(--v)')}
         ${kpi('Recurring bills', money0(monthlyBills), 'A month, on average', 'var(--hol)')}
@@ -4769,10 +4798,10 @@ function viewRecurring(el){
       <div class="calwrap"><div class="dow" aria-hidden="true"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
         <div class="cgrid">${days.map(cell).join('')}</div>
         <p class="hint" style="margin:12px 4px 2px;font-size:12.5px">Green outline is a day income is scheduled. Checked items were already added; a red ring means it’s overdue. Click a day to see everything on it, or an empty day to schedule something.</p></div>
-      ${saveUpCard()}
-      <div class="card"><div class="card-h" style="--dot:var(--hol)"><h2>Coming up</h2><span class="sub">Next 45 days, plus anything overdue</span></div>
+      <div id="rcSave">${saveUpCard()}</div>
+      <div class="card" id="rcUp"><div class="card-h" style="--dot:var(--hol)"><h2>Coming up</h2><span class="sub">Next 45 days, plus anything overdue</span></div>
         <div style="margin-top:12px">${upcoming.length ? upcoming.map(o => upRow(o, true)).join('') : '<div class="empty">Nothing scheduled in the next 45 days.</div>'}</div><div style="height:8px"></div></div>
-      <div class="card"><div class="card-h" style="--dot:var(--ink)"><h2>All schedules</h2><span class="sub">${S.scheds.length}</span></div>
+      <div class="card" id="rcAll"><div class="card-h" style="--dot:var(--ink)"><h2>All schedules</h2><span class="sub">${S.scheds.length}</span></div>
         <div class="card-b" style="padding-top:8px">${S.scheds.length ? `<div class="tablewrap"><table class="t"><thead><tr><th style="text-align:left">Payee</th><th style="text-align:left">How often</th><th>Next</th><th>Amount</th><th style="text-align:left">Account</th><th>Mode</th></tr></thead><tbody>
           ${S.scheds.slice().sort((a, b) => (a.done || a.paused ? 1 : 0) - (b.done || b.paused ? 1 : 0) || (a.next < b.next ? -1 : 1)).map(s => `<tr data-sch="${esc(s.id)}"><th>${esc(s.p || '(no payee)')}</th><td style="text-align:left" class="muted">${esc(freqText(s))}</td><td>${s.done ? '<span class="badge">Finished</span>' : s.paused ? '<span class="badge">Paused</span>' : shortDate(s.next)}</td><td class="${s.a > 0 && kind(schedTx(s)) ? 'good' : ''}">${s.a > 0 ? '+' : ''}${money(s.a)}</td><td style="text-align:left" class="muted">${esc(acctName(s.acct))}</td><td>${s.auto ? '<span class="badge auto">Auto</span>' : '<span class="badge">Reminder</span>'}</td></tr>`).join('')}
           </tbody></table></div>` : '<div class="empty">No recurring transactions yet. Add your rent, paychecks and subscriptions, or open any transaction and choose <b>Make recurring</b>.</div>'}</div></div>
@@ -5788,9 +5817,9 @@ function viewRefund(el){
   const ytdY = R.ytd.year === y0 ? R.ytd : {}, priorY = R.prior.year === y0 ? R.prior : {};
   el.innerHTML = head('Planning', 'Tax refund') + `<div class="stack">
     <div class="kpis" id="rfKpis"></div>
-    <div class="card"><div class="card-h" style="--dot:var(--c)"><h2>How it adds up</h2><div class="seg" id="rfYears" role="group" aria-label="Tax year">${years.map(y => `<button type="button" data-y="${y}" aria-pressed="${y === rfSel}">${y}</button>`).join('')}</div></div>
+    <div class="card" id="rfHow"><div class="card-h" style="--dot:var(--c)"><h2>How it adds up</h2><div class="seg" id="rfYears" role="group" aria-label="Tax year">${years.map(y => `<button type="button" data-y="${y}" aria-pressed="${y === rfSel}">${y}</button>`).join('')}</div></div>
       <div class="card-b" id="rfBody"></div></div>
-    <div class="card"><div class="card-h" style="--dot:var(--p)"><h2>Make ${y0} more accurate</h2></div><div class="card-b" style="padding-top:2px">
+    <div class="card rfset"><div class="card-h" style="--dot:var(--p)"><h2>Make ${y0} more accurate</h2></div><div class="card-b" style="padding-top:2px">
       <p class="hint" style="margin-top:0">Without these, ${y0} assumes your Future pay salary and settings all year. The year-to-date (YTD) totals on your latest paystub make it much closer.</p>
       ${field('Paystub date', `<input type="date" id="rfDate" value="${esc(ytdY.date || '')}" min="${y0}-01-01" max="${y0}-12-31">`, 'Paychecks after this date are added from Future pay.')}
       <div class="row2">${field('Federal taxable wages YTD', num('rfFw', ytdY.fw))}${field('Federal tax withheld YTD', num('rfFwh', ytdY.fwh))}</div>
@@ -5799,18 +5828,18 @@ function viewRefund(el){
       <p class="hint" style="margin-top:4px">If you changed jobs this year, enter what the old job paid and withheld (from its last paystub or W-2). Leave it blank if your YTD above already includes it.</p>
       <div class="row2" style="grid-template-columns:1fr 1fr 1fr">${field('Wages', num('rfPw', priorY.w))}${field('Federal withheld', num('rfPfwh', priorY.fwh))}${field(stName + ' withheld', num('rfPswh', priorY.swh))}</div>
     </div></div>
-    <div class="card"><div class="card-h" style="--dot:var(--hol)"><h2>Deductions</h2><span class="sub">A year, every year</span></div><div class="card-b" style="padding-top:2px">
+    <div class="card rfset"><div class="card-h" style="--dot:var(--hol)"><h2>Deductions</h2><span class="sub">A year, every year</span></div><div class="card-b" style="padding-top:2px">
       <p class="hint" style="margin-top:0">Each year it works out whether itemizing beats the standard deduction, for federal and ${esc((STATES[c.th.state] || {}).n || 'your state')} separately, and uses the bigger one. Your state income tax is added in for you.</p>
       <div class="row2">${field('Mortgage interest', num('rfMort', IT.mort), 'Form 1098 or your lender’s year-end statement. Home and cabin.')}${field('Property taxes', num('rfProp', IT.prop), 'What you paid this year, home and cabin.')}</div>
       <div class="row2">${field('Donations', num('rfGifts', IT.gifts), 'To charities.')}${field('Medical and dental costs', num('rfMed', IT.med), 'Paid yourself, not by insurance or an HSA. Only the part above 7.5% of income counts.')}</div>
       <div class="row2">${field('Overtime pay', num('rfOt', IT.ot), 'Total overtime pay a year. The extra half-pay part is deducted on federal, 2025–2028.')}${field('Other adjustments', num('rfDed', R.ded), 'IRA or HSA contributions you made yourself, student loan interest.')}</div>
     </div></div>
-    <div class="card"><div class="card-h" style="--dot:var(--s)"><h2>Other income and credits</h2><span class="sub">A year, every year</span></div><div class="card-b" style="padding-top:2px">
+    <div class="card rfset"><div class="card-h" style="--dot:var(--s)"><h2>Other income and credits</h2><span class="sub">A year, every year</span></div><div class="card-b" style="padding-top:2px">
       ${field('Other taxable income', num('rfInc', R.inc), (interest ? `Interest in your accounts over the last 12 months: <b>$${interest.toLocaleString('en-US')}</b>. <button type="button" class="linkbtn" id="rfUseInt">Use it</button>` : 'Interest, dividends, side work.') + ' Nothing is withheld from it.')}
       <div class="row2">${field('Federal tax credits', num('rfCr', R.cr), 'Child tax credit and others. Your W-4 Step 3 is $' + (+c.th.w4c || 0).toLocaleString('en-US') + '.')}${field(esc((STATES[c.th.state] || {}).n || 'State') + ' tax credits', num('rfStCr', R.stCr), 'Credits on your state return.')}</div>
       ${(STATES[c.th.state] || {}).mn ? '<p class="hint" style="font-size:12.5px;margin-top:8px">Homeowners can also get Minnesota’s <b>Homestead Credit Refund</b> (Form M1PR) based on property taxes and income. It’s a separate refund, so it isn’t included here.</p>' : ''}
     </div></div>
-    <p class="hint" style="font-size:12.5px">Built in: the 2026 federal brackets and standard deduction${(STATES[c.th.state] || {}).mn ? ', and Minnesota’s 2026 brackets and standard deduction ($15,300 single, $30,600 married)' : ''}. Later years grow them by ${c.th.index || 0}% a year, your Future pay setting. Tap <b>Tax rules</b> to type in new brackets when they come out, or change your filing status or state. It leaves out credits you haven't entered, local taxes and a spouse's income. An estimate to plan with, not tax advice.</p>
+    <p class="hint" id="rfFoot" style="font-size:12.5px">Built in: the 2026 federal brackets and standard deduction${(STATES[c.th.state] || {}).mn ? ', and Minnesota’s 2026 brackets and standard deduction ($15,300 single, $30,600 married)' : ''}. Later years grow them by ${c.th.index || 0}% a year, your Future pay setting. Tap <b>Tax rules</b> to type in new brackets when they come out, or change your filing status or state. It leaves out credits you haven't entered, local taxes and a spouse's income. An estimate to plan with, not tax advice.</p>
   </div>`;
   const draw = () => {
     const rs = years.map(refundYear), D = v => money0(v * 100);
@@ -5870,7 +5899,7 @@ function ratingsHtml(c){
   return `<div class="tablewrap" style="margin-top:10px"><table class="t rtTable"><thead><tr><th style="text-align:left">Rating</th>${c.stages.map(st => `<th>${esc(st.name)}</th>`).join('')}<th></th></tr></thead>
     <tbody>${R.map((r, i) => `<tr style="cursor:default"><th><input type="text" class="rtN" data-r="${i}" value="${esc(r.name)}" aria-label="Rating name"></th>${c.stages.map((_, k) => `<td>${cell(r.pct[k], i, k)}</td>`).join('')}<td><button type="button" class="btn sm rtDel" data-r="${i}" aria-label="Remove ${esc(r.name)}"${R.length < 2 ? ' disabled' : ''}>✕</button></td></tr>`).join('')}</tbody></table></div>
     <button type="button" class="linkbtn" id="rtAdd" style="margin-top:6px">+ Add a rating</button>
-    <div class="row2" style="margin-top:10px"><label class="f"><span class="flabel">The rating you usually get</span><select id="fpRateDef">${R.map((r, i) => `<option value="${i}"${i === c.rateDefault ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><span class="hint" style="font-size:12px;display:block;margin-top:4px">Used for every raise unless you pick a different rating for that year in the table below.</span></label><div></div></div>`;
+    <div class="row2" style="margin-top:10px"><label class="f"><span class="flabel">The rating you usually get</span><select id="fpRateDef">${R.map((r, i) => `<option value="${i}"${i === c.rateDefault ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select><span class="hint" style="font-size:12px;display:block;margin-top:4px">Used for every raise unless you pick a different rating for that year in the table under Raises.</span></label><div></div></div>`;
 }
 function viewFuturePay(el){
   const saved = S.settings.pay;
@@ -5928,7 +5957,7 @@ function viewFuturePay(el){
     </div><div class="stack" id="fpBelow"></div>
     <div class="card" id="fpTH"><div class="card-h" style="--dot:var(--v)"><h2>Take-home pay</h2><span class="sub">What lands in your account</span></div>
       <div class="card-b"><div id="thOut"></div>
-        <details open style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px"><summary style="cursor:pointer;font-size:14px;font-weight:700">Paycheck details</summary>
+        <details id="fpCheckDetails" style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px"><summary style="cursor:pointer;font-size:14px;font-weight:700">Paycheck details</summary>
           <div id="thSettings" class="thgrid">${thSettingsHtml(c.th, c.link)}</div></details>
       </div></div></div>`;
   const val = (node, fb) => { const v = parseFloat(node.value); return isFinite(v) ? v : fb; };
@@ -5999,7 +6028,7 @@ function viewFuturePay(el){
           <div class="tablewrap" style="margin-top:12px"><table class="t brk"><thead><tr><th style="text-align:left">Your ${nLbl}</th><th>Average salary</th><th>In today’s money</th></tr></thead><tbody>
             ${PA.years.map((Y, k) => `<tr style="cursor:default"><th style="font-weight:500">${longDate(Y.from)} – ${longDate(Y.to)}</th><td>${m$(Y.avg)}</td><td class="muted">${today$(Y.avg, yrsOut - NY + k + 0.5)}</td></tr>`).join('')}</tbody>
             <tfoot><tr><th style="font-weight:800">${NY === 1 ? 'Final year' : NY + '-year average'}</th><td style="font-weight:800">${m$(PA.avg)}</td><td class="muted" style="font-weight:700">${today$(PA.avg, yrsOut - NY/2)}</td></tr></tfoot></table></div>
-          <p class="hint" style="font-size:12.5px;margin-top:10px">Follows your stages, raise dates and range increases above, in future dollars. Today’s money takes out ${INF}% inflation a year (set on the Retirement page). The ${NY === 1 ? 'final-year' : NY + '-year'} period comes from your pension setting there.${PEN.on ? '' : ' Turn on <b>I have a pension</b> on the Retirement page to see your pension here.'}${PA.before ? ' Part of these 5 years is before your salary date, so that part uses today’s salary.' : ''}</p>
+          <p class="hint" style="font-size:12.5px;margin-top:10px">Follows the stages, raise dates and range increases in Setup, in future dollars. Today’s money takes out ${INF}% inflation a year (set on the Retirement page). The ${NY === 1 ? 'final-year' : NY + '-year'} period comes from your pension setting there.${PEN.on ? '' : ' Turn on <b>I have a pension</b> on the Retirement page to see your pension here.'}${PA.before ? ' Part of these 5 years is before your salary date, so that part uses today’s salary.' : ''}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn sm" id="fpToRet">Use in retirement calculator</button>${c.years !== 'ret' ? '<button type="button" class="btn sm" id="fpShowRet">Show every year to retirement</button>' : ''}</div>
           <div class="status" id="fpRetNote"></div>`
         : '<p class="hint" style="margin-top:10px">Set a retirement age above your age to see your pay when you retire.</p>'}</div></div>`;
@@ -6049,7 +6078,7 @@ function viewFuturePay(el){
       touch([], true); render();
     };
     ['fpAge', 'fpRetAge'].forEach(id => $(id).addEventListener('change', setAges));
-    if($('fpShowRet')) $('fpShowRet').onclick = () => { c.years = 'ret'; touch([], true); render(); };
+    if($('fpShowRet')) $('fpShowRet').onclick = () => { c.years = 'ret'; ui.bt['future-pay'] = 'raises'; touch([], true); render(); };
     if($('fpToRet')) $('fpToRet').onclick = () => {
       const yrs = Math.max(1, RA.retireAge - RA.age), g = Math.pow(PA.final / c.salary, 1 / yrs) - 1;
       const plan = S.settings.plan = S.settings.plan || {};
@@ -6103,7 +6132,7 @@ function viewFuturePay(el){
     const lines = [['Federal income tax','fed'],[(STATES[c.th.state] || {}).n ? STATES[c.th.state].n + ' income tax' : 'State income tax','st'],['Social Security','ss'],['Medicare','med'],[(STATES[c.th.state] || {}).leaveName || 'Paid leave','pfml']]
       .filter(([, key]) => cal.stub[key] !== undefined && cal.stub[key] !== '');
     const g = +cal.stub.gross, gOff = g && Math.abs(g - base.reg) >= 1;
-    $('stOut').innerHTML = `<div class="hint" style="font-size:12.5px">${gOff ? `<p class="bad" style="margin:0 0 6px">Your paystub's gross pay (${money(Math.round(g * 100))}) isn't what your salary gives (${money(Math.round(base.reg * 100))} a check). Check your salary above first, then match again.</p>` : ''}
+    $('stOut').innerHTML = `<div class="hint" style="font-size:12.5px">${gOff ? `<p class="bad" style="margin:0 0 6px">Your paystub's gross pay (${money(Math.round(g * 100))}) isn't what your salary gives (${money(Math.round(base.reg * 100))} a check). Check your salary in Setup first, then match again.</p>` : ''}
       <b>Matched</b>${cal.date ? ' on ' + longDate(cal.date) : ''}:${lines.map(([n, key]) => ` ${esc(n)} ${money(Math.round(base[key] * 100))} → <b>${money(Math.round(+cal.stub[key] * 100))}</b>`).join(';')}.</div>`;
   };
   stubCompare();
@@ -6208,7 +6237,7 @@ function viewGroceries(el){
           </tbody><tfoot><tr><th colspan="3">Total a month</th><td id="grTot">${money(grC(C.total))}</td></tr></tfoot></table></div>` : '<p class="hint">Nothing on the list yet.</p>'}
           <div style="margin-top:12px"><button class="btn sm" id="grAddItem">+ Add item</button></div></div></div>
       <div class="card"><div class="card-h" style="--dot:var(--c)"><h2>Meals</h2><span class="sub">What each meal uses, for the shopping list</span></div>
-        <div class="card-b" style="padding-top:8px"><div id="grMeals">${mealsHtml(C)}</div><p class="hint" style="font-size:12.5px;margin-top:10px">Recipes, calories and protein, and your week’s meal plan are in <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/" target="_blank" rel="noopener">A Better Health Tracker</a>. Here, each meal is what it uses and how often, so your shopping list and budget work themselves out.</p></div></div>
+        <div class="card-b" style="padding-top:8px"><div id="grMeals">${mealsHtml(C)}</div><p class="hint" style="font-size:12.5px;margin-top:10px">Recipes, calories and protein, and your week’s meal plan are in Health, under Meal plan, along with your weekly shopping list. Here, each meal is what it uses and how often, so your shopping list and budget work themselves out.</p></div></div>
       <div class="card"><div class="card-h" style="--dot:var(--hol)"><h2>Budget</h2></div><div class="card-b" style="padding-top:2px">
         <div class="row2">
           <label class="f"><span class="flabel">Monthly grocery budget</span><div class="unit pre"><input type="text" inputmode="decimal" id="grBudget" value="${G.budget > 0 ? G.budget : ''}" placeholder="0"><span class="u">$</span></div></label>

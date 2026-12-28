@@ -93,9 +93,14 @@ header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:bl
 .mping,.mpdo{list-style:none;margin:0 0 12px;padding:0}.mping button,.mpdo button{display:grid;gap:14px;width:100%;background:none;border:0;color:var(--text);font:inherit;text-align:left;align-items:baseline;overflow-wrap:anywhere}.mping button{grid-template-columns:84px minmax(0,1fr);padding:9px 0;font-size:16px;min-height:44px}.mping .q{font-weight:600}
 .mpdo button{grid-template-columns:22px minmax(0,1fr);padding:11px 0;font-size:17px;line-height:1.6}.mpdo .q{color:var(--muted);font-weight:600}
 .mping [aria-pressed=true],.mpdo [aria-pressed=true]{color:var(--muted)}.mping [aria-pressed=true] span:last-child,.mpdo [aria-pressed=true] span:last-child{text-decoration:line-through}
+.shhd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-10px 0 14px}.shold{margin:0 0 16px}
+.shg{columns:2 300px;column-gap:48px}.shg section{break-inside:avoid;padding-bottom:24px}.shg h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--muted)}.shl{list-style:none;margin:0;padding:0}.shl li{display:flex;align-items:center}
+.shl [data-sh]{flex:1;min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:46px;padding:8px 0;background:none;border:0;color:var(--text);font:inherit;font-size:17px;text-align:left}.shl i{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;position:relative}.shl .n{overflow-wrap:anywhere}.shl .q{color:var(--muted);font-size:15px;text-align:right;max-width:130px}
+.shl [aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}.shl [aria-pressed=true] i::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}.shl [aria-pressed=true] .n{color:var(--muted);text-decoration:line-through}
+.shx{flex:none;width:44px;height:44px;background:none;border:0;color:var(--muted);font-size:20px}.shadd{display:flex;gap:8px;max-width:420px;margin:4px 0 0}.shadd input{flex:1;min-width:0}
 .mpnone{max-width:52ch;padding:20px 0}
 @media (max-width:759px){.mpcols{grid-template-columns:minmax(0,1fr);gap:26px;margin-top:20px}.mpmeal{grid-template-columns:78px minmax(0,1fr) auto}.mptop{margin-bottom:16px}}
-@media print{.mptop,.mpsv,#mrChg{display:none!important}}
+@media print{.shadd,.shx,.shhd,[data-shnew],.mptop,.mpsv,#mrChg{display:none!important}}
 .awbar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0}.awbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .awlist{display:flex;flex-direction:column;gap:6px}.awrow{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:0}.awrow input{margin-top:3px;accent-color:var(--accent)}
 .lplist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
@@ -449,7 +454,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk6</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk7</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -886,7 +891,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk6', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk7', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -2829,7 +2834,7 @@ function mpPage(el){
   const ing = its.map(it => ({a:fmtAmt(it.q * k, it.u), n:FOODS[it.f].name, k:true})).concat((m.ing || []).map(x => mpLine(x, k)));
   const pro = mpNeedsAdjust(m) ? mpTotal(mpDraft(m)).protein : +m.protein, kc = mpKcal(m), nut = [kc ? r0(kc).toLocaleString() + ' calories' : '', pro > 0 ? r0(pro) + ' g protein' : ''].filter(Boolean).join(' and ');
   const line = (t, i, html) => `<li><button type="button" data-mk="${t}${i}" aria-pressed="${mk.has(t + i)}">${html}</button></li>`;
-  el.innerHTML = `<div class="mptop"><button type="button" class="linkish mpback" id="mpBack">‹ ${mpTab === 'cook' ? 'Cookbook' : 'This week'}</button><span class="right row"><button class="btn sm" id="mrEdit">Edit</button>${o.key && mpAlts(sl, m.id).length ? '<button class="btn sm" id="mrSwap">Swap</button>' : ''}<button class="btn sm pri" id="mrLog"${done ? ' disabled' : ''}>${done ? 'Logged ' : 'Log for '}${esc(when)}</button></span></div>
+  el.innerHTML = `<div class="mptop"><button type="button" class="linkish mpback" id="mpBack">‹ ${mpTab === 'cook' ? 'Cookbook' : mpTab === 'shop' ? 'Shopping' : 'This week'}</button><span class="right row"><button class="btn sm" id="mrEdit">Edit</button>${o.key && mpAlts(sl, m.id).length ? '<button class="btn sm" id="mrSwap">Swap</button>' : ''}<button class="btn sm pri" id="mrLog"${done ? ' disabled' : ''}>${done ? 'Logged ' : 'Log for '}${esc(when)}</button></span></div>
     <article class="mprec"><h2 tabindex="-1">${esc(m.name)}</h2>${nut ? `<p class="muted mpnut">${nut} a serving</p>` : ''}
     <div class="mpcols"><section><div class="mphd"><h3>Ingredients</h3>${ing.length ? `<span class="mpsv"><button type="button" id="svDn" aria-label="Fewer servings"${k <= 1 ? ' disabled' : ''}>−</button><span aria-live="polite">${k} serving${k === 1 ? '' : 's'}</span><button type="button" id="svUp" aria-label="More servings"${k >= 20 ? ' disabled' : ''}>+</button></span>` : ''}</div>
       ${ing.length ? `<ul class="mping">${ing.map((x, i) => line('i', i, `<span class="q">${esc(x.a)}</span><span>${esc(x.n)}</span>`)).join('')}</ul>${k > 1 && ing.some(x => !x.k) ? '<p class="small muted">Lines without an amount stay the same.</p>' : ''}${done ? '' : '<button type="button" class="linkish small mpq2" id="mrChg">Made it differently? Change it, then log</button>'}` : '<p class="muted">None yet. Tap Edit to add them.</p>'}</section>
@@ -2839,6 +2844,53 @@ function mpPage(el){
   $('#mrLog').onclick = () => { if (mpNeedsAdjust(m)) mpLogEdit(o.d, m, sl); else { mpLog(o.d, m, sl); renderMeals(); } };
   $$('[data-mk]', el).forEach(b => b.onclick = () => { const t = b.dataset.mk; if (!mk.delete(t)) mk.add(t); b.setAttribute('aria-pressed', mk.has(t)); });
 }
+/* ---------- Shopping: one list from the week's meals ----------
+   The plan repeats by weekday, so any seven days need the same things. Marks and added items are saved in M.mealplan.shop. */
+const SH_W = {g:1, kg:1000, oz:28.3495, lb:453.592}, SH_V = {tsp:1, tbsp:3, cup:48, ml:.202884, l:202.884}, SH_ONE = {cups:'cup', lbs:'lb', slices:'slice', cans:'can', cloves:'clove', scoops:'scoop', bars:'bar', pouches:'pouch', packs:'pack', each:''};
+const SH_MANY = {cup:'cups', slice:'slices', can:'cans', clove:'cloves', scoop:'scoops', bar:'bars', pouch:'pouches', pack:'packs'};
+const shUnit = u => { u = String(u || '').toLowerCase().replace(/^1\s+/, '').replace(/\.$/, '').trim(); return u in SH_ONE ? SH_ONE[u] : u; };
+const shKey = n => n.toLowerCase().replace(/\s+/g, ' ').trim().split(' ').map(w => w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(o|ch|sh|x)es$/, '$1').replace(/([^su])s$/, '$1')).join(' ');
+const shName = s => String(s).replace(/^(?:an?\s+)?(?:(?:pinch|dash|handful|drizzle|splash|sprinkle)(?:es)?\s+)?(?:of\s+)?/i, '').replace(/,\s*(?:(?:finely|roughly|thinly|freshly)\s+)?(?:chopped|diced|sliced|minced|drained|rinsed|peeled|grated|shredded|melted|softened|divided|crushed|cubed|halved|thawed|optional|to taste|cut\b.*)\b.*$/i, '').trim();
+const SH_AISLE = [['Frozen', /\bfrozen\b|ice cream/i], ['Pantry', /powder|sauce|broth|stock\b|canned|\bcans?\b|peanut butter|almond butter|\boils?\b|vinegar|juice|dried|noodle|pasta|coconut milk|\bblack pepper|ground pepper|pepper flakes|(?:black|kidney|pinto|refried|baked|garbanzo) beans|jam\b|jelly|chips|cracker|seasoning|salsa|ketchup|tomato paste/i],
+  ['Meat and fish', /chicken|beef|pork|turkey|sirloin|steak|bacon|sausage|\bham\b|lamb|salmon|tuna|shrimp|tilapia|\bcod\b|\bfish\b|deli meat/i], ['Dairy and eggs', /\bmilk\b|cheese|yogurt|\bbutter\b|\bcream\b|\beggs?\b|cottage/i],
+  ['Produce', /apple|banana|berr(?:y|ies)|grape|orange|lemon|lime|avocado|mango|melon|peach|pear\b|pineapple|kiwi|lettuce|spinach|kale|arugula|cabbage|broccoli|cauliflower|carrot|celery|cucumber|zucchini|squash|potato|onion|scallion|shallot|garlic|ginger|tomato|pepper|mushroom|asparagus|green bean|vegetable|cilantro|parsley|basil|salad|\bcorn\b|sprout|fruit/i]];
+const SH_ORDER = ['Produce', 'Meat and fish', 'Dairy and eggs', 'Frozen', 'Pantry'], shAisle = n => (SH_AISLE.find(a => a[1].test(n)) || ['Pantry'])[0];
+function shData(){ const P = MP(); let s = P.shop; if (!s || typeof s !== 'object') s = P.shop = {}; if (!s.got || typeof s.got !== 'object') s.got = {}; if (!Array.isArray(s.extra)) s.extra = []; s.ppl = Math.min(12, Math.max(1, Math.round(+s.ppl) || 1)); return s; }
+function shAmount(uses){
+  const fam = u => u in SH_W ? 'w' : u in SH_V ? 'v' : 'c:' + u, L = uses.filter(u => u.v > 0), out = []; if (!L.length) return '';
+  let G = L; if (new Set(L.map(u => fam(u.u))).size > 1 && L.every(u => u.g > 0 || u.u in SH_W)) G = L.map(u => ({v:(u.u in SH_W ? u.v * SH_W[u.u] : u.g) / SH_W.oz, u:'oz'}));   // measured different ways: weigh it all
+  for (const f of new Set(G.map(u => fam(u.u)))) { const X = G.filter(u => fam(u.u) === f), T = f === 'w' ? SH_W : f === 'v' ? SH_V : null; let u = X[0].u, t = X.reduce((n, x) => n + x.v * (T ? T[x.u] : 1), 0);
+    if (T) { if (u === 'oz' && t >= 16 * SH_W.oz - .01) u = 'lb'; else if (u === 'g' && t >= 1000) u = 'kg'; else if (u === 'tsp' || u === 'tbsp') { u = t >= 24 ? 'cup' : t >= 3 ? 'tbsp' : 'tsp'; if (u === 'cup') t = Math.ceil(t / 12 - .02) * 12; } t /= T[u]; }   // spoons add up to quarter cups
+    const v = t >= 20 ? Math.ceil(t - .02) : t, s = mpSay(v); out.push(/^\d/.test(u) ? s + ' × ' + u : (s + ' ' + (v > 1.01 && SH_MANY[u] || u)).trim()); }
+  return out.join(' + ');
+}
+function shList(){
+  const plan = mpPlan(), k = shData().ppl, by = new Map(), none = new Map(), put = (n, use) => { const id = shKey(n); if (!id) return; if (!by.has(id)) by.set(id, {id, n:n[0].toUpperCase() + n.slice(1), uses:[]}); by.get(id).uses.push(use); };
+  for (const id of Object.values(plan)) { const m = mpMeal(id), its = mpItems(m); if (!its.length && !(m.ing || []).length) { none.set(m.id, m); continue; }
+    for (const it of its) { const f = FOODS[it.f]; let g = null; try { g = gramsOf(f, it.q * k, it.u); } catch(e) {} put(f.name, {v:it.q * k, u:shUnit(it.u), g}); }
+    for (const s of m.ing || []) { const x = mpLine(s, 1), p = x.k ? String(s).match(new RegExp('^\\s*(' + MP_NUM + ')(?:\\s*[-–]\\s*(' + MP_NUM + '))?')) : null, v = p ? mpVal(p[2] || p[1]) * k : 0;
+      put(shName(x.n) || x.n, {v, u:p ? shUnit(x.a.replace(new RegExp('^' + MP_NUM + '(?:–' + MP_NUM + ')?\\s*'), '')) : ''}); } }
+  return {items:[...by.values()].map(x => ({id:x.id, n:x.n, a:shAmount(x.uses)})), none:[...none.values()]};
+}
+function shHTML(){
+  const s = shData(), {items, none} = shList(), wk = addDays(todayISO(), -mpDow(todayISO())), on = id => !!s.got[id], all = items.length + s.extra.length, got = items.filter(x => on(x.id)).length + s.extra.filter(x => on('+' + x.id)).length;
+  const row = (id, a, n, x) => `<li><button type="button" data-sh="${esc(id)}" aria-pressed="${on(id)}"><i aria-hidden="true"></i><span class="n">${esc(n)}</span>${a ? `<span class="q">${esc(a)}</span>` : ''}</button>${x ? `<button type="button" class="shx" data-shx="${esc(x)}" aria-label="Remove ${esc(n)}">×</button>` : ''}</li>`;
+  const sec = (t, L) => L ? `<section><h3>${t}</h3><ul class="shl">${L}</ul></section>` : '';
+  return `<div class="shhd"><span class="muted" id="shN" aria-live="polite">${all ? `${got} of ${all} checked off` : 'Nothing on the list yet'}</span><span class="mpsv"><button type="button" id="shDn" aria-label="Fewer people"${s.ppl <= 1 ? ' disabled' : ''}>−</button><span aria-live="polite">For ${s.ppl} ${s.ppl === 1 ? 'person' : 'people'}</span><button type="button" id="shUp" aria-label="More people"${s.ppl >= 12 ? ' disabled' : ''}>+</button></span></div>
+    ${got && s.wk && s.wk !== wk ? '<p class="mpnote shold">Some of these were checked off in an earlier week. <button type="button" class="linkish" data-shnew>Start a new list</button></p>' : ''}
+    <div class="shg">${SH_ORDER.map(a => sec(a, items.filter(x => shAisle(x.n) === a).sort((p, q) => p.n.localeCompare(q.n)).map(x => row(x.id, x.a, x.n)).join(''))).join('')}${sec('Also needed', s.extra.map(x => row('+' + x.id, '', x.n, x.id)).join(''))}</div>
+    <form class="shadd" id="shAdd"><input type="text" id="shIn" maxlength="80" autocomplete="off" placeholder="Add something else" aria-label="Add something else"><button class="btn" type="submit">Add</button></form>
+    ${none.length ? `<p class="mpnote muted">Not counted, because they have no ingredients yet: ${none.map(m => `<button type="button" class="linkish" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join(', ')}</p>` : ''}
+    <p class="mpnote muted small">Seven days of your meal plan, in the amounts your recipes use. Foods listed as cooked weigh something different raw.</p>${got && !(s.wk && s.wk !== wk) ? '<p class="mpnote"><button type="button" class="linkish small" data-shnew>Start a new list</button></p>' : ''}`;
+}
+function shWire(el){
+  const s = shData(), wk = addDays(todayISO(), -mpDow(todayISO())), again = id => { save('main'); renderMeals(); const b = id && $(id); if (b && !b.disabled) b.focus(); };
+  $$('[data-sh]', el).forEach(b => b.onclick = () => { const id = b.dataset.sh; if (s.got[id]) delete s.got[id]; else { if (!Object.keys(s.got).length) s.wk = wk; s.got[id] = 1; } const y = window.scrollY; again(`[data-sh="${CSS.escape(id)}"]`); window.scrollTo(0, y); });
+  $$('[data-shx]', el).forEach(b => b.onclick = () => { s.extra = s.extra.filter(x => x.id !== b.dataset.shx); delete s.got['+' + b.dataset.shx]; again('#shIn'); });
+  $$('[data-shnew]', el).forEach(b => b.onclick = async () => { if (!await ask('Start a new list? This clears the checkmarks and removes added items you already checked off.', 'Start a new list')) return; s.extra = s.extra.filter(x => !s.got['+' + x.id]); s.got = {}; s.wk = ''; again(); });
+  $('#shDn').onclick = () => { s.ppl--; again('#shDn'); }; $('#shUp').onclick = () => { s.ppl++; again('#shUp'); };
+  $('#shAdd').onsubmit = e => { e.preventDefault(); const v = $('#shIn').value.trim(); if (!v) return; s.extra.push({id:uid(), n:v}); again('#shIn'); };
+}
 let mpSel = null;
 function renderMeals(){
   MP().meals.forEach(mpSync); const P = MP(), el = $('#v-meals'); if (mpOpen && !mpMeal(mpOpen.id)) mpLeave(); if (mpOpen) return mpPage(el);
@@ -2847,7 +2899,7 @@ function renderMeals(){
     el.innerHTML = `<div class="mpnone"><h2>Plan what you eat</h2><p class="muted">Add the meals you make most, with their ingredients and steps. Your week fills itself in from how often you have each one.</p><div class="row" style="gap:8px"><button class="btn pri" id="mpNew">Add a meal</button><button class="btn" id="mpImp">Import from Budget’s groceries</button></div></div>`;
     $('#mpNew').onclick = () => mpEdit(null); $('#mpImp').onclick = pickLedger; return;
   }
-  const slotOf = m => MP_SLOTS.includes(m.slot) ? m.slot : 'Other'; let h = `<div class="mptop"><div class="mptabs" role="group" aria-label="Meal plan">${[['week', 'This week'], ['cook', 'Cookbook']].map(([k, n]) => `<button type="button" data-mt="${k}" aria-pressed="${mpTab === k}">${n}</button>`).join('')}</div><button class="btn sm right" id="mpAdd">Add meal</button></div>`;
+  const slotOf = m => MP_SLOTS.includes(m.slot) ? m.slot : 'Other'; let h = `<div class="mptop"><div class="mptabs" role="group" aria-label="Meal plan">${[['week', 'This week'], ['shop', 'Shopping'], ['cook', 'Cookbook']].map(([k, n]) => `<button type="button" data-mt="${k}" aria-pressed="${mpTab === k}">${n}</button>`).join('')}</div>${mpTab === 'shop' ? '' : '<button class="btn sm right" id="mpAdd">Add meal</button>'}</div>`;
   if (mpTab === 'week') {
     const prep = P.meals.filter(m => new RegExp('^\\s*(?:\\d+[.)]|[-•*])?\\s*' + MP_FULL[mpSel] + '\\b', 'im').test(m.steps || '')); let kc = 0, pr = 0;
     const rows = MP_SLOTS.map(sl => { const k = mpSel + '|' + sl, m = mpMeal(plan[k]); if (!m && !mpAlts(sl).length) return ''; if (m) { kc += mpKcal(m); pr += +m.protein || 0; }
@@ -2855,12 +2907,13 @@ function renderMeals(){
     h += `<div class="mpwk">${MP_DAY.map((n, i) => `<button type="button" data-mpd="${i}" aria-pressed="${i === mpSel}" aria-label="${MP_FULL[i]}${i === td ? ', today' : ''}"${i === td ? ' class="td"' : ''}><span>${i === td ? 'Today' : n}</span><b>${parseISO(addDays(mon, i)).getDate()}</b></button>`).join('')}</div>
       <div class="mpday">${rows}</div>${prep.length ? `<p class="mpnote">Make ahead: ${prep.map(m => `<button type="button" class="linkish" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join(', ')}</p>` : ''}
       <p class="mpnote muted">${kc ? `${r0(kc).toLocaleString()} calories${pr ? ` and ${r0(pr)} g protein` : ''} planned` : ''}${Object.keys(P.week).length ? `${kc ? '. ' : ''}<button type="button" class="linkish" id="mpUndo">Undo my swaps</button>` : ''}</p>`;
-  } else {
+  } else if (mpTab === 'shop') h += shHTML();
+  else {
     const f = mpFind.trim().toLowerCase(), hit = m => !f || m.name.toLowerCase().includes(f) || (m.ing || []).some(x => x.toLowerCase().includes(f)) || mpItems(m).some(it => FOODS[it.f].name.toLowerCase().includes(f));
     const groups = MP_SLOTS.map(sl => [mpSlot(sl), P.meals.filter(m => !m.guest && slotOf(m) === sl)]).concat([['For guests', P.meals.filter(m => m.guest)]]).map(([n, L]) => [n, L.filter(hit).sort((a, b) => a.name.localeCompare(b.name))]).filter(g => g[1].length);
     h += `${P.meals.length > 6 ? `<input type="search" id="mpQ" class="mpq" placeholder="Find a meal or ingredient" aria-label="Find a meal or ingredient" value="${esc(mpFind)}">` : ''}<div class="mpbook">${groups.map(([n, L]) => `<section><h3>${n}</h3>${L.map(m => `<button type="button" class="mpname" data-rec="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</section>`).join('') || '<p class="muted">No meals match that.</p>'}</div><p class="mpnote"><button type="button" class="linkish small" id="mpImp">Import meals from a file</button></p>`;
   }
-  el.innerHTML = h; $('#mpAdd').onclick = () => mpEdit(null); const imp = $('#mpImp'), u = $('#mpUndo'), q = $('#mpQ'); if (imp) imp.onclick = pickLedger; if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
+  el.innerHTML = h; if (mpTab === 'shop') shWire(el); else $('#mpAdd').onclick = () => mpEdit(null); const imp = $('#mpImp'), u = $('#mpUndo'), q = $('#mpQ'); if (imp) imp.onclick = pickLedger; if (u) u.onclick = () => { P.week = {}; save('main'); renderMeals(); };
   if (q) q.oninput = () => { mpFind = q.value; const at = q.selectionStart; renderMeals(); const n = $('#mpQ'); n.focus(); try { n.setSelectionRange(at, at); } catch(e) {} };
   $$('[data-mt]', el).forEach(b => b.onclick = () => { mpTab = b.dataset.mt; mpFind = ''; renderMeals(); $(`[data-mt="${mpTab}"]`).focus(); });
   $$('[data-mpd]', el).forEach(b => b.onclick = () => { mpSel = +b.dataset.mpd; renderMeals(); $(`[data-mpd="${mpSel}"]`).focus(); });

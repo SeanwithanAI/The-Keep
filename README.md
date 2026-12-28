@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--27--mk11-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--27--mk12-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -311,6 +311,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-27 mk12** | **A weekly shopping list, and a calmer Budget.** Health's Meal plan has a Shopping view that adds up a week of meals into one list to check off, for as many people as you like. In Budget, Future pay, Recurring and Tax refund are split into short parts, and Cash flow and Spending share one page. Nothing was removed. |
 | **2026-12-27 mk11** | **House wiring keeps up with your plan.** Drag an inside or outside wall by hand and the outlets, switches, furniture and cables on it go along. **Wire this floor** suggests cables for every outlet, switch and light that has none, shows them on the plan, and adds only the ones you pick. For planning, not a wiring design. |
 | **2026-12-27 mk10** | **What would it cost to build?** House's Budget page starts with one general number for the whole house, with a likely range and how it adds up. It's measured from your plan and based on a national builders' survey, and your own quotes replace its estimates. In Budget, the Life plan cards no longer leave open space between them. Health's Meal plan is now two simple views, This week and Cookbook. A recipe opens as its own page, with ingredients you can scale and cross off beside the steps. |
 | **2026-12-27 mk9** | **Ask AI can make changes, with your OK.** Ask it to log a meal, raise a budget, book a day off and more. You see what's there now and what it would become, untick anything you don't want, then press Apply. Nothing is saved before that, and there's an Undo. Works in House, Budget, Health, Cars, Time off, Books and Games. For House, pick a house's Plan button first: it can add, move, change and remove rooms, walls, doors, windows, outlets, equipment, wires and pipes, plus reminders, costs and outside colors. Hermes can ask you questions first, with answers to tap. It keeps working while you use other sections, and The Keep tells you when it's done, even after a reload. The latest conversation is held in memory for up to a day and never written to disk by The Keep. Needs Hermes connected. |
