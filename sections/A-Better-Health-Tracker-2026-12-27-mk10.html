@@ -99,7 +99,7 @@ header{position:sticky;top:0;z-index:20;background:var(--hdr);backdrop-filter:bl
 .mping,.mpdo{list-style:none;margin:0 0 12px;padding:0}.mping button,.mpdo button{display:grid;gap:14px;width:100%;background:none;border:0;color:var(--text);font:inherit;text-align:left;align-items:baseline;overflow-wrap:anywhere}.mping button{grid-template-columns:84px minmax(0,1fr);padding:9px 0;font-size:16px;min-height:44px}.mping .q{font-weight:600}
 .mpdo button{grid-template-columns:22px minmax(0,1fr);padding:11px 0;font-size:17px;line-height:1.6}.mpdo .q{color:var(--muted);font-weight:600}
 .mping [aria-pressed=true],.mpdo [aria-pressed=true]{color:var(--muted)}.mping [aria-pressed=true] span:last-child,.mpdo [aria-pressed=true] span:last-child{text-decoration:line-through}
-.shhd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-10px 0 14px}.shold{margin:0 0 16px}
+.shhd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-10px 0 14px}.shold{margin:0 0 16px}.shcost{margin:0 0 6px}.shcost b{font-size:18px}.shno{margin:0 0 6px}.shno,.shcost{max-width:70ch}.shg{margin-top:18px}
 .shg{columns:2 300px;column-gap:48px}.shg section{break-inside:avoid;padding-bottom:24px}.shg h3{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--muted)}.shl{list-style:none;margin:0;padding:0}.shl li{display:flex;align-items:center}
 .shl [data-sh]{flex:1;min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:46px;padding:8px 0;background:none;border:0;color:var(--text);font:inherit;font-size:17px;text-align:left}.shl i{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;position:relative}.shl .n{overflow-wrap:anywhere}.shl .q{color:var(--muted);font-size:15px;text-align:right;max-width:130px}
 .shl [aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}.shl [aria-pressed=true] i::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}.shl [aria-pressed=true] .n{color:var(--muted);text-decoration:line-through}
@@ -461,7 +461,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk9</p>
+  <p class="muted">by SeanwithanAI · 2026-12-27 mk10</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -898,7 +898,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk9', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk10', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -2878,11 +2878,33 @@ function shList(){
       put(shName(x.n) || x.n, {v, u:p ? shUnit(x.a.replace(new RegExp('^' + MP_NUM + '(?:–' + MP_NUM + ')?\\s*'), '')) : ''}); } }
   return {items:[...by.values()].map(x => ({id:x.id, n:x.n, a:shAmount(x.uses)})), none:[...none.values()]};
 }
+/* How a meal's ingredient is matched to an item with a price. Used by both Budget and Health, so they agree. */
+const GRW = {g:1, kg:1000, oz:28.3495, lb:453.592}, GRV = {tsp:1, tbsp:3, 'fl oz':6, cup:48, ml:.202884, l:202.884};
+const grU = u => { u = String(u || '').toLowerCase().replace(/^1\s+/, '').replace(/\.$/, '').trim(); return {lbs:'lb', cups:'cup', each:'', liters:'l', liter:'l', grams:'g'}[u] ?? (u.length > 3 ? u.replace(/(ch|sh|x)es$/, '$1').replace(/([^s])s$/, '$1') : u); };
+const grKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim().split(' ').map(w => w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(o|ch|sh|x)es$/, '$1').replace(/([^su])s$/, '$1')).join(' ');
+const grId = x => grKey(x.n) + '|' + grU(x.u);
+function grPer(x, it){   // how much of the item one unit of the ingredient uses, or null when they're measured differently
+  const a = grU(x.u), b = grU(it.unit); if(a === b) return 1; if(GRW[a] && GRW[b]) return GRW[a] / GRW[b]; if(GRV[a] && GRV[b]) return GRV[a] / GRV[b]; if(x.w > 0 && x.q > 0 && GRW[b]) return x.w / x.q / GRW[b]; return null; }
+function grFind(G, x){   // {item, per} · {skip} · {open}
+  if(!(x.q > 0)) return {skip:true}; const s = (G.map || {})[grId(x)]; if(s){ if(!s.item) return {skip:true, set:true}; const it = grItem(G, s.item); if(it) return {it, per:s.per, set:true}; }
+  const n = grKey(x.n), it = G.items.find(i => grKey(i.name) === n), per = it ? grPer(x, it) : null; if(per !== null) return {it, per};
+  if(!grU(x.u)){ const j = G.items.find(i => i.unit && (n === grKey(i.unit + ' ' + i.name))); if(j) return {it:j, per:1}; }   // "2 bottles Olive oil"
+  return {open:true, near:it};
+}
+
+const grItem = (G, id) => G.items.find(i => String(i.id) === String(id));
+// what the week's meals cost at Budget's prices, for the amounts used. Anything without a price is named, never guessed
+function shCost(){
+  if (!mpOnly.items.some(i => +i.price > 0)) return null; const G = {items:mpOnly.items, map:mpOnly.map}, k = shData().ppl, no = new Map(); let sum = 0, n = 0;
+  for (const id of Object.values(mpPlan())) for (const x of mpUses(mpMeal(id))) { const f = grFind(G, x); if (f.skip) continue; if (f.open || !(+f.it.price > 0) || !(+f.it.size > 0)) { no.set(shKey(x.n), x.n); continue; } sum += x.q * f.per * k / f.it.size * f.it.price; n++; }
+  return n ? {sum, no:[...no.values()]} : null;
+}
+function shCostHTML(){ const c = shCost(); if (!c) return ''; return `<p class="shcost"><b>About ${c.sum < 10 ? '$' + c.sum.toFixed(2) : '$' + Math.round(c.sum).toLocaleString('en-US')}</b> for the week <span class="muted">at your Budget prices, counting only what you use from each pack</span></p>${c.no.length ? `<p class="mpnote muted shno">Not in that total: ${esc(c.no.join(', '))}. Add a price or match ${c.no.length === 1 ? 'it' : 'them'} in Budget, under Grocery costs.</p>` : ''}`; }
 function shHTML(){
   const s = shData(), {items, none} = shList(), wk = addDays(todayISO(), -mpDow(todayISO())), on = id => !!s.got[id], all = items.length + s.extra.length, got = items.filter(x => on(x.id)).length + s.extra.filter(x => on('+' + x.id)).length;
   const row = (id, a, n, x) => `<li><button type="button" data-sh="${esc(id)}" aria-pressed="${on(id)}"><i aria-hidden="true"></i><span class="n">${esc(n)}</span>${a ? `<span class="q">${esc(a)}</span>` : ''}</button>${x ? `<button type="button" class="shx" data-shx="${esc(x)}" aria-label="Remove ${esc(n)}">×</button>` : ''}</li>`;
   const sec = (t, L) => L ? `<section><h3>${t}</h3><ul class="shl">${L}</ul></section>` : '';
-  return `<div class="shhd"><span class="muted" id="shN" aria-live="polite">${all ? `${got} of ${all} checked off` : 'Nothing on the list yet'}</span><span class="mpsv"><button type="button" id="shDn" aria-label="Fewer people"${s.ppl <= 1 ? ' disabled' : ''}>−</button><span aria-live="polite">For ${s.ppl} ${s.ppl === 1 ? 'person' : 'people'}</span><button type="button" id="shUp" aria-label="More people"${s.ppl >= 12 ? ' disabled' : ''}>+</button></span></div>
+  return `<div class="shhd"><span class="muted" id="shN" aria-live="polite">${all ? `${got} of ${all} checked off` : 'Nothing on the list yet'}</span><span class="mpsv"><button type="button" id="shDn" aria-label="Fewer people"${s.ppl <= 1 ? ' disabled' : ''}>−</button><span aria-live="polite">For ${s.ppl} ${s.ppl === 1 ? 'person' : 'people'}</span><button type="button" id="shUp" aria-label="More people"${s.ppl >= 12 ? ' disabled' : ''}>+</button></span></div>${shCostHTML()}
     ${got && s.wk && s.wk !== wk ? '<p class="mpnote shold">Some of these were checked off in an earlier week. <button type="button" class="linkish" data-shnew>Start a new list</button></p>' : ''}
     <div class="shg">${SH_ORDER.map(a => sec(a, items.filter(x => shAisle(x.n) === a).sort((p, q) => p.n.localeCompare(q.n)).map(x => row(x.id, x.a, x.n)).join(''))).join('')}${sec('Also needed', s.extra.map(x => row('+' + x.id, '', x.n, x.id)).join(''))}</div>
     <form class="shadd" id="shAdd"><input type="text" id="shIn" maxlength="80" autocomplete="off" placeholder="Add something else" aria-label="Add something else"><button class="btn" type="submit">Add</button></form>
@@ -2899,18 +2921,19 @@ function shWire(el){
 }
 /* ---------- meals live here, and Budget works out their cost ----------
    Health shares each meal and what it uses. Budget shares meals that only it has, so they can be brought in with one press. */
-const mpLinks = () => (window.PageStore && window.PageStore.persistent && window.PageStore.links) || null; let mpSent = '', mpOnly = {items:[], meals:[]}, mpAsked = 0;
+const mpLinks = () => (window.PageStore && window.PageStore.persistent && window.PageStore.links) || null; let mpSent = '', mpOnly = {items:[], meals:[], map:{}}, mpAsked = 0;
+const mpUses = m => mpItems(m).map(it => { let g = null; try { g = gramsOf(FOODS[it.f], it.q, it.u); } catch(e) {} return {n:FOODS[it.f].name, q:+it.q || 0, u:shUnit(it.u), w:g > 0 ? Math.round(g * 100) / 100 : 0}; })
+      .concat((m.ing || []).map(s => { const x = mpLine(s, 1), p = x.k ? String(s).match(new RegExp('^\\s*(' + MP_NUM + ')(?:\\s*[-–]\\s*(' + MP_NUM + '))?')) : null; return {n:shName(x.n) || x.n, q:p ? mpVal(p[2] || p[1]) : 0, u:p ? shUnit(x.a.replace(new RegExp('^' + MP_NUM + '(?:–' + MP_NUM + ')?\\s*'), '')) : '', w:0}; }));   // each ingredient: name, amount, unit, grams
 function mpShare(){
   const K = mpLinks(), P = MP(); if (!K || !P.meals.length && !mpSent) return;
   const v = JSON.stringify({kind:'meal-plan', v:1, meals:P.meals.map(m => ({id:m.id, name:m.name, slot:m.slot || 'Other', times:+m.times || 0, guest:!!m.guest, cal:Math.round(mpKcal(m) || 0), pro:Math.round(+m.protein || 0),
-    ing:mpItems(m).map(it => { let g = null; try { g = gramsOf(FOODS[it.f], it.q, it.u); } catch(e) {} return {n:FOODS[it.f].name, q:+it.q || 0, u:shUnit(it.u), w:g > 0 ? Math.round(g * 100) / 100 : 0}; })
-      .concat((m.ing || []).map(s => { const x = mpLine(s, 1), p = x.k ? String(s).match(new RegExp('^\\s*(' + MP_NUM + ')(?:\\s*[-–]\\s*(' + MP_NUM + '))?')) : null; return {n:shName(x.n) || x.n, q:p ? mpVal(p[2] || p[1]) : 0, u:p ? shUnit(x.a.replace(new RegExp('^' + MP_NUM + '(?:–' + MP_NUM + ')?\\s*'), '')) : '', w:0}; }))}))});
+    ing:mpUses(m)}))});
   if (v !== mpSent) K.put('meals-plan', v).then(() => { mpSent = v; }, () => {});
 }
 async function mpAsk(){   // meals that are only in Budget
   const K = mpLinks(); if (!K || Date.now() - mpAsked < 3000) return; mpAsked = Date.now(); let j = null; try { j = JSON.parse((await K.get('meals-budget')).value || 'null'); } catch(e) { return; }
-  const L = j && j.kind === 'budget-meals' && Array.isArray(j.meals) ? j.meals.filter(x => x && x.name) : [], was = JSON.stringify(mpOnly); mpOnly = {items:L.length && Array.isArray(j.items) ? j.items : [], meals:L};
-  if (was !== JSON.stringify(mpOnly) && view === 'meals' && !mpOpen && mpTab !== 'shop' && !(document.activeElement && document.activeElement.id === 'mpQ')) renderMeals();
+  const L = j && j.kind === 'budget-meals' && Array.isArray(j.meals) ? j.meals.filter(x => x && x.name) : [], was = JSON.stringify(mpOnly); mpOnly = {items:j && Array.isArray(j.items) ? j.items.filter(x => x && x.name) : [], meals:L, map:j && j.map && typeof j.map === 'object' ? j.map : {}};
+  if (was !== JSON.stringify(mpOnly) && view === 'meals' && !mpOpen && !(document.activeElement && ['mpQ', 'shIn'].includes(document.activeElement.id))) renderMeals();
 }
 const mpNew = () => { const P = MP(); return mpOnly.meals.filter(x => !P.meals.some(m => m.id === String(x.id) || m.name.trim().toLowerCase() === String(x.name).trim().toLowerCase())); };
 function mpBringHTML(){ const L = mpNew(); return L.length ? `<p class="mpnote mpbring">${L.length === 1 ? 'One meal is' : L.length + ' meals are'} only in Budget: ${esc(L.slice(0, 4).map(x => x.name).join(', '))}${L.length > 4 ? ` and ${L.length - 4} more` : ''}. <button type="button" class="linkish" id="mpBring">Bring ${L.length === 1 ? 'it' : 'them'} in</button></p>` : ''; }
