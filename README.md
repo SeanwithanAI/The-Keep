@@ -346,6 +346,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk3** | **Plans show as included.** In AI usage, a service covered by a plan, like Claude, says "Included in plan". Tap to see what the same use would cost per token. Suggestions for it show the share of your use you could save instead of dollars. |
 | **2026-12-29 mk2** | **Budgets for every AI service.** AI usage lists each service you use, with what it cost. Set a monthly budget, like $10 for Tinfoil, and it says how much is left and whether it will last. New services and models are recognized on their own. Tinfoil's real charges can replace the estimate. Needs the updated `keep_usage.py` and `keep_sync.py`. |
 | **2026-12-29 mk1** | **See what your AI plan goes to.** A new AI usage page, under Planning, shows how much of the plan is left and whether it will last until it resets. It lists what used the most, and what to change, with an estimated saving and the Hermes command for it. Needs the new `keep_usage.py` script. |
 | **2026-12-29** | **The menu button stays put on phones.** Sections now fill the screen exactly, so the page around them can't slide the menu button up under the clock, including after you leave and reopen The Keep. **Ask AI can work with your lists.** Tick the Wishlist or grocery items under Budget, or the shopping list under Health, and it can read them and suggest edits. You see each change before and after, and nothing is saved until you press Apply. Notes are never shared. |

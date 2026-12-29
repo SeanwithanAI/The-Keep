@@ -21,29 +21,35 @@ const rows = (u, n) => { const from = plus(u.today, 1 - n); return u.days.filter
 const sum = (L, k) => L.reduce((a, x) => a + x[k], 0);
 function by(L, f){ const M = new Map(); for(const x of L){ const k = f(x), m = M.get(k) || {k, tokens:0, cost:0}; m.tokens += x.tokens; m.cost += x.cost; M.set(k, m); } return [...M.values()].sort((a, b) => b.cost - a.cost || b.tokens - a.tokens); }
 
-/* what to change, biggest saving first */
+/* a service with limits that start over is paid by plan, so its dollars are only what the same use would cost per token */
+const inPlan = (u, p) => !!u.accounts[p] && u.accounts[p].windows.some(w => w.resets);
+const pct = (n, all) => { const x = all ? n / all * 100 : 0; return x > 0 && x < 1 ? 'under 1%' : Math.round(x) + '%'; };
+/* what to change, biggest saving first. Savings are a share of plan use, and dollars only where tokens are paid for */
 function advice(u){
   const R = rows(u, 30), total = sum(R, 'cost'), out = [], C = u.chats.filter(c => c.kind === 'chat');
+  const home = c => (by(R.filter(r => r.who === c.who && r.model === c.model), r => r.at)[0] || {k:''}).k, P = R.filter(r => inPlan(u, r.at)), planned = sum(P, 'cost'), ids = [...new Set(P.map(r => r.at))], plan = ids.length === 1 ? svc(u, ids[0]) : 'plan';
+  const split = (L, k, f) => { const p = sum(L.filter(x => inPlan(u, f(x))), k); return {plan:p, paid:sum(L, k) - p}; };
   const need = (names, ok, cmd) => [...new Set(names)].filter(n => !(u.set[n] && ok(u.set[n]))).map(cmd), add = x => { if(x.save >= 1 || x.save == null) out.push(x); };
   { const L = C.map(c => ({c, save:c.save_back})).filter(x => x.save > 0), n = L.reduce((a, x) => a + x.c.back, 0);
-    if(L.length) add({id:'back', save:sum(L, 'save'), title:'Start a new chat after a break',
+    if(L.length) add({id:'back', save:sum(L, 'save'), ...split(L, 'save', x => home(x.c)), title:'Start a new chat after a break',
       why:`${n === 1 ? 'Once' : n + ' times'}, across ${plural(L.length, 'chat')}, you came back after the cheap saved copy had expired, so the whole chat was loaded again at full price. That was ${tok(L.reduce((a, x) => a + x.c.load, 0))} tokens more than new chats would have needed.`,
       tip:'New task, new chat. To carry something over, ask for a short summary and paste it in.', auto:'Or have Hermes shorten a chat when you return to it. Older parts become a summary. It saves a bit less than a new chat.',
       cmd:need(L.map(x => x.c.who), s => s.idle > 0, n => `hermes -p ${n} config set compression.idle_compact_after_seconds ${IDLE}`)}); }
   { const L = C.map(c => ({c, save:c.save_size})).filter(x => x.save > 0).sort((a, b) => b.save - a.save), c = L[0] && L[0].c;
-    if(c) add({id:'size', save:sum(L, 'save'), title:'Keep chats shorter',
+    if(c) add({id:'size', save:sum(L, 'save'), ...split(L, 'save', x => home(x.c)), title:'Keep chats shorter',
       why:`Every step reads the whole chat again. ${named(c)} averaged ${tok(c.size)} tokens a step over ${plural(c.calls, 'step')}. The saving is what a ${tok(CAP)} limit would have made of the same chats, after the cost of summarizing.`,
       tip:'Finish one feature or fix per chat.', auto:`Or have Hermes summarize sooner, at ${tok(CAP)} tokens. It can lose small details from early in the chat.`,
       cmd:need(L.map(x => x.c.who), s => s.cap > 0 && s.cap <= CAP, n => `hermes -p ${n} config set compression.threshold_tokens ${CAP}`)}); }
-  { const L = R.filter(r => r.kind === 'suggest' && r.cost > 0), P = by(L, r => r.who).filter(x => x.cost >= .5).map(x => x.k);
-    if(L.length) add({id:'suggest', save:sum(L, 'cost'), title:'Turn off the suggested next message',
+  { const L = R.filter(r => r.kind === 'suggest' && r.cost > 0), W = by(L, r => r.who).filter(x => x.cost >= .5).map(x => x.k);
+    if(L.length) add({id:'suggest', save:sum(L, 'cost'), ...split(L, 'cost', r => r.at), title:'Turn off the suggested next message',
       why:`After each answer, Hermes guesses what you’ll type next. It did that ${plural(sum(L, 'calls'), 'time')}, reading the whole chat each time.`,
-      tip:'', auto:'If you don’t use those gray suggestions, switch them off.', cmd:need(P, s => !s.suggest, n => `hermes -p ${n} config set display.prompt_suggestions false`)}); }
-  { const L = R.filter(r => r.kind === 'job' && r.cost > 0), c = sum(L, 'cost');
-    if(c >= 1) out.push({id:'jobs', save:null, cost:c, title:'Try a lighter model for scheduled jobs', why:`Scheduled jobs used ${usd(c)} on ${[...new Set(L.map(r => r.model))].join(' and ')}. Simple lookups and reminders often do fine on a smaller model.`,
+      tip:'', auto:'If you don’t use those gray suggestions, switch them off.', cmd:need(W, s => !s.suggest, n => `hermes -p ${n} config set display.prompt_suggestions false`)}); }
+  { const L = R.filter(r => r.kind === 'job' && r.cost > 0), c = sum(L, 'cost'), s = split(L, 'cost', r => r.at);
+    if(c >= 1) out.push({id:'jobs', save:null, cost:c, title:'Try a lighter model for scheduled jobs', why:`Scheduled jobs used ${[s.plan > 0 ? pct(s.plan, planned) + ' of your ' + plan + ' use' : '', s.paid >= .01 ? usd(s.paid) : ''].filter(Boolean).join(' and ')}, on ${[...new Set(L.map(r => r.model))].join(' and ')}. Simple lookups and reminders often do fine on a smaller model.`,
       tip:'Ask Hermes to list your scheduled jobs with their models, then switch one and compare the answers.', auto:'', cmd:[]}); }
   out.sort((a, b) => (b.save || 0) - (a.save || 0));
-  return {L:out, total, save:Math.min(total, sum(out.filter(x => x.save), 'save'))};
+  const S = out.filter(x => x.save), all = k => sum(S, k);
+  return {L:out, total, planned, plan, savePlan:Math.min(planned, all('plan')), savePaid:Math.min(total - planned, all('paid'))};
 }
 
 /* is the plan on course to last until it resets? */
@@ -88,21 +94,21 @@ function budget(u, p, b){
 const price2 = n => '$' + (n > 0 && n < .01 ? '0.01' : n.toFixed(2));
 function money(u){
   const B = o.prefs().budgets || {}, R = by(rows(u, 30), r => r.at), ids = [...new Set([...R.map(x => x.k), ...Object.keys(B)])];
-  const row = p => { const b = B[p], x = R.find(r => r.k === p) || {tokens:0, cost:0}, a = u.accounts[p], bl = u.billed[p], v = b && budget(u, p, b), free = p === 'local', notes = a ? [...a.windows.filter(w => !w.resets && w.note).map(w => w.label + ': ' + w.note), ...a.notes] : [], real = !!(bl && bl.at), m = real ? spent(u, p, plus(u.today, -29)).sum : x.cost;
+  const row = p => { const b = B[p], x = R.find(r => r.k === p) || {tokens:0, cost:0}, a = u.accounts[p], bl = u.billed[p], v = b && budget(u, p, b), free = p === 'local', inc = !b && inPlan(u, p), notes = a ? [...a.windows.filter(w => !w.resets && w.note).map(w => w.label + ': ' + w.note), ...a.notes] : [], real = !!(bl && bl.at), m = real ? spent(u, p, plus(u.today, -29)).sum : x.cost;
     const src = bl && bl.err === 'key' ? '<p class="late small">The billing key stopped working. Save a new one with keep_usage.py.</p>' : bl && bl.err ? `<p class="soft small">Couldn’t check the bill just now.${real ? ' Last checked ' + esc(when(bl.at)) + '.' : ''}</p>` : '';
-    return `<li><div class="top"><h3>${esc(svc(u, p))}</h3>${free ? '<span class="soft">Free</span>' : `<b>${b ? price2(Math.max(0, v.left)) + ' left' : m > 0 ? price2(m) : '<span class="soft small">No price</span>'}</b>`}</div>
+    return `<li><div class="top"><h3>${esc(svc(u, p))}</h3>${free || inc ? `<span class="soft">${free ? 'Free' : 'Included in plan'}</span>` : `<b>${b ? price2(Math.max(0, v.left)) + ' left' : m > 0 ? price2(m) : '<span class="soft small">No price</span>'}</b>`}</div>
       ${b ? `<div class="ubar thin" role="img" aria-label="${price2(v.sum)} of ${price2(b.amt)} used"><i class="${v.left <= 0 || v.sure && v.out ? 'hot' : ''}" style="width:${Math.min(100, v.sum / b.amt * 100)}%"></i><u style="left:${Math.min(100, gap(v.from, u.today) / gap(v.from, v.next) * 100)}%"></u></div>
         <p>${price2(v.sum)} of ${price2(b.amt)} used. ${v.left <= 0 ? `<span class="late">That’s the whole budget. It starts over ${esc(dayName(v.next))}.</span>` : !v.sure ? 'It’s too early to tell if it will last.' : v.out ? `<span class="late">At this pace it runs out around ${esc(dayName(v.out))}, before it starts over ${esc(dayName(v.next))}.</span>` : `At this pace it lasts until it starts over ${esc(dayName(v.next))}.`}</p>
         ${v.part ? `<p class="soft small">Counted from ${esc(dayName(v.since))}, when these records start.</p>` : ''}` : `<p class="soft">${tok(x.tokens)} tokens in the last 30 days.</p>`}
-      ${notes.map(n => `<p class="soft small">${esc(n.replace(/\s*[•·]\s*/g, ', '))}</p>`).join('')}${free ? '' : `<p class="soft small">${real ? 'From ' + esc(svc(u, p)) + '’s own billing, for all use of the account.' : (m > 0 || b ? 'Worked out from tokens and list prices.' : 'Hermes’ catalog has no price for what you used here.') + (u.skipped.length ? ' Use by ' + esc(u.skipped.map(who).join(', ')) + ' isn’t included.' : '')}</p>`}${src}
-      ${free ? '' : edit === p ? `<form data-uform="${esc(p)}" class="ubud"><label>Monthly amount, in dollars<input name="amt" inputmode="decimal" autocomplete="off" value="${b ? b.amt : ''}" required></label><label>Starts over on day<input name="day" type="number" min="1" max="31" value="${b ? b.day : 1}" required></label><div class="row"><button class="btn primary">Save budget</button><button type="button" class="btn" data-uedit="">Cancel</button>${b ? `<button type="button" class="btn danger" data-udrop="${esc(p)}">Remove</button>` : ''}</div><p class="late small" role="alert"></p></form>` : `<button type="button" class="linkish" data-uedit="${esc(p)}">${b ? 'Change budget' : 'Set a monthly budget'}</button>`}</li>`; };
+      ${notes.map(n => `<p class="soft small">${esc(n.replace(/\s*[•·]\s*/g, ', '))}</p>`).join('')}${inc ? `<details><summary>What it would cost per token</summary><p>${m > 0 ? `<b>${price2(m)}</b> in the last 30 days at pay-as-you-go prices. Your plan covers this, so it isn’t a charge.` : 'Hermes’ catalog has no price for what you used here.'}${u.skipped.length ? ' Use by ' + esc(u.skipped.map(who).join(', ')) + ' isn’t included.' : ''}</p></details>` : ''}${free || inc ? '' : `<p class="soft small">${real ? 'From ' + esc(svc(u, p)) + '’s own billing, for all use of the account.' : (m > 0 || b ? 'Worked out from tokens and list prices.' : 'Hermes’ catalog has no price for what you used here.') + (u.skipped.length ? ' Use by ' + esc(u.skipped.map(who).join(', ')) + ' isn’t included.' : '')}</p>`}${src}
+      ${free || inc ? '' : edit === p ? `<form data-uform="${esc(p)}" class="ubud"><label>Monthly amount, in dollars<input name="amt" inputmode="decimal" autocomplete="off" value="${b ? b.amt : ''}" required></label><label>Starts over on day<input name="day" type="number" min="1" max="31" value="${b ? b.day : 1}" required></label><div class="row"><button class="btn primary">Save budget</button><button type="button" class="btn" data-uedit="">Cancel</button>${b ? `<button type="button" class="btn danger" data-udrop="${esc(p)}">Remove</button>` : ''}</div><p class="late small" role="alert"></p></form>` : `<button type="button" class="linkish" data-uedit="${esc(p)}">${b ? 'Change budget' : 'Set a monthly budget'}</button>`}</li>`; };
   return ids.length ? `<section class="pnl utips"><h2>Services</h2><p class="soft">Set a budget for the ones you top up. New services show up here once you use them.</p><ul>${ids.map(row).join('')}</ul></section>` : '';
 }
 function setBudget(p, b){ const P = o.prefs(); P.budgets = {...P.budgets}; if(b) P.budgets[p] = b; else delete P.budgets[p]; o.savePrefs(); edit = ''; draw(); }
 function tips(u){
   const A = advice(u);
-  const one = x => `<li><div class="top"><h3>${esc(x.title)}</h3><b>${x.save == null ? '' : 'About ' + usd(x.save)}</b></div><p>${esc(x.why)}</p>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}${x.cmd.length ? `<details><summary>Change it in Hermes</summary><p>${esc(x.auto)} Run this in the Hermes shell. It applies to new chats.</p>${x.cmd.map(c => `<div class="keyrow"><code>${esc(c)}</code><button type="button" class="btn small" data-ucopy="${esc(c)}">Copy</button></div>`).join('')}</details>` : x.auto ? '<p class="good small">The Hermes setting for this is on. These numbers drop as older chats leave the list.</p>' : ''}</li>`;
-  return `<section class="pnl utips"><h2>What to change</h2>${A.L.length ? `<p class="soft">${A.save >= 1 ? `Roughly ${usd(A.save)} of the ${usd(A.total)} used in the last 30 days looks avoidable.` : 'From the last 30 days.'}</p><ul>${A.L.map(one).join('')}</ul>` : `<p class="soft">${A.total ? 'Nothing stands out in the last 30 days.' : 'Suggestions show up once there’s some use to look at.'}</p>`}</section>`;
+  const one = x => `<li><div class="top"><h3>${esc(x.title)}</h3><b>${x.save == null ? '' : esc([x.plan > 0 ? 'About ' + pct(x.plan, A.planned) : '', x.paid >= 1 || !(x.plan > 0) ? 'About ' + usd(x.paid) : ''].filter(Boolean).join(', '))}</b></div><p>${esc(x.why)}</p>${x.tip ? `<p>${esc(x.tip)}</p>` : ''}${x.cmd.length ? `<details><summary>Change it in Hermes</summary><p>${esc(x.auto)} Run this in the Hermes shell. It applies to new chats.</p>${x.cmd.map(c => `<div class="keyrow"><code>${esc(c)}</code><button type="button" class="btn small" data-ucopy="${esc(c)}">Copy</button></div>`).join('')}</details>` : x.auto ? '<p class="good small">The Hermes setting for this is on. These numbers drop as older chats leave the list.</p>' : ''}</li>`;
+  return `<section class="pnl utips"><h2>What to change</h2>${A.L.length ? `<p class="soft">${A.savePlan > 0 ? `Roughly ${pct(A.savePlan, A.planned)} of your ${esc(A.plan)} use in the last 30 days looks avoidable.` : ''}${A.savePaid >= 1 ? ` Roughly ${usd(A.savePaid)} of the ${usd(A.total - A.planned)} you pay for by token looks avoidable.` : ''}${A.savePlan > 0 || A.savePaid >= 1 ? '' : 'From the last 30 days.'}</p><ul>${A.L.map(one).join('')}</ul>` : `<p class="soft">${A.total ? 'Nothing stands out in the last 30 days.' : 'Suggestions show up once there’s some use to look at.'}</p>`}</section>`;
 }
 const KIND = {chat:'Your chats', job:'Scheduled jobs', suggest:'Suggested next messages', warm:'Keeping chats ready between messages', helper:'Background helpers'};
 function where(u){
