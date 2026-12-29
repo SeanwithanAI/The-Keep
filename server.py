@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk1"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -170,6 +170,9 @@ CREATE TABLE IF NOT EXISTS user_links(
 CREATE TABLE IF NOT EXISTS hermes_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   key_hash TEXT NOT NULL UNIQUE, created INTEGER NOT NULL, updated INTEGER NOT NULL DEFAULT 0, v TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS hermes_usage(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  updated INTEGER NOT NULL, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cal_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, v TEXT NOT NULL DEFAULT '');
@@ -1039,6 +1042,41 @@ def chores_merge(st, new, finished):
     st["chores_done"] = [x for x in st["chores_done"] if x["at"] > now() - 2 * 86400][-200:]
     st["ticks"] = [{"id": i, "occ": o, "given": True} for i, o in sorted(asked & left)]
     st["chores"] = new
+
+
+def usage_clean(d):
+    """What Hermes used: token counts, estimated cost and chat titles. Same rule: one bad entry refuses the whole update."""
+    def num(x, top=1e15):
+        if type(x) not in (int, float) or not 0 <= x <= top:     # also refuses NaN
+            raise ValueError("bad number")
+        return x
+
+    def text(x, n):
+        if not isinstance(x, str):
+            raise ValueError("bad text")
+        return x[:n]
+
+    def name(x):
+        if not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", x):     # these end up in commands people copy
+            raise ValueError("bad profile")
+        return x
+
+    def date(x):
+        if not isinstance(x, str) or not DAY_RE.fullmatch(x):
+            raise ValueError("bad day")
+        datetime.date.fromisoformat(x)
+        return x
+    if d.get("v") != 1 or any(not isinstance(d.get(k), list) for k in ("days", "chats", "weeks", "skipped")) or not isinstance(d.get("set"), dict):
+        raise ValueError("bad update")
+    lim = d.get("limits")
+    return {"today": date(d.get("today")),
+            "days": [[date(r[0]), name(r[1]), text(r[2], 80), text(r[3], 12), *[num(x) for x in r[4:9]], num(r[9])] for r in d["days"][:3000]],
+            "chats": [{"id": text(c["id"], 32), "title": text(c["title"], 80), "who": name(c["who"]), "model": text(c["model"], 80), "kind": text(c["kind"], 12),
+                       **{k: num(c[k]) for k in ("calls", "size", "out", "cost", "back", "last")}} for c in d["chats"][:60]],
+            "limits": {"at": num(lim["at"]), "windows": [{"label": text(w["label"], 40), "used": num(w["used"], 1000), "resets": num(w["resets"], 1 << 34)} for w in lim["windows"][:6]]} if lim else None,
+            "weeks": [[num(w[0], 1 << 34), text(w[1], 40), num(w[2], 1000)] for w in d["weeks"][-12:]],
+            "set": {name(k): {"cap": num(s["cap"]), "idle": num(s["idle"]), "suggest": s["suggest"] is True} for k, s in list(d["set"].items())[:30]},
+            "skipped": [name(x) for x in d["skipped"][:30]]}
 
 
 # ---------------------------------------------------------------- Wishlist prices
@@ -2911,6 +2949,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_hermes_sync()
         if path == "/api/hermes/wish" and method == "POST":
             return self.api_hermes_wish()
+        if path == "/api/hermes/usage" and method == "POST":
+            return self.api_hermes_usage()
 
         if path == "/api/login" and method == "POST":
             ip = self.client_address[0]
@@ -3349,6 +3389,20 @@ class Handler(BaseHTTPRequestHandler):
         c.commit()
         self.send_json({"ok": True, "items": sum(1 for x in out.values() if x["at"] == day)})
 
+    def api_hermes_usage(self):
+        d, c = self.read_json(limit=1 << 20), self.conn
+        key = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{20,100})", self.headers.get("Authorization") or "")
+        r = c.execute("SELECT user_id FROM hermes_links WHERE key_hash=?", (hashlib.sha256(key.group(1).encode()).hexdigest() if key else "",)).fetchone()
+        if not r:
+            raise HTTPError(401, "That key isn't connected.")
+        try:
+            v = json.dumps(usage_clean(d))
+        except (ValueError, AttributeError, TypeError, KeyError, IndexError):
+            raise HTTPError(400, "That update couldn't be read.")
+        c.execute("INSERT INTO hermes_usage(user_id, updated, v) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET updated=excluded.updated, v=excluded.v", (r["user_id"], now(), v))
+        c.commit()
+        self.send_json({"ok": True})
+
     def api_hermes_sync(self):
         d, c = self.read_json(limit=262144), self.conn
         key = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{20,100})", self.headers.get("Authorization") or "")
@@ -3384,6 +3438,9 @@ class Handler(BaseHTTPRequestHandler):
         c, uid = self.conn, user["id"]
         if path == "/api/hermes" and method != "POST":
             return self.send_json(self.hermes_view(uid))
+        if path == "/api/hermes/usage" and method != "POST":
+            r = c.execute("SELECT updated, v FROM hermes_usage WHERE user_id=?", (uid,)).fetchone()
+            return self.send_json({"connected": hermes_state(c, uid)["connected"], "updated": r["updated"] if r else 0, "usage": json.loads(r["v"]) if r else None})
         d = self.read_json(limit=4096) if method == "POST" else {}
         if path == "/api/hermes/connect" and method == "POST":   # a new key replaces the old one
             key = secrets.token_urlsafe(32)
@@ -3393,6 +3450,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"key": key}, headers={"Cache-Control": "no-store"})
         if path == "/api/hermes/disconnect" and method == "POST":
             c.execute("DELETE FROM hermes_links WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM hermes_usage WHERE user_id=?", (uid,))
             c.commit()
             return self.send_json(self.hermes_view(uid))
         if path == "/api/hermes/chore" and method == "POST":

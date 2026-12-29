@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Send Hermes task names, next run times, project names and the reminder list to The Keep.
 It changes one thing in Hermes: a reminder ticked in The Keep is marked done, through the reminder script's own "done" step.
-Set up once in the Hermes shell:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
-Then the scheduled job runs it. It also passes on the prices from the weekly wishlist job. It prints nothing when all is well, never task names, and never sends prompts or results."""
+Set up once inside the Hermes container:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
+Then the scheduled job runs it. It also passes on the prices from the weekly wishlist job. With keep_usage.py in the same folder it also sends token counts and chat titles for the AI usage page.
+It prints nothing when all is well, never task names, and never sends prompts or results."""
 import datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
@@ -152,6 +153,23 @@ def wish(conf):
     return ""
 
 
+def usage(conf):
+    """What Hermes used, if keep_usage.py is here. Its own update, so a problem there never holds up tasks or reminders."""
+    code = Path(__file__).resolve().parent / "keep_usage.py"
+    if not code.exists():
+        return
+    spec = importlib.util.spec_from_file_location("keep_usage", code)
+    mod = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(mod)
+    data = mod.collect(list(homes()), conf, CONF.with_name("keep-usage.json"))
+    try:
+        send(conf, data, "/api/hermes/usage")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:               # 404: The Keep is older than this script. The totals are still saved here
+            raise
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):   # never carry the key to another address
     def redirect_request(self, *a):
         return None
@@ -205,6 +223,10 @@ def main():
             say = wish(conf)
         except Exception:
             conf.pop("wish", None)              # try again next time
+        try:
+            usage(conf)
+        except Exception:
+            pass                                # the page itself says when its numbers are old
         save(conf)
         if say:
             print(say)

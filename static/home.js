@@ -140,6 +140,7 @@ const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c
 
 /* ---------- lights, energy and cameras: a page beside the house, only once Home Assistant is connected ---------- */
 const smart = window.PVSmart({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, H:{}, box:$('smartP'), admin:() => !!(ctx.me && ctx.me.is_admin), visible:() => !!sec && view === 'lights' && !$('houseV').hidden, onmodel:() => {}});
+const usage = window.PVUsage({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, when:ctx.when, hour12:ctx.hour12, box:$('usageP')});
 let haveLights = null; const askLights = () => ctx.api('/api/house').then(r => { const was = haveLights; haveLights = !!r.connected; if(was !== haveLights && sec && isHouse(sec) && view !== 'settings'){ if(!haveLights && view === 'lights') ctx.showTab('sec', sec.slug); else showViews(); } }, () => {});
 const showViews = () => { $('secViews').classList.toggle('hidden', !isHouse(sec) || view === 'settings' || !haveLights); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view)); };
 
@@ -278,6 +279,7 @@ function drawNext(){
 /* ---------- drawing ---------- */
 function menuHTML(){
   const own = [['planner', 'Planner', '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7M8.500 15.500l2 2 4-4"/>']];
+  if(hermes.connected) own.push(['usage', 'AI usage', '<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5.500"/>']);
   const G = grouped(ctx.apps); if(!G.some(g => g[0] === 'Planning')){ G.push(['Planning', []]); G.sort((x, y) => rank(x[0]) - rank(y[0]) || x[0].localeCompare(y[0])); }
   const cur = location.hash, on = h => cur === h ? ' class="on" aria-current="page"' : '';
   return G.map(([c, L]) => `<div class="set" role="group" aria-label="${esc(c)}"><span class="cat" aria-hidden="true">${esc(c)}</span>${c === 'Planning' ? own.map(o => `<a data-area="plan" href="#${o[0]}" data-tabto="${o[0]}"${on('#' + o[0])}>${svg(o[2])}<span>${o[1]}</span></a>`).join('') : ''}${L.sort(inPlace).map(a => `<a data-area="${areaOf(a)}" href="${esc(a.url)}"${sec && sec.id === a.id ? ' class="on" aria-current="page"' : ''}>${glyph(a)}<span>${esc(short(a.title))}</span></a>`).join('')}</div>`).join('');
@@ -335,7 +337,7 @@ function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; 
 const current = () => { const C = cardList(), on = [...shown(C, 's'), ...shown(C, 'l')].map(c => c.id); return on.concat(chosen().filter(i => i.startsWith('x:') && !C.some(c => c.id === i))); };
 function fillFind(){
   const q = $('findQ').value.trim().toLowerCase(), A = ctx.apps.filter(a => (short(a.title) + ' ' + a.title + ' ' + (a.description || '') + ' ' + catOf(a)).toLowerCase().includes(q)), T = q ? todos().filter(t => !t.done && t.title.toLowerCase().includes(q)).slice(0, 12) : [], today = ymd(new Date());
-  $('found').innerHTML = [['planner', 'Planner', 'calendar to do list scheduled hermes'], ['ask', 'Ask AI', ''], ['account', 'Settings', '']].filter(x => q && (x[1] + ' ' + x[2]).toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + (q.length > 2 ? ctx.allApps.filter(a => optOf(a).toLowerCase().includes(q)).map(a => optRow(a).replace('</b>', ' settings</b>')).join('') : '') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
+  $('found').innerHTML = [['planner', 'Planner', 'calendar to do list scheduled hermes'], ['usage', 'AI usage', 'tokens cost limit plan claude hermes'], ['ask', 'Ask AI', ''], ['account', 'Settings', '']].filter(x => q && (x[1] + ' ' + x[2]).toLowerCase().includes(q)).map(x => `<a class="srow" href="#${x[0]}" data-tabto="${x[0]}"><b>${x[1]}</b></a>`).join('') + (q.length > 2 ? ctx.allApps.filter(a => optOf(a).toLowerCase().includes(q)).map(a => optRow(a).replace('</b>', ' settings</b>')).join('') : '') + A.map(a => `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span><b>${esc(short(a.title))}</b><span class="soft small">${esc(a.description || '')}</span></span></a>`).join('') + T.map(t => { const a = appOf(t.app); return a ? `<a class="srow" href="${esc(a.url)}">${glyph(a)}<span>${esc(t.title)}<span class="soft small">${esc(short(a.title))}, ${whenText(t.due, today)}</span></span></a>` : ''; }).join('') || `<p class="soft">${ctx.apps.length ? 'Nothing matches. Try a section, like Budget.' : 'There aren’t any sections yet.'}</p>`;
 }
 function openFind(){ $('findQ').value = ''; fillFind(); $('find').showModal(); }
 $('findBtn').onclick = openFind; $('findQ').oninput = fillFind;
@@ -420,6 +422,6 @@ addEventListener('pv-theme', recolor);
 const asker = window.PVAsk({api:ctx.api, change:doIn, esc, fail:ctx.fail, box:$('askP'), app:id => ctx.allApps.find(a => a.id === id), short, order:L => grouped(L).flatMap(g => g[1].sort(inPlace)), ready:() => ctx.allApps.length > 0});
 asker.resume();
 new MutationObserver(recolor).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-document.addEventListener('visibilitychange', () => { if(!document.hidden && ctx.me && !ctx.me.must_change) load(); });
-return {draw, load, section, closeSection, dropFrame, sectionName:() => sec ? short(sec.title) : '', short, ask:() => asker.open(), grouped, catOf, catNames:() => { const L = [...new Set([...GROUPS.map(g => g[0]), 'Other', ...ctx.apps.map(catOf)])]; return L.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)); }, settings, bounds:() => gl && gl.bounds && gl.bounds()};
+document.addEventListener('visibilitychange', () => { if(!document.hidden && ctx.me && !ctx.me.must_change){ load(); if(location.hash === '#usage') usage.load(); } });
+return {draw, load, section, closeSection, dropFrame, sectionName:() => sec ? short(sec.title) : '', short, ask:() => asker.open(), usage:usage.load, grouped, catOf, catNames:() => { const L = [...new Set([...GROUPS.map(g => g[0]), 'Other', ...ctx.apps.map(catOf)])]; return L.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)); }, settings, bounds:() => gl && gl.bounds && gl.bounds()};
 };

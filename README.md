@@ -27,6 +27,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 - **Home** shows a few numbers, what leaves checking before payday, and one list of your calendar, reminders, chores and bills.
 - **House** draws your own plans in 3D: from outside, inside each floor, on a walk through the rooms, or behind the walls. Upkeep sits beside it, and Edit has the drawing tools. Lights, energy and cameras come in through Home Assistant.
 - **Planner** is one page for your calendar, to-dos and what Hermes has scheduled.
+- **AI usage** shows how much of your AI plan is left, what used it, and what to change so it lasts longer. It needs [one more script](#ai-usage-optional) next to the Hermes sync.
 - **Wishlist**, in Budget, lists what you want to buy by year and shows what each year leaves for it after bills, savings, travel and other goals. Finished months use what you really earned and spent. Import a list from Excel, CSV or text, and let Hermes [check prices each week](#weekly-wishlist-prices-optional).
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
@@ -322,15 +323,26 @@ Dockerfile           how the image is built
 docs/screenshots/    README images
 sections/            the trackers The Keep opens as sections
 extras/keep_sync.py  sends Hermes tasks, reminders and wishlist prices to The Keep (optional)
+extras/keep_usage.py  adds up what Hermes used, for the AI usage page (optional)
 extras/keep_wish.py  gives the weekly price job the wishlist names to look up (optional)
 extras/keep_wish_prompt.txt  the instructions for that job
 extras/keep_answers.py  sets Hermes up to answer questions from The Keep (optional)
 ```
 
+## AI usage (optional)
+
+With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into the same folder as `keep_sync.py`. The next update fills the AI usage page.
+
+- It sends token counts, estimated costs, model and profile names, chat titles, plan limits and three Hermes settings. It never reads what was said in a chat.
+- The `trackers` profile is never opened. To choose others, set `"usage_skip": ["name"]` in `keep-sync.json`. Set `"tz": "America/New_York"` there if your Hermes runs in another time zone.
+- Suggestions come from fixed rules, so the page uses no AI. Savings are estimates. Commands are shown for you to run; The Keep can't change Hermes.
+- Hermes deletes old chats, so 90 days of daily totals are kept in `keep-usage.json` next to the settings file.
+
 ## Changelog
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk1** | **See what your AI plan goes to.** A new AI usage page, under Planning, shows how much of the plan is left and whether it will last until it resets. It lists what used the most, and what to change, with an estimated saving and the Hermes command for it. Needs the new `keep_usage.py` script. |
 | **2026-12-29** | **The menu button stays put on phones.** Sections now fill the screen exactly, so the page around them can't slide the menu button up under the clock, including after you leave and reopen The Keep. **Ask AI can work with your lists.** Tick the Wishlist or grocery items under Budget, or the shopping list under Health, and it can read them and suggest edits. You see each change before and after, and nothing is saved until you press Apply. Notes are never shared. |
 | **2026-12-28 mk2** | **Better on phones.** Tapping a text box no longer makes an iPhone zoom in and stay there; pinching to zoom still works. The menu button is now at the top left everywhere, not in the bottom bar on Home. |
 | **2026-12-28 mk1** | **Wishlist import reads checkbox lists.** Paste or open a list like `- [ ] Lens $800 (after selling the old one)`. Words after the price become a note, and ticked items are left out. |

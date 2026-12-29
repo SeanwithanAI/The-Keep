@@ -161,6 +161,7 @@
   // ---------- tabs
   var PAGES = {
     planner: ["Planner", "Your calendar, to-dos and scheduled tasks for the next five weeks."],
+    usage: ["AI usage", "What Hermes uses, and how to make your plan last longer."],
     ask: ["Ask AI", "One question across everything in The Keep."],
     apps: ["Sections", "Arrange, back up or hide the parts of The Keep."],
     manage: ["Manage apps", "Upload apps, set who can use them, and give each one a name and image."],
@@ -169,7 +170,7 @@
     options: ["Section settings", "Every section's own choices, imports and backups, in one place."],
     account: ["Account", "Your password and how your data is stored."]
   };
-  var SETTINGS = ["account", "options", "apps", "manage", "people", "updates"], TABS = ["home", "planner", "ask", "sec"].concat(SETTINGS), here = "";
+  var SETTINGS = ["account", "options", "apps", "manage", "people", "updates"], TABS = ["home", "planner", "usage", "ask", "sec"].concat(SETTINGS), here = "";
   // every page has its own address (#todo, #s/ledger), so reload and the Back button work
   function showTab(name, arg, back) {
     if (/^(calendar|todo|scheduled)$/.test(name)) name = "planner";   // older links
@@ -193,6 +194,7 @@
     else home.load();
     if (/^#s\//.test(left || "")) setTimeout(function () { home.load(); }, 1700);   // the section you just left may still be sending its latest numbers
     if (name === "ask") home.ask();
+    if (name === "usage") home.usage();
     if (name === "manage") loadManage();
     if (name === "people") loadPeople();
     if (name === "updates") loadUpdates();
