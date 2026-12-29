@@ -461,7 +461,7 @@ html.aqlock{overflow:hidden}
 <body>
 <div id="nojs">
   <h2>A Better Health Tracker</h2>
-  <p class="muted">by SeanwithanAI · 2026-12-27 mk10</p>
+  <p class="muted">by SeanwithanAI · 2026-12-29</p>
   <p style="margin:8px 0 0">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:8px 0 0"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Health-Tracker/">seanwithanai.github.io/A-Better-Health-Tracker</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:8px 0 0"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -898,7 +898,7 @@ document.getElementById('nojs').remove();
 document.getElementById('hdr').classList.remove('hidden');
 document.getElementById('main').classList.remove('hidden');
 
-const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-27 mk10', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Health Tracker', APP_VERSION = '2026-12-29', APP_BY = 'SeanwithanAI';   // bump the version with every update
 // version = the date of the update; a second update that day is "mk1", then "mk2"…
 const FILE_BASE = APP_NAME.replace(/ /g, '-');   // A-Better-Health-Tracker
 const K_MAIN = 'abft-main-v1', K_FOODS = 'abft-foods-v1', K_DAYS = 'abft-days-';   // days are kept one key per year
@@ -4027,6 +4027,9 @@ function askAdapter(){
           L.push(`- ${x.name}: ${fmtN(avg)} ${x.unit}` + (g && g.min ? `, target ${fmtN(g.min)} (${r0(avg / g.min * 100)}%)` : '') + (g && g.max ? `, limit ${fmtN(g.max)} (${r0(avg / g.max * 100)}%)` : '') + `, data ${r0(cov * 100)}%`);
         }
         return L; }},
+      {id:'shop', label:'This week’s shopping list', title:'This week’s shopping list', lines: c => {
+        const s = shData(), {items} = shList(); if (!items.length && !s.extra.length) return []; const done = id => s.got[id] ? ' (checked off)' : '';
+        return [`For ${s.ppl} ${s.ppl === 1 ? 'person' : 'people'}. Items from my meal plan can only be checked off. Items I added can also be removed.`, ...items.map(x => `- ${c.clean(x.n)}${x.a ? ': ' + x.a : ''}${done(x.id)}`), ...s.extra.map(x => `- ${c.clean(x.n)} (added by me)${done('+' + x.id)}`)]; }},
       {id:'exercise', label:'Exercise from the last 14 days', lines: c => {
         const by = new Map(); for (const d of rangeDays(14)) for (const x of (DAYS[d] || {}).x || []) { const a = ACTIVITIES.find(q => q.k === x.act), k = a ? a.n : c.name('Activity', x.name || 'Exercise'), o = by.get(k) || {n:0, m:0, k:0}; o.n++; o.m += +x.min || 0; o.k += +x.kcal || 0; by.set(k, o); }
         return [...by].map(([k, o]) => `- ${k}: ${o.n} time${o.n === 1 ? '' : 's'}${o.m ? `, ${r0(o.m)} min in total` : ''}, about ${r0(o.k)} kcal`); }},
@@ -4316,6 +4319,8 @@ const KeepAsk = (() => {
 })();
 /* ==== ASK SUMMARY: end ==== */
 function doAdapter(){ const keepDay = d => { const had = DAYS[d] ? JSON.stringify(DAYS[d]) : null; return () => { if (had) DAYS[d] = JSON.parse(had); else delete DAYS[d]; touchDay(d); }; };
+  /* the week's shopping list: what the meal plan needs, plus what was added */
+  const SHL = () => { const s = shData(); return shList().items.map(x => ({k:x.id, n:x.n, x:null})).concat(s.extra.map(x => ({k:'+' + x.id, n:x.n, x}))); }, NEED = 'If the shopping list isn’t in MY DATA, ask me to tick it under Health first';
   return {ready:() => !!(M && M.settings), save:() => flushSave(), draw:() => render(), actions:T => ({
     log_food:{say:'{"name", "calories", "protein", "carbs", "fat", "meal", "date":"YYYY-MM-DD"} adds a food to the diary. Grams for the macros, which are optional. Meal is one of my meal names or its number, 1 being the first. Say that calories are an estimate when you worked them out', check(x){
       const name = T.text(x.name, 'The food', 90), d = T.date(x.date, 60, 0), n = {kcal:Math.round(T.num(x.calories, 1, 6000, 'Calories'))}, ms = S().meals; for (const k of ['protein', 'carbs', 'fat']) if (T.has(x[k])) n[k] = Math.round(T.num(x[k], 0, 1000, k) * 10) / 10;
@@ -4326,7 +4331,14 @@ function doAdapter(){ const keepDay = d => { const had = DAYS[d] ? JSON.stringif
       return {title:`Weight, ${T.day(d)}`, from:old ? `${wShow(old.kg)} ${wUnit()}` : 'Not logged', to:`${wShow(kg)} ${wUnit()}`, run(){ const was = JSON.stringify(M.weights); M.weights = M.weights.filter(w => w.d !== d); M.weights.push(Object.assign({bf:null, waist:null}, old, {d, kg})); save('main'); return () => { M.weights = JSON.parse(was); save('main'); }; }}; }},
     add_water:{say:'{"ounces", "date":"YYYY-MM-DD"} adds water you drank', check(x){
       const oz = T.num(x.ounces, 1, 200, 'Ounces'), d = T.date(x.date, 60, 0), was = (DAYS[d] && DAYS[d].w) || 0, to = was + oz * 29.5735, f = ml => Math.round(ml / 29.5735) + ' oz';
-      return {title:`Water, ${T.day(d)}`, from:f(was), to:f(to), run(){ const back = keepDay(d); day(d).w = to; touchDay(d); return back; }}; }}
+      return {title:`Water, ${T.day(d)}`, from:f(was), to:f(to), run(){ const back = keepDay(d); day(d).w = to; touchDay(d); return back; }}; }},
+    add_to_shopping_list:{say:'{"item"} adds one thing to this week’s shopping list, with the amount in the name if I gave one. Use one change per thing', check(x){
+      const n = T.text(x.item, 'The item', 80); if (SHL().some(y => shKey(y.n) === shKey(n))) T.bad(`${n} is already on your shopping list.`); return {title:'Shopping list', from:'Not there', to:n, run(){ const o = {id:uid(), n}; shData().extra.push(o); save('main'); return () => { const s = shData(); s.extra = s.extra.filter(y => y.id !== o.id); delete s.got['+' + o.id]; save('main'); }; }}; }},
+    check_off_shopping:{say:'{"item", "done":true|false} checks something on the shopping list off, or puts it back. ' + NEED, check(x){
+      const o = T.find(x.item, SHL(), y => y.n, 'The item'), was = !!shData().got[o.k], to = !T.has(x.done) || x.done === true || /^(yes|true)$/i.test(String(x.done)), w = v => v ? 'Checked off' : 'Still to buy'; if (was === to) T.bad(`${o.n} is already ${to ? 'checked off' : 'still to buy'}.`);
+      const set = v => { const s = shData(); if (v) { if (!Object.keys(s.got).length) s.wk = addDays(todayISO(), -mpDow(todayISO())); s.got[o.k] = 1; } else delete s.got[o.k]; save('main'); }; return {title:`Shopping list: ${o.n}`, from:w(was), to:w(to), run(){ set(to); return () => set(was); }}; }},
+    remove_from_shopping_list:{say:'{"item"} removes something I added. Things from the meal plan can only be checked off. ' + NEED, check(x){
+      const o = T.find(x.item, SHL(), y => y.n, 'The item'); if (!o.x) T.bad(`${o.n} comes from your meal plan. Check it off instead, or change the meals.`); return {title:`Shopping list: ${o.n}`, from:'On the list', to:'Removed', run(){ const s = shData(), at = s.extra.findIndex(y => y.id === o.x.id), got = s.got[o.k]; s.extra = s.extra.filter(y => y.id !== o.x.id); delete s.got[o.k]; save('main'); return () => { const z = shData(); z.extra.splice(Math.min(at, z.extra.length), 0, o.x); if (got) z.got[o.k] = 1; save('main'); }; }}; }}
   })}; }
 /* ==== CHANGES FROM ASK AI: start ====
    The Keep's Ask AI page may suggest a change. This checks it against a fixed list of allowed edits, says exactly what would
