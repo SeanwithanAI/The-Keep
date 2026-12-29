@@ -166,7 +166,9 @@ def usage(conf):
     try:
         send(conf, data, "/api/hermes/usage")
     except urllib.error.HTTPError as e:
-        if e.code != 404:               # 404: The Keep is older than this script. The totals are still saved here
+        if e.code == 400:               # The Keep is one version behind
+            send(conf, mod.older(data), "/api/hermes/usage")
+        elif e.code != 404:             # 404: older still. The totals are saved here meanwhile
             raise
 
 

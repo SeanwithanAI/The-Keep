@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk1"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk2"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -904,6 +904,10 @@ def clean_prefs(d):
         cats = {str(int(k)): " ".join(v.split())[:30].strip() for k, v in list(d["cats"].items())[:500]
                 if re.fullmatch(r"[0-9]{1,12}", str(k), re.A) and isinstance(v, str)}
         out["cats"] = {k: v for k, v in cats.items() if v}
+    if isinstance(d.get("budgets"), dict):    # AI usage: monthly amount and the day it starts over, for each service
+        out["budgets"] = {k: {"amt": round(float(b["amt"]), 2), "day": b["day"]} for k, b in list(d["budgets"].items())[:30]
+                          if isinstance(k, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", k) and isinstance(b, dict) and type(b.get("day")) is int and 1 <= b["day"] <= 31
+                          and type(b.get("amt")) in (int, float) and 0 < b["amt"] <= 100000}
     nav = d.get("nav")
     if isinstance(nav, dict):
         try:
@@ -1066,15 +1070,17 @@ def usage_clean(d):
             raise ValueError("bad day")
         datetime.date.fromisoformat(x)
         return x
-    if d.get("v") != 1 or any(not isinstance(d.get(k), list) for k in ("days", "chats", "weeks", "skipped")) or not isinstance(d.get("set"), dict):
+    if d.get("v") != 1 or any(not isinstance(d.get(k), list) for k in ("days", "chats", "weeks", "skipped")) or any(not isinstance(d.get(k), dict) for k in ("set", "accounts", "billed", "names")):
         raise ValueError("bad update")
-    lim = d.get("limits")
     return {"today": date(d.get("today")),
-            "days": [[date(r[0]), name(r[1]), text(r[2], 80), text(r[3], 12), *[num(x) for x in r[4:9]], num(r[9])] for r in d["days"][:3000]],
+            "days": [[date(r[0]), name(r[1]), text(r[2], 80), text(r[3], 12), name(r[4]), *[num(x) for x in r[5:10]], num(r[10])] for r in d["days"][:3000]],
             "chats": [{"id": text(c["id"], 32), "title": text(c["title"], 80), "who": name(c["who"]), "model": text(c["model"], 80), "kind": text(c["kind"], 12),
                        **{k: num(c[k]) for k in ("calls", "size", "out", "cost", "back", "load", "save_back", "save_size", "last")}} for c in d["chats"][:60]],
-            "limits": {"at": num(lim["at"]), "windows": [{"label": text(w["label"], 40), "used": num(w["used"], 1000), "resets": num(w["resets"], 1 << 34)} for w in lim["windows"][:6]]} if lim else None,
-            "weeks": [[num(w[0], 1 << 34), text(w[1], 40), num(w[2], 1000)] for w in d["weeks"][-12:]],
+            "accounts": {name(k): {"at": num(a["at"]), "notes": [text(x, 120) for x in a["notes"][:4]], "windows": [
+                {"label": text(w["label"], 40), "note": text(w["note"], 80), "used": num(w["used"], 1000), "resets": num(w["resets"], 1 << 34)} for w in a["windows"][:6]]} for k, a in list(d["accounts"].items())[:30]},
+            "billed": {name(k): {"at": num(b["at"]), "err": text(b["err"], 8), "days": [[date(x[0]), num(x[1])] for x in b["days"][:100]]} for k, b in list(d["billed"].items())[:30]},
+            "names": {name(k): text(v, 40) for k, v in list(d["names"].items())[:60]},
+            "weeks": [[num(w[0], 1 << 34), text(w[1], 40), num(w[2], 1000), name(w[3])] for w in d["weeks"][-24:]],
             "set": {name(k): {"cap": num(s["cap"]), "idle": num(s["idle"]), "suggest": s["suggest"] is True} for k, s in list(d["set"].items())[:30]},
             "skipped": [name(x) for x in d["skipped"][:30]]}
 

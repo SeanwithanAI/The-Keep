@@ -153,5 +153,7 @@ body.framed .main { padding: 0; max-width: none; } body.framed .secbar { padding
 .ucols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 28px; margin-top: 20px; } .ucols h3 { margin-bottom: 6px; } .unote { max-width: 80ch; margin: 14px 0 0; }
 @media (max-width: 860px) { .ucols { grid-template-columns: minmax(0, 1fr); } .uwhere .seg button { min-height: 40px; } }
 
+.utips li .top { display: flex; } .ubar.thin { height: 10px; margin: 10px 0 8px; } .ubar.thin u { top: -4px; bottom: -4px; } .utips li > .linkish { min-height: 40px; } .ubud { display: grid; gap: 10px; max-width: 320px; margin-top: 10px; } .ubud label { display: grid; gap: 4px; } .ubud .row { gap: 8px; }
+
 /* touch screens: an iPhone zooms in on any text box under 16px and stays zoomed. Pinching to zoom still works */
 @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; } :where(button, a, label, input, select, summary) { touch-action: manipulation; } }

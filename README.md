@@ -335,8 +335,10 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 - Savings are measured: it goes through every AI call in Hermes' log, counts the ones that really loaded a whole chat again, and works out what the same chats would have cost with the suggested limit.
 - It sends token counts, estimated costs, model and profile names, chat titles, plan limits and three Hermes settings. It never reads what was said in a chat.
-- The `trackers` profile is never opened. To choose others, set `"usage_skip": ["name"]` in `keep-sync.json`. Set `"tz": "America/New_York"` there if your Hermes runs in another time zone.
-- If Hermes reaches a provider through a custom address, name it to get prices: `"usage_providers": {"custom": "tinfoil"}`.
+- The `trackers` profile is never opened. To choose others, set `"usage_skip": ["name"]` in `keep-sync.json`. To count a profile without reading its chat titles, take it out of `usage_skip` and put it in `"usage_totals_only": ["name"]`. Set `"tz": "America/New_York"` there if your Hermes runs in another time zone.
+- Services are recognized by their web address from Hermes' model catalog, so new services and models show up on their own. If one doesn't, name it: `"usage_providers": {"custom": "tinfoil"}`.
+- **Budgets:** set a monthly amount for any service you top up, and the page says whether it will last.
+- **Exact Tinfoil charges (optional):** run `python3 keep_usage.py --key tinfoil` and paste a Tinfoil admin key at the hidden prompt. It stays on the Hermes machine in `keep-usage-keys.json`. An admin key can also manage your Tinfoil API keys, so revoke it in Tinfoil if you stop using this. Without it, costs come from tokens and list prices.
 - Suggestions come from fixed rules, so the page uses no AI. Commands are shown for you to run; The Keep can't change Hermes.
 - Hermes deletes old chats, so 90 days of daily totals are kept in `keep-usage.json` next to the settings file.
 
@@ -344,6 +346,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk2** | **Budgets for every AI service.** AI usage lists each service you use, with what it cost. Set a monthly budget, like $10 for Tinfoil, and it says how much is left and whether it will last. New services and models are recognized on their own. Tinfoil's real charges can replace the estimate. Needs the updated `keep_usage.py` and `keep_sync.py`. |
 | **2026-12-29 mk1** | **See what your AI plan goes to.** A new AI usage page, under Planning, shows how much of the plan is left and whether it will last until it resets. It lists what used the most, and what to change, with an estimated saving and the Hermes command for it. Needs the new `keep_usage.py` script. |
 | **2026-12-29** | **The menu button stays put on phones.** Sections now fill the screen exactly, so the page around them can't slide the menu button up under the clock, including after you leave and reopen The Keep. **Ask AI can work with your lists.** Tick the Wishlist or grocery items under Budget, or the shopping list under Health, and it can read them and suggest edits. You see each change before and after, and nothing is saved until you press Apply. Notes are never shared. |
 | **2026-12-28 mk2** | **Better on phones.** Tapping a text box no longer makes an iPhone zoom in and stay there; pinching to zoom still works. The menu button is now at the top left everywhere, not in the bottom bar on Home. |

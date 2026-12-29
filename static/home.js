@@ -140,7 +140,7 @@ const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c
 
 /* ---------- lights, energy and cameras: a page beside the house, only once Home Assistant is connected ---------- */
 const smart = window.PVSmart({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, H:{}, box:$('smartP'), admin:() => !!(ctx.me && ctx.me.is_admin), visible:() => !!sec && view === 'lights' && !$('houseV').hidden, onmodel:() => {}});
-const usage = window.PVUsage({api:ctx.api, esc, fail:ctx.fail, toast:ctx.toast, when:ctx.when, hour12:ctx.hour12, box:$('usageP')});
+const usage = window.PVUsage({api:ctx.api, prefs:() => ctx.prefs, savePrefs:ctx.savePrefs, esc, fail:ctx.fail, toast:ctx.toast, when:ctx.when, hour12:ctx.hour12, box:$('usageP')});
 let haveLights = null; const askLights = () => ctx.api('/api/house').then(r => { const was = haveLights; haveLights = !!r.connected; if(was !== haveLights && sec && isHouse(sec) && view !== 'settings'){ if(!haveLights && view === 'lights') ctx.showTab('sec', sec.slug); else showViews(); } }, () => {});
 const showViews = () => { $('secViews').classList.toggle('hidden', !isHouse(sec) || view === 'settings' || !haveLights); for(const b of $('secViews').children) b.setAttribute('aria-pressed', String(b.dataset.view === view)); };
 

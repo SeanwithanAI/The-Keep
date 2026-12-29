@@ -4,8 +4,10 @@ It reads token counts, times, model names and chat titles from each profile's st
 "API call" lines in agent.log, three settings from config.yaml, and prices from Hermes' model catalog.
 It never reads what was said in a chat, and it changes nothing in Hermes.
 Profiles in "usage_skip" (keep-sync.json) are never opened. Without that setting, "trackers" is skipped.
+Profiles in "usage_totals_only" are counted, but their chat titles are never read.
+Optional, for exact Tinfoil charges:   python3 keep_usage.py --key tinfoil   (asks for an admin key, hidden as you paste)
 Hermes deletes old chats, so daily totals are kept in keep-usage.json next to keep-sync.json."""
-import datetime, hashlib, json, os, re, shutil, sqlite3, subprocess, time
+import datetime, getpass, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 DAYS = 90               # daily totals kept
@@ -39,10 +41,31 @@ def catalog(root):
         return {}
 
 
-def rates(cat, conf, provider, model):
-    """List price per million tokens: (new, answer, saved copy read), or None. A provider Hermes only knows as "custom" can be
-    named in keep-sync.json: "usage_providers": {"custom": "tinfoil"}."""
-    provider = conf.get("usage_providers", {}).get(provider, provider) or ("anthropic" if model.startswith("claude") else "")
+def services(cat):
+    """Web address -> service, from the catalog. A service added there later is recognized without changing this script."""
+    out = {}
+    for k, p in cat.items():
+        h = urllib.parse.urlsplit(p.get("api") or "").hostname if isinstance(p, dict) else None
+        if h:
+            out.setdefault(h, k)
+    return out
+
+
+def service(cat, hosts, conf, provider, url, model):
+    """Which service a call went to. Names can be set by hand in keep-sync.json: "usage_providers": {"custom": "tinfoil"}."""
+    named = conf.get("usage_providers", {}).get(provider, provider)
+    if named in cat:
+        return named
+    h = urllib.parse.urlsplit(url or "").hostname or ""
+    if h in hosts:
+        return hosts[h]
+    if named == "local" or h == "localhost" or h.endswith(".local") or re.match(r"(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))\.", h):
+        return "local"
+    return re.sub(r"[^A-Za-z0-9_-]", "-", named or h)[:40] or ("anthropic" if model.startswith("claude") else "unknown")
+
+
+def rates(cat, provider, model):
+    """List price per million tokens: (new, answer, saved copy read), or None."""
     p = (((cat.get(provider) or {}).get("models") or {}).get(model) or {}).get("cost") or {}
     return None if p.get("input") is None or p.get("output") is None or p.get("tiers") else (p["input"], p["output"], p.get("cache_read", p["input"]))
 
@@ -103,26 +126,30 @@ def savings(model, v, p, c):
     paid = (v[5] - (v[1] * new + v[2] * answer + v[3] * saved) / 1e6) * 1e6 / v[4] if v[4] else new
     write = min(2 * new, max(1.25 * new, paid)) if v[4] else new        # Claude charges 1.25 or 2 times for saving; this is what the chat really paid
     size = c["over"] * saved / 1e6 - c["cuts"] * (TAIL + c["first"]) * write / 1e6 - c["read"] * .5 / 1e6 - c["cuts"] * .03     # less what summarizing costs
-    return round(c["load"] * write / 1e6, 4), round(max(0, size), 4) if "claude" in model else 0
+    return round(c["load"] * write / 1e6, 4), round(max(0, size), 4) if abs(c["calls"] - v[0]) <= v[0] * .02 else 0     # side tasks mixed into the log would spoil it
 
 
 def read(name, home, led, tz, cat, conf, now):
+    hosts, quiet = services(cat), name in conf.get("usage_totals_only", [])
     con = sqlite3.connect("file:%s?mode=ro" % (home / "state.db"), uri=True, timeout=5)
     try:
         if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_model_usage'").fetchone():
             return
         here, chats, calls = set(), {}, led["calls"].setdefault(name, {"chats": {}})
         used = replay(home, calls, tz)
-        for sid, source, title, model, task, provider, first, last, *v in con.execute(
-                "SELECT u.session_id, s.source, s.title, u.model, u.task, u.billing_provider, u.first_seen, u.last_seen, " + ", ".join("SUM(u.%s)" % f for f in FIELDS.split(", ")) +
+        for sid, source, title, model, task, provider, url, first, last, *v in con.execute(
+                "SELECT u.session_id, s.source, " + ("''" if quiet else "s.title") + ", u.model, u.task, u.billing_provider, MAX(u.billing_base_url), u.first_seen, u.last_seen, " + ", ".join("SUM(u.%s)" % f for f in FIELDS.split(", ")) +
                 " FROM session_model_usage u JOIN sessions s ON s.id=u.session_id GROUP BY u.session_id, u.model, u.task, u.billing_provider"):
             first, last, v = first or 0, last or first or 0, [x or 0 for x in v]
             if not last:
                 continue
-            p = rates(cat, conf, provider, model)
+            if not provider and not url:                # some side tasks don't say. The same model usually ran at one service
+                provider, url = con.execute("SELECT billing_provider, billing_base_url FROM session_model_usage WHERE model=? AND billing_provider<>'' LIMIT 1", (model,)).fetchone() or ("", "")
+            at = service(cat, hosts, conf, provider, url, model)
+            p = rates(cat, at, model)
             if not v[5] and p:                          # Hermes had no price, but its catalog lists one
                 v[5] = ((v[1] + v[4]) * p[0] + v[2] * p[1] + v[3] * p[2]) / 1e6
-            key = "|".join((name, sid, model, task, provider))
+            key = "|".join((name, sid, model, task, at, provider))
             here.add(key)
             old = led["seen"].get(key)
             new = [x - y for x, y in zip(v, old["v"])] if old else v
@@ -130,7 +157,7 @@ def read(name, home, led, tz, cat, conf, now):
             if any(x > 0 for x in new) and all(x > -1e-6 for x in new):       # a counter that went down was reset: start again from it
                 w = used.get(sid + "|" + model) if not task else None
                 for d, part in ({d: x / sum(w.values()) for d, x in w.items()} if w else share(con, sid, old["at"] + 1 if old else first - 1, last, tz)).items():
-                    row = led["days"].setdefault(d, {}).setdefault("|".join((name, model, kind)), [0] * 6)
+                    row = led["days"].setdefault(d, {}).setdefault("|".join((name, model, kind, at)), [0] * 6)
                     for i, x in enumerate(new):
                         row[i] += x * part
             led["seen"][key] = {"v": v, "at": last}
@@ -168,38 +195,94 @@ def settings(home):
         return None
 
 
-def limits(led, now):
-    """How much of the plan is used, from Hermes' own usage command."""
-    if now - led.get("asked", 0) < LIMITS_EVERY - 60:
+def account(led, found, now):
+    """Plan limits or credits, from Hermes' own usage command. It takes a few seconds, so each run asks about one service at most."""
+    A = led["accounts"]
+    due = [p for p in found if p not in ("local", "unknown") and now - A.get(p, {}).get("asked", 0) > (LIMITS_EVERY - 60 if A.get(p, {}).get("at") else 86400)]
+    if not due:
         return
-    led["asked"] = int(now)
+    p = due[0]
+    a = A.setdefault(p, {})
+    a["asked"] = int(now)
     exe = os.environ.get("KEEP_SYNC_HERMES") or shutil.which("hermes") or "/opt/hermes/bin/hermes"
     try:
-        r = json.loads(subprocess.run([exe, "usage", "--json"], capture_output=True, text=True, timeout=60).stdout)
-        W = [{"label": str(w["label"])[:40], "used": float(w["used_percent"]), "resets": int(datetime.datetime.fromisoformat(w["resets_at"]).timestamp())}
-             for w in r.get("windows") or [] if w.get("used_percent") is not None and w.get("resets_at")]
+        r = json.loads(subprocess.run([exe, "usage", "--provider", p, "--json"], capture_output=True, text=True, timeout=60).stdout)
+        W = [{"label": str(w["label"])[:40], "used": min(1000, max(0, float(w["used_percent"]))), "note": str(w.get("detail") or "")[:80],
+              "resets": int(datetime.datetime.fromisoformat(w["resets_at"]).timestamp()) if w.get("resets_at") else 0}
+             for w in r.get("windows") or [] if w.get("used_percent") is not None]
+        notes = [str(x)[:120] for x in r.get("details") or []][:4]
     except Exception:
-        return          # keep the last reading; the page shows how old it is
-    if W:
-        led["limits"] = {"at": int(now), "windows": W}
+        return          # no such report for this service, or not now. The last reading stays, and the page shows how old it is
+    if W or notes:
+        a.update(at=int(now), windows=W, notes=notes)
     for w in W:
-        if "week" in w["label"].lower():
-            k = "%s|%d" % (w["label"], round(w["resets"] / 3600))
+        if w["resets"] and "week" in w["label"].lower():
+            k = "%s|%s|%d" % (p, w["label"], round(w["resets"] / 3600))
             led["weeks"][k] = max(led["weeks"].get(k, 0), w["used"])
-    led["weeks"] = dict(sorted(led["weeks"].items(), key=lambda x: int(x[0].rpartition("|")[2]))[-12:])
+    led["weeks"] = dict(sorted(led["weeks"].items(), key=lambda x: int(x[0].rpartition("|")[2]))[-24:])
+
+
+def tinfoil(key, now, tz):
+    """What Tinfoil really charged per day, for every use of the account. Its billing API needs an admin key and doesn't give the balance."""
+    iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    url = os.environ.get("KEEP_SYNC_TINFOIL", "https://api.tinfoil.sh") + "/api/billing/usage?" + urllib.parse.urlencode({"start": iso(now - 62 * 86400), "end": iso(now)})
+    with urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url, headers={"Authorization": "Bearer " + key, "User-Agent": "keep-usage"}), timeout=20) as r:
+        d, out = json.loads(r.read()), {}
+    for x in d["time_series"]["data_points"]:
+        k = day(datetime.datetime.fromisoformat(x["time"].replace("Z", "+00:00")).timestamp(), tz)
+        out[k] = out.get(k, 0) + sum(m.get("cost") or 0 for m in x["models"].values())
+    if abs(sum(out.values()) - d["cost"]) > .02 + d["cost"] * .02:
+        raise ValueError("daily costs don't add up to the total")
+    return {k: round(v, 5) for k, v in out.items() if v}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):   # never carry the key to another address
+    def redirect_request(self, *a):
+        return None
+
+
+BILLS = {"tinfoil": tinfoil}        # services that can report the real charges. Add one here with a function like the one above
+
+
+def billed(led, keys, now, tz):
+    """Real charges, for services with a key saved by --key. Without one, costs come from token counts."""
+    try:
+        K = json.loads(keys.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        K = {}
+    B = led["billed"] = {p: b for p, b in led["billed"].items() if p in K}
+    for p, key in K.items():
+        if p in BILLS and now - B.get(p, {}).get("asked", 0) >= LIMITS_EVERY - 60:
+            b = B.setdefault(p, {})
+            b["asked"] = int(now)
+            try:
+                b.update(days=BILLS[p](key, now, tz), at=int(now), err="")
+            except urllib.error.HTTPError as e:
+                b["err"] = "key" if e.code in (401, 403) else "down"
+            except Exception:
+                b["err"] = "down"
 
 
 def collect(homes, conf, path, now=None):
     now, tz, path = now or time.time(), zone(conf), Path(path)
-    led = {"seen": {}, "days": {}, "chats": {}, "weeks": {}, "calls": {}}
+    led = {"v": 2, "seen": {}, "days": {}, "chats": {}, "weeks": {}, "calls": {}, "accounts": {}, "billed": {}}
     if path.exists():
         led.update(json.loads(path.read_text(encoding="utf-8")))
+        if led["v"] != 2:
+            raise ValueError("keep-usage.json is from another version")
     skip = conf.get("usage_skip", ["trackers"])
     used = [(n, h) for n, h in homes if n not in skip and (h / "state.db").exists()]
     cat = catalog(next((h for n, h in homes if n == "default"), path.parent))
     for name, home in used:
         read(name, home, led, tz, cat, conf, now)
-    limits(led, now)
+    month, cost = day(now - 30 * 86400, tz), {}
+    for d, r in led["days"].items():
+        for k, v in r.items():
+            if d >= month:
+                p = k.rpartition("|")[2]
+                cost[p] = cost.get(p, 0) + v[5]
+    account(led, sorted(cost, key=lambda p: -cost[p]), now)
+    billed(led, path.with_name("keep-usage-keys.json"), now, tz)
     oldest = day(now - DAYS * 86400, tz)
     led["days"] = {d: r for d, r in led["days"].items() if d >= oldest}
     led["chats"] = {k: c for k, c in led["chats"].items() if c["last"] > now - CHAT_DAYS * 86400}
@@ -210,6 +293,45 @@ def collect(homes, conf, path, now=None):
     os.replace(tmp, path)
     days = [[d, *k.split("|"), *[round(x) for x in v[:5]], round(v[5], 4)] for d, r in sorted(led["days"].items()) for k, v in sorted(r.items())]
     chats = sorted(led["chats"].items(), key=lambda x: (-x[1]["cost"], -x[1]["calls"] * x[1]["size"]))[:60]
-    return {"v": 1, "today": day(now, tz), "days": days[-3000:], "chats": [{"id": k, **c} for k, c in chats], "limits": led.get("limits"),
-            "weeks": [[int(k.rpartition("|")[2]) * 3600, k.rpartition("|")[0], u] for k, u in led["weeks"].items()],
+    return {"v": 1, "today": day(now, tz), "days": days[-3000:], "chats": [{"id": k, **c} for k, c in chats], "accounts": {p: {k: a[k] for k in ("at", "windows", "notes")} for p, a in led["accounts"].items() if a.get("at")},
+            "billed": {p: {"at": b.get("at", 0), "err": b.get("err", ""), "days": sorted(b.get("days", {}).items())} for p, b in led["billed"].items()},
+            "names": {p: str((cat.get(p) or {}).get("name") or p)[:40] for p in cost},
+            "weeks": [[int(h) * 3600, label, u, p] for (p, label, h), u in ((k.split("|"), u) for k, u in led["weeks"].items())],
             "set": {n: s for n, s in ((n, settings(h)) for n, h in used) if s}, "skipped": sorted(skip)}
+
+
+def older(d):
+    """The same numbers in the form The Keep 2026-12-29 mk1 reads."""
+    a = next((a for a in d["accounts"].values() if any(w["resets"] for w in a["windows"])), None)
+    return {**d, "days": [r[:4] + r[5:] for r in d["days"]], "weeks": [w[:3] for w in d["weeks"]],
+            "limits": {"at": a["at"], "windows": [w for w in a["windows"] if w["resets"]]} if a else None}
+
+
+def main():
+    """Save a billing key, after checking that it works."""
+    p = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--key" else ""
+    if p not in BILLS:
+        sys.exit("Use: python3 keep_usage.py --key " + "|".join(BILLS))
+    f = Path(os.environ.get("KEEP_SYNC_CONF", "/opt/data/profiles/coder/keep-sync.json")).with_name("keep-usage-keys.json")
+    key = getpass.getpass("Admin key for %s (hidden as you paste, empty to remove): " % p).strip()
+    try:
+        K = json.loads(f.read_text()) if f.exists() else {}
+        if key:
+            spent = sum(BILLS[p](key, time.time(), None).values())
+    except urllib.error.HTTPError as e:
+        sys.exit("Not saved. %s refused that key (%d)." % (p, e.code))
+    except Exception as e:
+        sys.exit("Not saved. Couldn't check the key (%s)." % type(e).__name__)
+    K.pop(p, None)
+    if key:
+        K[p] = key
+    tmp = f.with_suffix(".tmp")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as o:
+        json.dump(K, o)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, f)
+    print("Saved. %s charged $%.2f in the last 62 days." % (p, spent) if key else "Removed.")
+
+
+if __name__ == "__main__":
+    main()
