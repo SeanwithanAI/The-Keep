@@ -6,7 +6,7 @@
 
 **One private place for your house, money, health and plans, on your own server**
 
-![Version](https://img.shields.io/badge/version-2026--12--28--mk2-2563eb)
+![Version](https://img.shields.io/badge/version-2026--12--29-2563eb)
 ![Python](https://img.shields.io/badge/python-3.12%20·%20stdlib%20only-3776AB)
 ![TrueNAS SCALE](https://img.shields.io/badge/TrueNAS%20SCALE-24.10%2B-0095D5)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fseanwithanai%2Fthe--keep-2496ED)
@@ -331,6 +331,7 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 | Version | Notes |
 |---|---|
+| **2026-12-29** | **The menu button stays put on phones.** Sections now fill the screen exactly, so the page around them can't slide the menu button up under the clock, including after you leave and reopen The Keep. |
 | **2026-12-28 mk2** | **Better on phones.** Tapping a text box no longer makes an iPhone zoom in and stay there; pinching to zoom still works. The menu button is now at the top left everywhere, not in the bottom bar on Home. |
 | **2026-12-28 mk1** | **Wishlist import reads checkbox lists.** Paste or open a list like `- [ ] Lens $800 (after selling the old one)`. Words after the price become a note, and ticked items are left out. |
 | **2026-12-28** | **A wishlist with a weekly price check.** Budget has a Wishlist page: what you want to buy by year, what each year leaves for shopping after bills, savings, travel and other goals, and whether it fits. Finished months use what you really earned and spent, so a cheaper month leaves more. Import the list from Excel, CSV or text. A weekly Hermes job can look up prices for this year's and next year's items, and fixed rules say when to buy, go used or wait. Only item names are sent. |

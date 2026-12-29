@@ -188,6 +188,9 @@ function showSection(){
   }
   drawRail(); if(view === 'lights') setTimeout(() => smart.open());
 }
+/* iPhones can leave the page shifted after the keyboard closes or the app is reopened. In a section it always belongs at the top */
+const settle = () => { const v = window.visualViewport; if(document.body.classList.contains('framed') && (window.scrollY || v && v.offsetTop) && !(v && (v.scale > 1.01 || v.height < innerHeight - 120))) window.scrollTo(0, 0); };
+for(const e of ['pageshow', 'focus', 'orientationchange']) window.addEventListener(e, () => setTimeout(settle, 60)); document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(settle, 60); }); if(window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(settle, 60));
 function closeSection(){ sec = null; document.body.classList.remove('framed'); for(const x of F.values()) x.el.hidden = true; }
 $('secViews').onclick = e => { const b = e.target.closest('[data-view]'); if(b && sec) ctx.showTab('sec', sec.slug + (b.dataset.view === 'lights' ? '/lights' : '')); };
 
