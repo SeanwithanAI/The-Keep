@@ -333,9 +333,11 @@ extras/keep_answers.py  sets Hermes up to answer questions from The Keep (option
 
 With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into the same folder as `keep_sync.py`. The next update fills the AI usage page.
 
+- Savings are measured: it goes through every AI call in Hermes' log, counts the ones that really loaded a whole chat again, and works out what the same chats would have cost with the suggested limit.
 - It sends token counts, estimated costs, model and profile names, chat titles, plan limits and three Hermes settings. It never reads what was said in a chat.
 - The `trackers` profile is never opened. To choose others, set `"usage_skip": ["name"]` in `keep-sync.json`. Set `"tz": "America/New_York"` there if your Hermes runs in another time zone.
-- Suggestions come from fixed rules, so the page uses no AI. Savings are estimates. Commands are shown for you to run; The Keep can't change Hermes.
+- If Hermes reaches a provider through a custom address, name it to get prices: `"usage_providers": {"custom": "tinfoil"}`.
+- Suggestions come from fixed rules, so the page uses no AI. Commands are shown for you to run; The Keep can't change Hermes.
 - Hermes deletes old chats, so 90 days of daily totals are kept in `keep-usage.json` next to the settings file.
 
 ## Changelog

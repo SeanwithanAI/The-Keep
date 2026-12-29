@@ -1072,7 +1072,7 @@ def usage_clean(d):
     return {"today": date(d.get("today")),
             "days": [[date(r[0]), name(r[1]), text(r[2], 80), text(r[3], 12), *[num(x) for x in r[4:9]], num(r[9])] for r in d["days"][:3000]],
             "chats": [{"id": text(c["id"], 32), "title": text(c["title"], 80), "who": name(c["who"]), "model": text(c["model"], 80), "kind": text(c["kind"], 12),
-                       **{k: num(c[k]) for k in ("calls", "size", "out", "cost", "back", "last")}} for c in d["chats"][:60]],
+                       **{k: num(c[k]) for k in ("calls", "size", "out", "cost", "back", "load", "save_back", "save_size", "last")}} for c in d["chats"][:60]],
             "limits": {"at": num(lim["at"]), "windows": [{"label": text(w["label"], 40), "used": num(w["used"], 1000), "resets": num(w["resets"], 1 << 34)} for w in lim["windows"][:6]]} if lim else None,
             "weeks": [[num(w[0], 1 << 34), text(w[1], 40), num(w[2], 1000)] for w in d["weeks"][-12:]],
             "set": {name(k): {"cap": num(s["cap"]), "idle": num(s["idle"]), "suggest": s["suggest"] is True} for k, s in list(d["set"].items())[:30]},

@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Adds up what Hermes used, for the AI usage page in The Keep. keep_sync.py runs it; put both in the same folder.
-It reads token counts, times, model names and chat titles from each profile's state.db, and three settings from config.yaml.
+It reads token counts, times, model names and chat titles from each profile's state.db, the size of each AI call from the
+"API call" lines in agent.log, three settings from config.yaml, and prices from Hermes' model catalog.
 It never reads what was said in a chat, and it changes nothing in Hermes.
 Profiles in "usage_skip" (keep-sync.json) are never opened. Without that setting, "trackers" is skipped.
 Hermes deletes old chats, so daily totals are kept in keep-usage.json next to keep-sync.json."""
-import datetime, hashlib, json, os, shutil, sqlite3, subprocess, time
+import datetime, hashlib, json, os, re, shutil, sqlite3, subprocess, time
 from pathlib import Path
 
 DAYS = 90               # daily totals kept
 CHAT_DAYS = 30          # a chat stays listed this long after it was last used
 LIMITS_EVERY = 3600     # plan limits are asked for once an hour. That uses no tokens
-BREAK = 3600            # after an hour, the provider's saved copy of a chat is gone
+PAUSE = 300             # saved copies of a chat last 5 minutes or an hour, so a reload sooner than this has another cause
+CARRY = 20000           # tokens a new chat needs to pick up where the old one left off
+CAP, TAIL = 200000, 40000       # the suggested size limit, and what Hermes keeps when a chat reaches it
+CALL = re.compile(r"^(\S+ \S+),(\d+) INFO (?:\[([^\]]+)\] )?agent\.conversation_loop: API call #\d+: model=(\S+) provider=\S+ in=(\d+) out=(\d+) total=\d+ latency=\S+"
+                  r"(?: cache=(\d+)/\d+ \(\d+%\))?(?: write=(\d+))?")
 KINDS = {"prompt_suggestion": "suggest", "cache_warm": "warm"}
 FIELDS = "api_call_count, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, estimated_cost_usd"
 
@@ -27,8 +32,63 @@ def day(ts, tz):
     return datetime.datetime.fromtimestamp(ts, tz).date().isoformat()
 
 
+def catalog(root):
+    try:
+        return json.loads((root / "models_dev_cache.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def rates(cat, conf, provider, model):
+    """List price per million tokens: (new, answer, saved copy read), or None. A provider Hermes only knows as "custom" can be
+    named in keep-sync.json: "usage_providers": {"custom": "tinfoil"}."""
+    provider = conf.get("usage_providers", {}).get(provider, provider) or ("anthropic" if model.startswith("claude") else "")
+    p = (((cat.get(provider) or {}).get("models") or {}).get(model) or {}).get("cost") or {}
+    return None if p.get("input") is None or p.get("output") is None or p.get("tiers") else (p["input"], p["output"], p.get("cache_read", p["input"]))
+
+
+def replay(home, seen, tz):
+    """Go through each new AI call in the log, in order. It measures full reloads after a pause, and works out how big each
+    chat would have been with the suggested limit. Returns what each chat used per day since the last run."""
+    at, files, days = seen.get("at", 0), [], {}
+    for n in ("", ".1", ".2", ".3"):
+        f = home / "logs" / ("agent.log" + n)
+        if f.exists() and f.stat().st_mtime > at:
+            files.insert(0, f)
+    top = at
+    for f in files:
+        with open(f, encoding="utf-8", errors="replace") as lines:
+            for line in lines:
+                m = CALL.match(line) if "API call #" in line else None
+                if not m or not m[3]:
+                    continue
+                t = datetime.datetime.strptime(m[1], "%Y-%m-%d %H:%M:%S").timestamp() + int(m[2]) / 1000
+                if t <= at:
+                    continue
+                top, size, out, hit, write = max(top, t), int(m[5]), int(m[6]), int(m[7] or 0), int(m[8] or 0)
+                key, d = m[3] + "|" + m[4], day(t, tz)
+                w = days.setdefault(key, {})
+                w[d] = w.get(d, 0) + (size - hit - write) + out * 5 + hit * .05 + write * 2     # the usual price ratios
+                c = seen["chats"].setdefault(key, {"t": t, "size": size, "first": size, "sim": size, "n": 0, "load": 0, "over": 0, "cuts": 0, "read": 0, "calls": 0})
+                loaded, c["first"] = size - hit, min(c["first"], size)
+                if t - c["t"] >= PAUSE and loaded > size / 2 and size > c["first"] + CARRY and size > c["size"] * .7:
+                    c["n"] += 1
+                    c["load"] += loaded - c["first"] - CARRY if loaded > c["first"] + CARRY else 0
+                    again = True
+                else:
+                    again = False
+                c["sim"] = min(size, c["sim"] + size - c["size"]) if size >= c["size"] else min(size, c["sim"])
+                if c["sim"] > CAP:                      # Hermes would have summarized here: it reads the chat once and saves a short copy
+                    c["cuts"], c["read"], c["sim"] = c["cuts"] + 1, c["read"] + c["sim"], c["first"] + TAIL
+                if not again:                           # a reload is already counted above
+                    c["over"] += max(0, hit - c["sim"])
+                c["t"], c["size"], c["calls"] = t, size, c["calls"] + 1
+    seen["at"] = top
+    return days
+
+
 def share(con, sid, a, b, tz):
-    """The days after a, up to b, weighted by how many replies each had. Counters only give one total for a whole chat."""
+    """The days after a, up to b, weighted by how many replies each had. For side tasks, which the log doesn't list one by one."""
     n = {}
     for (t,) in con.execute("SELECT timestamp FROM messages WHERE session_id=? AND role='assistant' AND timestamp>? AND timestamp<=?", (sid, a, b + 1)):
         d = day(t, tz)
@@ -37,48 +97,62 @@ def share(con, sid, a, b, tz):
     return {d: x / total for d, x in n.items()} if total else {day(b, tz): 1.0}
 
 
-def returns(con, sid):
-    """How often someone wrote in this chat again after more than an hour of quiet."""
-    return con.execute("SELECT COUNT(*) FROM (SELECT role, timestamp - LAG(timestamp) OVER (ORDER BY timestamp, id) AS gap FROM messages "
-                       "WHERE session_id=?) WHERE role='user' AND gap>?", (sid, BREAK)).fetchone()[0]
+def savings(model, v, p, c):
+    """Dollars from the replay: loading chats again after a pause, and size over the limit. v holds the chat's totals."""
+    new, answer, saved = p
+    paid = (v[5] - (v[1] * new + v[2] * answer + v[3] * saved) / 1e6) * 1e6 / v[4] if v[4] else new
+    write = min(2 * new, max(1.25 * new, paid)) if v[4] else new        # Claude charges 1.25 or 2 times for saving; this is what the chat really paid
+    size = c["over"] * saved / 1e6 - c["cuts"] * (TAIL + c["first"]) * write / 1e6 - c["read"] * .5 / 1e6 - c["cuts"] * .03     # less what summarizing costs
+    return round(c["load"] * write / 1e6, 4), round(max(0, size), 4) if "claude" in model else 0
 
 
-def read(name, home, led, tz):
+def read(name, home, led, tz, cat, conf, now):
     con = sqlite3.connect("file:%s?mode=ro" % (home / "state.db"), uri=True, timeout=5)
     try:
         if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_model_usage'").fetchone():
             return
-        here, chats = set(), {}
-        for sid, source, title, model, task, first, last, *v in con.execute(
-                "SELECT u.session_id, s.source, s.title, u.model, u.task, u.first_seen, u.last_seen, " + ", ".join("SUM(u.%s)" % f for f in FIELDS.split(", ")) +
-                " FROM session_model_usage u JOIN sessions s ON s.id=u.session_id GROUP BY u.session_id, u.model, u.task"):
+        here, chats, calls = set(), {}, led["calls"].setdefault(name, {"chats": {}})
+        used = replay(home, calls, tz)
+        for sid, source, title, model, task, provider, first, last, *v in con.execute(
+                "SELECT u.session_id, s.source, s.title, u.model, u.task, u.billing_provider, u.first_seen, u.last_seen, " + ", ".join("SUM(u.%s)" % f for f in FIELDS.split(", ")) +
+                " FROM session_model_usage u JOIN sessions s ON s.id=u.session_id GROUP BY u.session_id, u.model, u.task, u.billing_provider"):
             first, last, v = first or 0, last or first or 0, [x or 0 for x in v]
             if not last:
                 continue
-            key = "|".join((name, sid, model, task))
+            p = rates(cat, conf, provider, model)
+            if not v[5] and p:                          # Hermes had no price, but its catalog lists one
+                v[5] = ((v[1] + v[4]) * p[0] + v[2] * p[1] + v[3] * p[2]) / 1e6
+            key = "|".join((name, sid, model, task, provider))
             here.add(key)
             old = led["seen"].get(key)
             new = [x - y for x, y in zip(v, old["v"])] if old else v
             kind = KINDS.get(task, "helper") if task else "job" if source == "cron" else "chat"
             if any(x > 0 for x in new) and all(x > -1e-6 for x in new):       # a counter that went down was reset: start again from it
-                for d, part in share(con, sid, old["at"] + 1 if old else first - 1, last, tz).items():
+                w = used.get(sid + "|" + model) if not task else None
+                for d, part in ({d: x / sum(w.values()) for d, x in w.items()} if w else share(con, sid, old["at"] + 1 if old else first - 1, last, tz)).items():
                     row = led["days"].setdefault(d, {}).setdefault("|".join((name, model, kind)), [0] * 6)
                     for i, x in enumerate(new):
                         row[i] += x * part
             led["seen"][key] = {"v": v, "at": last}
             if not task and v[0]:
                 c = chats.setdefault(sid, {"title": " ".join(str(title or "").split())[:80], "kind": kind, "last": 0, "m": {}})
-                c["last"], c["m"][model] = max(c["last"], last), v
+                was = c["m"].get(model)
+                c["last"], c["m"][model] = max(c["last"], last), ([x + y for x, y in zip(was[0], v)] if was else v, p or (was and was[1]))
         for sid, c in chats.items():
             cid = hashlib.sha256((name + "|" + sid).encode()).hexdigest()[:16]
             was = led["chats"].get(cid)
             if was and was["last"] == int(c["last"]) and was["title"] == c["title"]:
                 continue
-            model, v = max(c["m"].items(), key=lambda x: (x[1][5], x[1][0]))       # the model that did most of the work
+            model, (v, _) = max(c["m"].items(), key=lambda x: (x[1][0][5], x[1][0][0]))       # the model that did most of the work
+            L = [(calls["chats"][sid + "|" + m], m, *x) for m, x in c["m"].items() if x[1] and sid + "|" + m in calls["chats"] and c["kind"] == "chat"]
+            S = [savings(m, x, p, r) for r, m, x, p in L]
             led["chats"][cid] = {"title": c["title"], "who": name, "model": model, "kind": c["kind"], "calls": v[0], "size": round((v[1] + v[3] + v[4]) / v[0]),
-                                 "out": v[2], "cost": round(v[5], 4), "back": returns(con, sid) if c["kind"] == "chat" else 0, "last": int(c["last"])}
+                                 "out": v[2], "cost": round(sum(x[0][5] for x in c["m"].values()), 4), "last": int(c["last"]), "back": sum(r["n"] for r, *_ in L),
+                                 "load": round(sum(r["load"] for r, *_ in L)), "save_back": sum(s[0] for s in S), "save_size": sum(s[1] for s in S)}
         for k in [k for k in led["seen"] if k.startswith(name + "|") and k not in here]:
             del led["seen"][k]
+        for k in [k for k in calls["chats"] if calls["chats"][k]["t"] < now - CHAT_DAYS * 86400]:
+            del calls["chats"][k]
     finally:
         con.close()
 
@@ -117,13 +191,14 @@ def limits(led, now):
 
 def collect(homes, conf, path, now=None):
     now, tz, path = now or time.time(), zone(conf), Path(path)
-    led = {"seen": {}, "days": {}, "chats": {}, "weeks": {}}
+    led = {"seen": {}, "days": {}, "chats": {}, "weeks": {}, "calls": {}}
     if path.exists():
         led.update(json.loads(path.read_text(encoding="utf-8")))
     skip = conf.get("usage_skip", ["trackers"])
     used = [(n, h) for n, h in homes if n not in skip and (h / "state.db").exists()]
+    cat = catalog(next((h for n, h in homes if n == "default"), path.parent))
     for name, home in used:
-        read(name, home, led, tz)
+        read(name, home, led, tz, cat, conf, now)
     limits(led, now)
     oldest = day(now - DAYS * 86400, tz)
     led["days"] = {d: r for d, r in led["days"].items() if d >= oldest}

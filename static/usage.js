@@ -6,10 +6,8 @@ window.PVUsage = function (o) {
 const {esc, api, box, when, fail, toast} = o;
 let d = null, span = 7, busy = false, err = false;
 
-/* dollars per million tokens for a saved chat: reading it back, and loading it again after the saved copy is gone.
-   Only models listed here get a savings estimate */
-const PRICE = [[/opus-5[-.][5-9]/, .2, 8], [/sonnet-5[-.][6-9]/, .1, 4]], price = m => PRICE.find(p => p[0].test(m));
-const BIG = 120000, FRESH = 25000, CAP = 200000, IDLE = 3300;      // tokens: a big chat, a new one, and the settings suggested; seconds
+/* savings come measured from keep_usage.py, which goes through every logged AI call. CAP must match its CAP */
+const big = m => /opus|fable|gpt-\d+(\.\d+)?-sol$/.test(m), CAP = 200000, IDLE = 3300;      // tokens and seconds, for the settings suggested
 const usd = n => n >= 10 ? '$' + Math.round(n).toLocaleString('en-US') : n >= 1 ? '$' + n.toFixed(2) : n > 0 ? 'under $1' : '$0';
 const tok = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n >= 1e7 ? Math.round(n / 1e6) : (n / 1e6).toFixed(1)) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'K' : String(Math.round(n));
 const plural = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many || one + 's');
@@ -25,23 +23,23 @@ function by(L, f){ const M = new Map(); for(const x of L){ const k = f(x), m = M
 
 /* what to change, biggest saving first */
 function advice(u){
-  const R = rows(u, 30), total = sum(R, 'cost'), out = [], C = u.chats.filter(c => c.kind === 'chat' && price(c.model) && c.cost > 0);
+  const R = rows(u, 30), total = sum(R, 'cost'), out = [], C = u.chats.filter(c => c.kind === 'chat');
   const need = (names, ok, cmd) => [...new Set(names)].filter(n => !(u.set[n] && ok(u.set[n]))).map(cmd), add = x => { if(x.save >= 1 || x.save == null) out.push(x); };
-  { const L = C.map(c => ({c, save:Math.min(c.cost / 2, c.back * Math.max(0, c.size - FRESH) * (price(c.model)[2] - price(c.model)[1]) / 1e6)})).filter(x => x.c.back && x.c.size > BIG / 2 && x.save > 0), n = L.reduce((a, x) => a + x.c.back, 0);
-    if(L.length) add({id:'back', save:sum(L, 'save'), title:'Start a new chat after a long break',
-      why:`You came back to ${L.length === 1 ? 'a big chat' : plural(L.length, 'big chat')} ${n === 1 ? 'once' : n + ' times'} after more than an hour. By then the fast, cheap copy of the chat is gone, so all of it is loaded again at about 40 times the price.`,
-      tip:'New task, new chat. To carry something over, ask for a short summary and paste it in.', auto:'Or have Hermes shorten a chat when you return to it. Older parts become a summary.',
+  { const L = C.map(c => ({c, save:c.save_back})).filter(x => x.save > 0), n = L.reduce((a, x) => a + x.c.back, 0);
+    if(L.length) add({id:'back', save:sum(L, 'save'), title:'Start a new chat after a break',
+      why:`${n === 1 ? 'Once' : n + ' times'}, across ${plural(L.length, 'chat')}, you came back after the cheap saved copy had expired, so the whole chat was loaded again at full price. That was ${tok(L.reduce((a, x) => a + x.c.load, 0))} tokens more than new chats would have needed.`,
+      tip:'New task, new chat. To carry something over, ask for a short summary and paste it in.', auto:'Or have Hermes shorten a chat when you return to it. Older parts become a summary. It saves a bit less than a new chat.',
       cmd:need(L.map(x => x.c.who), s => s.idle > 0, n => `hermes -p ${n} config set compression.idle_compact_after_seconds ${IDLE}`)}); }
-  { const L = C.map(c => ({c, save:Math.min(c.cost / 2, c.calls * Math.max(0, c.size - BIG) * price(c.model)[1] / 1e6)})).filter(x => x.save > 0).sort((a, b) => b.save - a.save), c = L[0] && L[0].c;
+  { const L = C.map(c => ({c, save:c.save_size})).filter(x => x.save > 0).sort((a, b) => b.save - a.save), c = L[0] && L[0].c;
     if(c) add({id:'size', save:sum(L, 'save'), title:'Keep chats shorter',
-      why:`Every step reads the whole chat again. ${named(c)} averaged ${tok(c.size)} tokens a step over ${plural(c.calls, 'step')}.`,
+      why:`Every step reads the whole chat again. ${named(c)} averaged ${tok(c.size)} tokens a step over ${plural(c.calls, 'step')}. The saving is what a ${tok(CAP)} limit would have made of the same chats, after the cost of summarizing.`,
       tip:'Finish one feature or fix per chat.', auto:`Or have Hermes summarize sooner, at ${tok(CAP)} tokens. It can lose small details from early in the chat.`,
       cmd:need(L.map(x => x.c.who), s => s.cap > 0 && s.cap <= CAP, n => `hermes -p ${n} config set compression.threshold_tokens ${CAP}`)}); }
   { const L = R.filter(r => r.kind === 'suggest' && r.cost > 0), P = by(L, r => r.who).filter(x => x.cost >= .5).map(x => x.k);
     if(L.length) add({id:'suggest', save:sum(L, 'cost'), title:'Turn off the suggested next message',
       why:`After each answer, Hermes guesses what you’ll type next. It did that ${plural(sum(L, 'calls'), 'time')}, reading the whole chat each time.`,
       tip:'', auto:'If you don’t use those gray suggestions, switch them off.', cmd:need(P, s => !s.suggest, n => `hermes -p ${n} config set display.prompt_suggestions false`)}); }
-  { const L = R.filter(r => r.kind === 'job' && price(r.model)), c = sum(L, 'cost');
+  { const L = R.filter(r => r.kind === 'job' && big(r.model)), c = sum(L, 'cost');
     if(c >= 1) out.push({id:'jobs', save:null, cost:c, title:'Try a lighter model for scheduled jobs', why:`Scheduled jobs used ${usd(c)} on ${[...new Set(L.map(r => r.model))].join(' and ')}. Simple lookups and reminders often do fine on a smaller model.`,
       tip:'Ask Hermes to list your scheduled jobs with their models, then switch one and compare the answers.', auto:'', cmd:[]}); }
   out.sort((a, b) => (b.save || 0) - (a.save || 0));
@@ -86,7 +84,7 @@ function where(u){
 }
 function chats(u){
   const L = u.chats.filter(c => c.cost > 0).slice(0, 8); if(!L.length) return '';
-  return `<section class="pnl"><h2>Biggest chats and jobs</h2><p class="soft">Totals for each one, if used in the last 30 days.</p>${L.map(c => `<div class="nrow"><div><span>${esc(c.title || (c.kind === 'job' ? 'Scheduled job' : 'Untitled chat'))}</span><span class="soft small">${esc(who(c.who))}, ${plural(c.calls, 'step')}, ${tok(c.size)} tokens each${c.back ? `, ${plural(c.back, 'long break')}` : ''}</span></div><b>${usd(c.cost)}</b></div>`).join('')}</section>`;
+  return `<section class="pnl"><h2>Biggest chats and jobs</h2><p class="soft">Totals for each one, if used in the last 30 days.</p>${L.map(c => `<div class="nrow"><div><span>${esc(c.title || (c.kind === 'job' ? 'Scheduled job' : 'Untitled chat'))}</span><span class="soft small">${esc(who(c.who))}, ${plural(c.calls, 'step')}, ${tok(c.size)} tokens each${c.back ? `, ${plural(c.back, 'full reload')}` : ''}</span></div><b>${usd(c.cost)}</b></div>`).join('')}</section>`;
 }
 function draw(){
   if(!d) return void (box.innerHTML = `<p class="soft">${err ? 'Couldn’t load this. Reload the page to try again.' : 'Loading…'}</p>`);
@@ -95,7 +93,7 @@ function draw(){
   if(!u) return void (box.innerHTML = '<section class="pnl"><h2>Waiting for the first numbers</h2><p class="soft">Put keep_usage.py next to keep_sync.py in Hermes. The numbers arrive with the next update, usually within 10 minutes.</p></section>');
   const old = Date.now() / 1000 - d.updated > 3600;
   box.innerHTML = `${old ? `<p class="late">Hermes hasn’t sent new numbers since ${esc(when(d.updated))}.</p>` : ''}<div class="ugrid">${plan(u)}${tips(u)}${where(u)}${chats(u)}</div>
-    <p class="soft small unote">Dollar amounts are Hermes’ estimates at pay-as-you-go prices. With a subscription, they show what uses it up, not what you’re billed. “No price” means Hermes doesn’t know that model’s price.${u.skipped.length ? ` Not counted: ${esc(u.skipped.map(who).join(', '))}.` : ''}</p>`;
+    <p class="soft small unote">Dollar amounts are token counts at pay-as-you-go prices, from Hermes or its model catalog. With a subscription, they show what uses it up, not what you’re billed. “No price” means neither lists that model.${u.skipped.length ? ` Not counted: ${esc(u.skipped.map(who).join(', '))}.` : ''}</p>`;
   for(const x of box.querySelectorAll('details')) if(open.has(x.closest('li').querySelector('h3').textContent)) x.open = true;
 }
 function load(){ if(busy) return; busy = true; if(!d) draw(); api('/api/hermes/usage').then(r => { d = r; err = false; }, e => { err = !d; if(d) fail(e); }).then(() => { busy = false; draw(); }); }
