@@ -104,6 +104,17 @@ function chartCard(s){
   return `<div class="kc"><button type="button" class="k klink" data-open="${s.app}"><span>${esc(str(c.label, 40))}</span><span>${esc(str(c.value, 40))}</span></button><svg class="chart" viewBox="0 0 300 62" preserveAspectRatio="none" role="img" aria-label="${esc(str(c.note, 80))}">${goal ? `<path d="M0 60L300 ${Y(goal).toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" fill="none"/>` : ''}<path d="${p}L${X(P.length - 1).toFixed(1)} 62L${X(0).toFixed(1)} 62Z" fill="var(--good)" opacity=".13"/><path d="${p}" stroke="var(--good)" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><span class="d ${TONE[c.tone] || ''}">${esc(str(c.note, 80))}</span></div>`;
 }
 
+/* the wishlist: what's worth buying after the last weekly price check. The budget app decides; this only shows it */
+const wishOf = s => { const w = s.data.wish; return w && typeof w === 'object' && Array.isArray(w.buy) && w.total > 0 ? w : null; };
+function wishCard(s){
+  const w = wishOf(s), at = okDay(w.at) ? w.at : '', old = at && gap(at, ymd(new Date())) > 10, B = old || !at ? [] : w.buy.slice(0, 5).filter(x => x && typeof x === 'object'), n = B.length + (B.length ? +w.more || 0 : 0), miss = Math.max(0, w.total - w.priced) || 0;
+  const head = !at ? 'Waiting for prices' : old ? 'Prices are out of date' : n ? n + ' worth buying now' : 'Nothing to buy yet';
+  return `<div class="kc wish" data-area="money"><div class="top"><h2>Wishlist</h2>${at ? `<span class="soft small">Checked ${esc(fmt(at, {month:'short', day:'numeric'}))}</span>` : ''}</div><p class="whead ${n ? 'good' : ''}">${head}</p>`
+    + B.map(x => `<div class="nrow"><div><span>${esc(str(x.title, 120))}${x.used ? ', used' : ''}</span><span class="soft small">${esc(str(x.why, 120))}</span></div><b>${esc(str(x.price, 14))}</b></div>`).join('')
+    + (!at ? '<p class="soft small">Hermes checks prices once a week.</p>' : old ? '<p class="soft small">The weekly price check hasn’t reported in over 10 days.</p>' : `${w.over > 0 ? `<p class="soft small">${+w.over} more at a good price, but over what’s left to spend this year.</p>` : ''}${miss ? `<p class="soft small">No price found for ${+miss} of ${+w.total}. An exact brand and model helps.</p>` : ''}`)
+    + `<button type="button" class="linkish" data-wishgo="${s.app}">Open Wishlist</button></div>`;
+}
+
 /* ---------- cards ---------- */
 const kc = (attr, k, v, d, tone, area, ico, pct) => `<button type="button" class="kc" ${area ? `data-area="${area}" ` : ''}${attr}><span class="k"><span>${esc(k)}</span>${ico || ''}</span><span class="v">${v}</span><span class="d ${tone || ''}">${esc(d)}</span>${pct == null ? '' : `<span class="kbar" aria-hidden="true"><i style="width:${Math.round(pct)}%"></i></span>`}</button>`;
 const I = {cal:svg('<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>'), todo:svg('<path d="M4 7l1.500 1.500L8 6M4 13l1.500 1.500L8 12M4 19l1.500 1.500L8 18M12 7h8M12 13h8M12 19h8"/>'), sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>')};
@@ -121,6 +132,7 @@ function cardList(){
   for(const s of shared){ const a = appOf(s.app), nm = a ? short(a.title) : ''; if(!a) continue;
     for(const x of items(s)) C.push({id:'x:' + s.name + ':' + x.id, size:'s', name:nm + ': ' + x.label, draw:() => kc(`data-open="${s.app}"`, x.label, esc(x.value) + (x.unit ? ` <small>${esc(x.unit)}</small>` : ''), x.note, x.tone, areaOf(a), glyph(a), x.pct)});
     if(payOf(s)) C.push({id:'x:' + s.name + ':pay', size:'l', name:nm + ': Before payday', draw:() => payCard(s)});
+    if(wishOf(s)) C.push({id:'x:' + s.name + ':wish', size:'l', name:nm + ': Wishlist', draw:() => wishCard(s)});
     if(chartOf(s)) C.push({id:'x:' + s.name + ':chart', size:'l', name:nm + ': ' + str(s.data.chart.label, 40), draw:() => chartCard(s)}); }
   C.push({id:'week', size:'l', name:'Week ahead', draw:() => { const D = [0, 1, 2, 3, 4, 5, 6].map(i => plus(today, i)), n = cal.find(t => t.due > today && t.due <= D[6]), ev = evs[0], cap = ev && (!n || ev.d <= n.due) ? whenText(ev.d, today) + (ev.e.day ? '' : ', ' + evTime(ev).split(' – ')[0]) + ': ' + ev.e.title : n ? whenText(n.due, today) + ': ' + n.title : '';
       return `<div class="kc"><span class="k">Week ahead</span><div class="wk">${D.map((d, i) => { const c = cal.filter(t => i ? t.due === d : t.due <= d).length + evs.filter(x => x.d === d).length; return `<div class="${i ? '' : 'now'}" title="${c ? c + ' on this day' : 'Nothing due'}">${fmt(d, {weekday:'short'})}<b>${+d.slice(8)}</b><i class="${c ? 'on' : ''}"></i></div>`; }).join('')}</div><span class="d">${cap ? esc(cap) : src || calD.connected ? 'Nothing else due this week' : 'Fills in as you use The Keep'}</span></div>`; }},
@@ -129,11 +141,13 @@ function cardList(){
   return C;
 }
 const LIMIT = {s:8, l:4};
-const PICK = {s:['x:home-health:calories'], l:['x:home-ledger:pay']};   // to-dos are in the header and the list, money is in the payday card, sections are in the menu
+const PICK = {s:['x:home-health:calories'], l:['x:home-ledger:pay', 'x:home-ledger:wish']};   // to-dos are in the header and the list, money is in the payday card, sections are in the menu
+/* the wishlist card came later, so it joins cards someone had already picked, until they take it off */
+const WISH = 'x:home-ledger:wish', NO_WISH = 'off:wish';
 /* until this person picks their own cards: the first ones that have something to show */
 function chosen(){
-  if(Array.isArray(ctx.prefs.cards)) return ctx.prefs.cards;
-  const has = i => i === 'event' ? calD.connected : i === 'recent' ? ctx.apps.some(a => a.last_open) : i === 'outside' ? !!ctx.wx : i === 'upkeep' ? !!upkeepLink() : i === 'updates' ? !!(ctx.me && ctx.me.is_admin) : !i.startsWith('x:') || shared.some(s => i === 'x:' + s.name + ':chart' ? !!chartOf(s) : i === 'x:' + s.name + ':pay' ? !!payOf(s) : items(s).some(x => i === 'x:' + s.name + ':' + x.id));
+  const P = ctx.prefs.cards; if(Array.isArray(P)) return P.includes(WISH) || P.includes(NO_WISH) ? P : [...P, WISH];
+  const has = i => i === 'event' ? calD.connected : i === 'recent' ? ctx.apps.some(a => a.last_open) : i === 'outside' ? !!ctx.wx : i === 'upkeep' ? !!upkeepLink() : i === 'updates' ? !!(ctx.me && ctx.me.is_admin) : !i.startsWith('x:') || shared.some(s => i === 'x:' + s.name + ':chart' ? !!chartOf(s) : i === 'x:' + s.name + ':pay' ? !!payOf(s) : i === 'x:' + s.name + ':wish' ? !!wishOf(s) : items(s).some(x => i === 'x:' + s.name + ':' + x.id));
   return [...PICK.s.filter(has).slice(0, LIMIT.s), ...PICK.l.filter(has).slice(0, LIMIT.l)];
 }
 const shown = (C, z) => chosen().map(i => C.find(c => c.id === i)).filter(c => c && c.size === z).slice(0, LIMIT[z]);
@@ -332,7 +346,7 @@ function drawCust(){
     return `<h3>${t}</h3>` + on.map(row).join('') + (rest.length ? `<h4>${on.length >= LIMIT[z] ? 'More cards. Untick one above to make room.' : 'More cards'}</h4>` + rest.map(row).join('') : ''); };
   $('custIn').innerHTML = `<div class="top"><h2>Customize Home</h2><button type="button" class="btn small" data-close>Done</button></div>` + sec('s', 'Numbers, up to 8') + sec('l', 'Larger cards, up to 4') + (Array.isArray(ctx.prefs.cards) ? '<p style="margin-top:16px"><button type="button" class="btn small" data-suggest>Use the suggested cards</button></p>' : '');
 }
-function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list; ctx.savePrefs(); draw(); drawCust(); $('cust').scrollTop = y; }
+function setCards(list){ const y = $('cust').scrollTop; ctx.prefs.cards = list && !list.includes(WISH) ? [...list.filter(x => x !== NO_WISH), NO_WISH] : list && list.filter(x => x !== NO_WISH); ctx.savePrefs(); draw(); drawCust(); $('cust').scrollTop = y; }
 /* cards that are on screen now, plus chosen ones whose app isn't sharing at the moment (so they come back later) */
 const current = () => { const C = cardList(), on = [...shown(C, 's'), ...shown(C, 'l')].map(c => c.id); return on.concat(chosen().filter(i => i.startsWith('x:') && !C.some(c => c.id === i))); };
 function fillFind(){
@@ -405,6 +419,7 @@ document.addEventListener('click', e => {
   else if('day' in d){ pickDay = pickDay === d.day ? '' : d.day; drawAgenda(); const f = $('agP').querySelector(`[data-day="${d.day || ymd(new Date())}"]`); if(f) f.focus({preventScroll:true}); }
   else if(d.tabto) ctx.showTab(d.tabto);
   else if('wx' in d) ctx.weatherSettings();
+  else if(d.wishgo){ const a = appOf(+d.wishgo); if(a){ ctx.showTab('sec', a.slug); const f = F.get(a.id); if(f) f.up.then(() => f.el.contentWindow && f.el.contentWindow.postMessage({keepPage:'wishlist'}, '*')); } }
   else if(d.open){ const a = appOf(+d.open); if(a) ctx.showTab('sec', a.slug); }
   else if(d.chore && !busy){ const on = b.getAttribute('aria-checked') !== 'true'; busy = true;
     ctx.api('/api/hermes/chore', {method:'POST', json:{id:+d.chore, occ:d.occ, on}}).then(r => { hermes = r; }).catch(ctx.fail).then(() => { busy = false; draw(); const f = [...document.querySelectorAll('[data-chore]')].find(x => x.offsetParent && x.dataset.chore === d.chore && x.dataset.occ === d.occ); if(f) f.focus({preventScroll:true}); }); }

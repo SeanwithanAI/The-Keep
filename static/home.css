@@ -143,6 +143,8 @@ body.framed .main { padding: 0; max-width: none; } body.framed .secbar { padding
 .askping { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 12px; width: min(420px, calc(100vw - 24px)); padding: 12px 12px 12px 16px; background: var(--card); color: var(--text); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); } .askping > div { flex: 1; min-width: 0; } .askping b, .askping span { display: block; overflow-wrap: anywhere; } .askping .btn { min-height: 44px; } .askping .x { width: 44px; height: 44px; flex: none; border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; }
 .newmsg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } button.has-new { position: relative; } button.has-new::after { content: ""; position: absolute; top: 8px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 860px) { .askping { right: 12px; left: 12px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.wish .whead { font-size: 22px; font-weight: 600; line-height: 1.25; margin: 6px 0 10px; } .wish .small { margin: 8px 0 0; } .wish .nrow .small { margin: 0; } .wish > .linkish { min-height: 40px; margin-top: 4px; }
+
 /* AI usage */
 .ugrid { display: grid; gap: 14px; } .ugrid h2 { font-size: 16px; font-weight: 600; margin: 0; } .ugrid h3 { font-size: 15px; font-weight: 600; margin: 0; color: var(--text); text-transform: none; letter-spacing: 0; } .ugrid b { font-variant-numeric: tabular-nums; }
 .uleft { font-size: 16px; } .uleft b { font-size: 34px; font-weight: 600; line-height: 1.15; margin-right: 6px; }
