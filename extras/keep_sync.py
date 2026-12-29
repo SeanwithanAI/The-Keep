@@ -4,7 +4,7 @@ It changes one thing in Hermes: a reminder ticked in The Keep is marked done, th
 Set up once inside the Hermes container:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
 Then the scheduled job runs it. It also passes on the prices from the weekly wishlist job. With keep_usage.py in the same folder it also sends token counts and chat titles for the AI usage page.
 It prints nothing when all is well, never task names, and never sends prompts or results."""
-import datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
+import copy, datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(os.environ.get("KEEP_SYNC_ROOT", "/opt/data"))
@@ -78,22 +78,45 @@ def reminders():
     return None, None
 
 
+AHEAD = 14          # days to plan ahead. Later reminders show on their own date
+
+
+def planned(mod, db, cfg, now):
+    """The day and time each reminder will really come up: {id: (day, time)}. Hermes fits only so many chore minutes in a day and
+    pushes the rest back, so this runs its own planner on a copy, as if each day's list gets done."""
+    sim, today, out = copy.deepcopy(db), now.date(), {}
+    sim["config"] = cfg
+    for n in range(AHEAD):
+        d = today + datetime.timedelta(n)
+        if n or sim["day"].get("date") != d.isoformat():
+            sim["day"] = {}
+            mod.build_day(sim, d)
+        for i in [i for i in sim["day"]["items"] if i["status"] == "open"]:
+            t = mod.by_id(sim, i["id"])
+            if t:
+                out.setdefault(i["id"], (d.isoformat(), i["time"]))
+                mod.finish(sim, t, datetime.datetime.combine(d, datetime.time(23)), "done")
+    return out
+
+
 def chores(mod, db):
     """Every reminder's next date. occ is the date it was scheduled for and never changes when it's moved; day is when it's now planned."""
     if not mod:
         return [], []
     cfg = {**mod.DEFAULTS, **db["config"]}
-    today = mod.now_for(cfg).date()
-    plan = db["day"].get("items", []) if db["day"].get("date") == today.isoformat() else []
-    mine, out = {i["id"]: i for i in plan if i["status"] == "open"}, []
+    now = mod.now_for(cfg)
+    today, out = now.date(), []
+    plan, when = db["day"].get("items", []) if db["day"].get("date") == today.isoformat() else [], planned(mod, db, cfg, now)
     for t in db["tasks"]:
-        d, i = mod.effective(t), mine.get(t["id"])
+        d = mod.effective(t)
         kind = mod.day_type(cfg, d)
         at = t.get("moved_time") or t.get("time") or cfg["times"][kind][t["category"]]
         if kind == "work" and not t.get("moved_time"):
             at = max(at, cfg["work_earliest"])
-        out.append({"id": t["id"], "title": " ".join(str(t["name"]).split())[:120], "occ": t["due"], "day": today.isoformat() if i else d.isoformat(),
-                    "time": i["time"] if i else at, "kind": mod.LABEL.get(t["category"], "Reminder")})
+        # no room in the next two weeks: the day after them, never a day Hermes won't remind on
+        day, at = when.get(t["id"]) or (max(d, today + datetime.timedelta(AHEAD)).isoformat(), at)
+        out.append({"id": t["id"], "title": " ".join(str(t["name"]).split())[:120], "occ": t["due"], "day": day,
+                    "time": at, "kind": mod.LABEL.get(t["category"], "Reminder")})
     return out, [i["id"] for i in plan if i["status"] == "done"]
 
 
