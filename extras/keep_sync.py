@@ -4,7 +4,7 @@ It changes one thing in Hermes: a reminder ticked in The Keep is marked done, th
 Set up once inside the Hermes container:   python3 /opt/data/profiles/coder/scripts/keep_sync.py --setup
 Then the scheduled job runs it. It also passes on the prices from the weekly wishlist job. With keep_usage.py in the same folder it also sends token counts and chat titles for the AI usage page.
 It prints nothing when all is well, never task names, and never sends prompts or results."""
-import copy, datetime, getpass, importlib.util, json, os, re, sqlite3, sys, time, urllib.error, urllib.request
+import copy, datetime, getpass, importlib.util, json, os, re, shutil, sqlite3, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(os.environ.get("KEEP_SYNC_ROOT", "/opt/data"))
@@ -147,6 +147,30 @@ def sync(conf, skip=()):
 WISH = "Weekly wishlist prices"     # the job whose answer holds prices
 
 
+def zone(conf):
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(conf["tz"])
+    except Exception:
+        return None     # this computer's own time zone
+
+
+def check_now(conf, asked):
+    """Someone pressed Check now in The Keep: run the price job once, on its own, then send its answer. It's the only job The Keep can start."""
+    if type(asked) is not int or asked <= conf.get("wish_now", 0):
+        return
+    conf["wish_now"] = asked            # once for each press, whether or not it works
+    for name, home in homes():
+        f = home / "cron" / "jobs.json"
+        d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        for j in (d["jobs"] if isinstance(d, dict) else d):
+            if j.get("name") == WISH and j.get("enabled") and re.fullmatch(r"[A-Za-z0-9_-]+", str(j.get("id"))):
+                exe = os.environ.get("KEEP_SYNC_HERMES") or shutil.which("hermes") or "/opt/hermes/bin/hermes"
+                subprocess.Popen(["sh", "-c", '"$0" -p "$1" cron run "$2" && exec "$3" "$4"', exe, name, j["id"], sys.executable, os.path.abspath(__file__)],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                return
+
+
 def wish(conf):
     """Pass the newest price check on, once. The job itself can only search the web; this is what reaches The Keep."""
     for name, home in homes():
@@ -162,13 +186,14 @@ def wish(conf):
                 continue
             text = runs[-1].read_text(encoding="utf-8")
             conf["wish"] = runs[-1].name        # good or bad, each answer is read once
+            day = datetime.datetime.strptime(runs[-1].name[:19], "%Y-%m-%d_%H-%M-%S").astimezone(zone(conf)).date().isoformat()
             a = text.rpartition("## Response")[2]
             try:
                 prices = json.loads(a[a.index("{"):a.rindex("}") + 1])["prices"]
             except (ValueError, KeyError, TypeError):
                 return "The latest wishlist prices came back in a form The Keep can't read. It will try again at the next check."
             try:
-                send(conf, {"day": runs[-1].name[:10], "prices": prices}, "/api/hermes/wish")
+                send(conf, {"day": day, "prices": prices}, "/api/hermes/wish")
             except urllib.error.HTTPError as e:
                 if e.code != 404:               # 404: The Keep is older than this script
                     raise
@@ -240,13 +265,17 @@ def main():
         return                      # not set up yet
     conf = json.loads(CONF.read_text())
     try:
-        sync(conf, conf.get("skip") or ())
+        r = sync(conf, conf.get("skip") or ())
         conf.update(ok=int(time.time()), said=0)
         say = ""
         try:
             say = wish(conf)
         except Exception:
             conf.pop("wish", None)              # try again next time
+        try:
+            check_now(conf, r.get("wish_now"))
+        except Exception:
+            pass                                # The Keep offers the button again after a while
         try:
             usage(conf)
         except Exception:

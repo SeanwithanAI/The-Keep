@@ -1107,6 +1107,32 @@ def wish_items(conn, uid):
     return out[:40]
 
 
+def wish_checks(conn, uid):
+    """The items with "at": when each was last checked under this name and link. Empty means it's still waiting for a check."""
+    old = link_json(conn, uid, "wish-deals")[0].get("items")
+    old, out = old if isinstance(old, dict) else {}, []
+    for x in wish_items(conn, uid):
+        w = old.get(x["id"]) or {}
+        out.append({**x, "at": w.get("at", "") if w.get("name") == x["name"] and w.get("link", "") == x.get("link", "") else ""})
+    return out
+
+
+def wish_now(conn, uid):
+    """When someone last pressed Check now, or 0 when nothing is waiting for a price."""
+    at = link_json(conn, uid, "wish-list")[0].get("now")
+    return at if type(at) is int and 0 < at <= now() + 300 and any(not x["at"] for x in wish_checks(conn, uid)) else 0
+
+
+def wish_choices(L):
+    """Products the name could mean, for the person to pick from. Each needs a name and a page."""
+    out = []
+    for x in L[:8] if isinstance(L, list) else []:
+        name, url = " ".join(str(x.get("name") or "").split())[:120] if isinstance(x, dict) else "", str(x.get("url") or "") if isinstance(x, dict) else ""
+        if name and len(url) < 600 and WISH_URL.fullmatch(url) and name not in [y["name"] for y in out]:
+            out.append({"name": name, "url": url, "p": (wish_price(x) or {}).get("p")})
+    return out[:4]
+
+
 def wish_price(x, dated=False):
     """One reported price, or None. Anything odd is dropped, never guessed at."""
     if not isinstance(x, dict) or type(x.get("price")) not in (int, float) or not 0 < x["price"] < 1000000:
@@ -1148,7 +1174,8 @@ def wish_merge(old, items, report, day):
         low = {**min(lows, key=lambda x: x["p"]), "since": min(x.get("since", x["d"]) for x in lows)} if lows else None     # a lower price already found isn't forgotten
         usual = r.get("usual") if type(r.get("usual")) in (int, float) and 0 < r["usual"] < 1000000 else None
         hist = [h for h in was.get("hist", []) if first <= h[0] and h[0] != day] + ([[day, new["p"] if new else 0, used["p"] if used else 0]] if new or used else [])
-        out[it["id"]] = {"name": it["name"], "link": it.get("link", ""), "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:]}
+        out[it["id"]] = {"name": it["name"], "link": it.get("link", ""), "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:],
+                         "choices": [] if new or used else wish_choices(r.get("choices"))}
     return out
 
 
@@ -3382,11 +3409,7 @@ class Handler(BaseHTTPRequestHandler):
             raise HTTPError(401, "That key isn't connected.")
         uid = r["user_id"]
         if not isinstance(d, dict) or "prices" not in d:
-            # when each one was last checked under this name and link: empty means it's still waiting for a check
-            old = link_json(c, uid, "wish-deals")[0].get("items")
-            old = old if isinstance(old, dict) else {}
-            seen = lambda x, w: w.get("at", "") if w.get("name") == x["name"] and w.get("link", "") == x.get("link", "") else ""
-            return self.send_json({"items": [{**x, "at": seen(x, old.get(x["id"]) or {})} for x in wish_items(c, uid)]})
+            return self.send_json({"items": wish_checks(c, uid)})
         day, today = str(d.get("day")), datetime.date.today()
         try:
             ago = (today - datetime.date.fromisoformat(day)).days
@@ -3446,7 +3469,7 @@ class Handler(BaseHTTPRequestHandler):
             chores_merge(st, chores, finished)
         hermes_save(c, r["user_id"], st, touch=True)
         c.commit()
-        self.send_json({"ok": True, "tasks": len(tasks), "projects": len(projects), "chores": len(chores or []),
+        self.send_json({"ok": True, "tasks": len(tasks), "projects": len(projects), "chores": len(chores or []), "wish_now": wish_now(c, r["user_id"]),
                         "ticks": [{"id": x["id"], "occ": x["occ"]} for x in st["ticks"]] if chores is not None else []})
 
     def api_hermes(self, method, path, user):

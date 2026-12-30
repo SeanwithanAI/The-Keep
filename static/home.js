@@ -107,11 +107,11 @@ function chartCard(s){
 /* the wishlist: what's worth buying after the last weekly price check. The budget app decides; this only shows it */
 const wishOf = s => { const w = s.data.wish; return w && typeof w === 'object' && Array.isArray(w.buy) && w.total > 0 ? w : null; };
 function wishCard(s){
-  const w = wishOf(s), at = okDay(w.at) ? w.at : '', old = at && gap(at, ymd(new Date())) > 10, B = old || !at ? [] : w.buy.slice(0, 5).filter(x => x && typeof x === 'object'), n = B.length + (B.length ? +w.more || 0 : 0), wait = Math.max(0, +w.wait || 0), miss = Math.max(0, w.total - w.priced - wait) || 0;
+  const w = wishOf(s), at = okDay(w.at) ? w.at : '', old = at && gap(at, ymd(new Date())) > 10, B = old || !at ? [] : w.buy.slice(0, 5).filter(x => x && typeof x === 'object'), n = B.length + (B.length ? +w.more || 0 : 0), wait = Math.max(0, +w.wait || 0), pick = Math.max(0, +w.pick || 0), miss = Math.max(0, w.total - w.priced - wait - pick) || 0;
   const head = !at ? 'Waiting for prices' : old ? 'Prices are out of date' : n ? n + ' worth buying now' : 'Nothing to buy yet';
   return `<div class="kc wish" data-area="money"><div class="top"><h2>Wishlist</h2>${at ? `<span class="soft small">Checked ${esc(fmt(at, {month:'short', day:'numeric'}))}</span>` : ''}</div><p class="whead ${n ? 'good' : ''}">${head}</p>`
     + B.map(x => `<div class="nrow"><div><span>${esc(str(x.title, 120))}${x.used ? ', used' : ''}</span><span class="soft small">${esc(str(x.why, 120))}</span></div><b>${esc(str(x.price, 14))}</b></div>`).join('')
-    + (!at ? '<p class="soft small">Hermes checks prices once a week.</p>' : old ? '<p class="soft small">The weekly price check hasn’t reported in over 10 days.</p>' : `${w.over > 0 ? `<p class="soft small">${+w.over} more at a good price, but over what’s left to spend this year.</p>` : ''}${miss ? `<p class="soft small">No price found for ${+miss} of ${+w.total}. Adding a link helps.</p>` : ''}${wait ? `<p class="soft small">${wait} waiting for a first check.</p>` : ''}`)
+    + (!at ? '<p class="soft small">Hermes checks prices once a week.</p>' : old ? '<p class="soft small">The weekly price check hasn’t reported in over 10 days.</p>' : `${w.over > 0 ? `<p class="soft small">${+w.over} more at a good price, but over what’s left to spend this year.</p>` : ''}${miss ? `<p class="soft small">No price found for ${+miss} of ${+w.total}. Adding a link helps.</p>` : ''}${pick ? `<p class="soft small">${pick} ${pick === 1 ? 'needs' : 'need'} you to pick the right product.</p>` : ''}${wait ? `<p class="soft small">${wait} waiting for a first check.</p>` : ''}`)
     + `<button type="button" class="linkish" data-wishgo="${s.app}">Open Wishlist</button></div>`;
 }
 

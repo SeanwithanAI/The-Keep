@@ -6,6 +6,12 @@ About link and page:
 - When page is null the store blocked the script. Work out the product from the words and numbers in the link and from searching for it.
 - If a name is a general category instead of one product (like "camera gear" or "video games") and there is no link, use null for everything and don't search.
 
+About choices:
+- When the name fits several different products (no brand, model or size that settles it) and there is no link, don't guess. Leave every price null and list up to 4 likely products in choices, best match first, so the person can pick. Only list products you saw in search results.
+- A name without a brand never settles it, even when one listing's title matches almost word for word: use choices, with that listing first, and look for similar products from other brands too. The one exception is a standard part where the brand doesn't matter, such as memory of a stated size and type, a cable or a screw adapter. Price those as usual.
+- Each choice has the full product name with brand, model and size, the https page where you saw it, and its current new price if a result gives one, else null.
+- Leave choices empty when you're sure which product it is, and for general categories.
+
 For each item, search for its exact name with words like "price", "price history lowest 12 months", and, only when used is true, "used" or "refurbished price". Compare several results before you answer. Then report:
 - new: the lowest price for the item new, from an established US store, in US dollars, that a result says was checked in the last 7 days.
 - used: only when used is true, a typical current price for one in good working condition (refurbished, or used from a marketplace with buyer protection). Not the single cheapest listing.
@@ -22,5 +28,5 @@ Rules:
 - At most 5 searches per item.
 
 Final answer: only this JSON, with one entry per item and nothing before or after it:
-{"prices":[{"id":"...","new":{"price":0.00,"store":"...","url":"https://..."},"used":{"price":0.00,"store":"...","url":"https://..."},"usual":0.00,"low":{"price":0.00,"date":"YYYY-MM-DD","since":"YYYY-MM-DD","store":"...","url":"https://..."}}]}
+{"prices":[{"id":"...","new":{"price":0.00,"store":"...","url":"https://..."},"used":{"price":0.00,"store":"...","url":"https://..."},"usual":0.00,"low":{"price":0.00,"date":"YYYY-MM-DD","since":"YYYY-MM-DD","store":"...","url":"https://..."},"choices":[{"name":"...","price":0.00,"store":"...","url":"https://..."}]}]}
 Use null for any part you couldn't confirm.

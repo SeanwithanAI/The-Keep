@@ -101,9 +101,10 @@ def today(conf):
         return datetime.date.today()
 
 
-def due(items, sunday):
-    """An older version of The Keep doesn't say what was checked, so then only Sundays count."""
-    out = []
+def due(items, day):
+    """Everything on Sundays, unless Sunday's check already ran. An older Keep doesn't say what was checked, so then only Sundays count."""
+    done = [x["at"] for x in items if x.get("at")]
+    sunday, out = day.weekday() == 6 and sum(d >= day.isoformat() for d in done) * 2 <= len(done), []
     for x in items:
         checked = x.pop("at", None)
         if sunday or checked == "":
@@ -114,7 +115,7 @@ def due(items, sunday):
 if __name__ == "__main__":
     try:
         conf = json.loads(CONF.read_text())
-        items = due(ask(conf, {})["items"], today(conf).weekday() == 6)
+        items = due(ask(conf, {})["items"], today(conf))
         for x in items:
             if x.get("link"):
                 x["page"] = page(x["link"])
