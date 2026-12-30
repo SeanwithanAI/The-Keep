@@ -174,12 +174,14 @@ Hermes can look up prices once a week for the Wishlist items planned for this ye
 
 **Links:** paste a product's page into an item to say exactly which one you want. The script opens that page itself and passes on its name and price. Many stores block scripts; then the link is only used to work out the exact product to search for.
 
+**Comparing stores:** the search collects each item's new price at up to 6 stores. Before the prices reach The Keep, `keep_sync.py` has `keep_wish.py` open each store's page, once and only over https. It confirms or corrects the price, and drops a store that's sold out or whose page shows a very different price. If a store blocks scripts, its price stays and is marked "From search". The stores see an ordinary page visit from your Hermes server. Prices don't include shipping or tax.
+
 1. In The Keep, open **Settings → Hermes** and choose **Connect Hermes** to get a key.
 2. Copy [`extras/keep_sync.py`](extras/keep_sync.py) and [`extras/keep_wish.py`](extras/keep_wish.py) into the `scripts` folder of a Hermes profile. The scripts expect a profile called `coder`; for another one, set `KEEP_SYNC_CONF` to where the settings file should go.
 3. Run `python3 keep_sync.py --setup` there, enter The Keep's address and paste the key. Schedule `keep_sync.py` every 10 minutes as a script-only job.
 4. Add a **daily** Hermes job named exactly `Weekly wishlist prices` (everything is checked on Sundays; other days only cover new items and new links, and use no AI when there are none), with the script `keep_wish.py`, the text of [`extras/keep_wish_prompt.txt`](extras/keep_wish_prompt.txt) as its prompt, and only the `search` toolset.
 
-The job can search the web and nothing else, so a web page can't make it change anything. `keep_sync.py` passes its answer on, and The Keep drops anything that isn't a sensible price. Fixed rules, not the AI, then decide:
+The job can search the web and nothing else, so a web page can't make it change anything. `keep_sync.py` checks its answer and passes it on, and The Keep drops anything that isn't a sensible price. With three or more stores, that includes a price nobody confirmed that's far below the others. Fixed rules, not the AI, then decide:
 
 - **Buy now:** the lowest price in the past 12 months, at least 5% under the usual price, and within what's left this year.
 - **Go used:** not at a yearly low, and used saves at least 25% (you can change this).
@@ -354,6 +356,8 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-30** | **Compare stores for your wishlist.** The price check now collects the new price at up to 6 stores for each item. Then a script opens each store's page: it confirms or corrects the price, and drops a store that's sold out. Tap **Compare stores** under an item to see them, cheapest first. Some stores, like Best Buy and Home Depot, block scripts, so their prices say "From search". **Links while you add:** type a name and **Find it at** opens that search at Amazon, Best Buy, Walmart, Target, B&H or Home Depot, so you can copy the product's link. When a name fits several products, the ones offered now link to big stores where possible. Comes with Budget 2026-12-30. Needs the updated `keep_wish.py`, `keep_sync.py` and prompt. |
+| **2026-12-29 mk11** | **Your coins in a collector's tray.** Coins now shows each coin in its own round well with its name, grade and value underneath. A coin without a picture is a plain disc in its metal's color. The table is still there under List. Wheat cents now get a wheat cent picture instead of a modern penny. |
 | **2026-12-29 mk10** | **One update for everything.** The trackers that come with The Keep no longer show up as separate files to check and install. Updating The Keep updates them all. Connecting a GitHub repo is only for other apps, and is tucked away in Settings → Updates. |
 | **2026-12-29 mk9** | **Add sections with one button.** Settings → Updates lists every section that comes with The Keep. Press Add on the ones you don't have. No file to upload, and no repo to connect. |
 | **2026-12-29 mk8** | **See what your coins look like.** Coins can find an example picture for each kind of coin on Wikipedia, once you turn it on. Only the coin's name is sent. When there's no clear match it leaves the coin blank, and you can choose a picture or use your own photo. Update A Better Coin Tracker to 2026-12-29 mk2 as well. |

@@ -171,6 +171,19 @@ def check_now(conf, asked):
                 return
 
 
+def confirmed(prices):
+    """Prices checked on the stores' own pages, if keep_wish.py is here and new enough. Otherwise as the search found them."""
+    code = Path(__file__).resolve().parent / "keep_wish.py"
+    try:
+        spec = importlib.util.spec_from_file_location("keep_wish", code)
+        mod = importlib.util.module_from_spec(spec)
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(mod)
+        return mod.confirm(copy.deepcopy(prices))
+    except Exception:
+        return prices
+
+
 def wish(conf):
     """Pass the newest price check on, once. The job itself can only search the web; this is what reaches The Keep."""
     for name, home in homes():
@@ -193,7 +206,7 @@ def wish(conf):
             except (ValueError, KeyError, TypeError):
                 return "The latest wishlist prices came back in a form The Keep can't read. It will try again at the next check."
             try:
-                send(conf, {"day": day, "prices": prices}, "/api/hermes/wish")
+                send(conf, {"day": day, "prices": confirmed(prices)}, "/api/hermes/wish")
             except urllib.error.HTTPError as e:
                 if e.code != 404:               # 404: The Keep is older than this script
                     raise

@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk10"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-30"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1163,6 +1163,23 @@ def wish_choices(L):
     return out[:4]
 
 
+def wish_stores(r):
+    """New prices from different stores, cheapest first, one for each store. ok: read from the store's own page, not only from a search.
+    With three or more, a price far under the others that nobody confirmed is most likely a different product, so it's left out."""
+    by = {}
+    for x in [y for y in (r.get("stores") if isinstance(r.get("stores"), list) else [])[:12] if isinstance(y, dict)] + [r.get("new")]:
+        p = wish_price(x)
+        if not p or not p["url"]:
+            continue
+        host = re.sub(r"^www\.", "", p["url"].split("/")[2].lower())
+        p["ok"] = x.get("ok") is True
+        if host not in by or (not p["ok"], p["p"]) < (not by[host]["ok"], by[host]["p"]):
+            by[host] = p
+    L = sorted(by.values(), key=lambda p: (p["p"], not p["ok"]))
+    mid = L[len(L) // 2]["p"] if len(L) > 2 else 0
+    return [p for p in L if p["ok"] or p["p"] >= mid * .6][:6]
+
+
 def wish_price(x, dated=False):
     """One reported price, or None. Anything odd is dropped, never guessed at."""
     if not isinstance(x, dict) or type(x.get("price")) not in (int, float) or not 0 < x["price"] < 1000000:
@@ -1198,13 +1215,14 @@ def wish_merge(old, items, report, day):
             if was:
                 out[it["id"]] = was
             continue
-        new, used = wish_price(r.get("new")), wish_price(r.get("used")) if it["used"] else None
+        stores = wish_stores(r)
+        new, used = stores[0] if stores else wish_price(r.get("new")), wish_price(r.get("used")) if it["used"] else None
         low = wish_price(r.get("low"), dated=True)
         lows = [x for x in (low, was.get("low")) if x and first <= x["d"] <= day]
         low = {**min(lows, key=lambda x: x["p"]), "since": min(x.get("since", x["d"]) for x in lows)} if lows else None     # a lower price already found isn't forgotten
         usual = r.get("usual") if type(r.get("usual")) in (int, float) and 0 < r["usual"] < 1000000 else None
         hist = [h for h in was.get("hist", []) if first <= h[0] and h[0] != day] + ([[day, new["p"] if new else 0, used["p"] if used else 0]] if new or used else [])
-        out[it["id"]] = {"name": it["name"], "link": it.get("link", ""), "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:],
+        out[it["id"]] = {"name": it["name"], "link": it.get("link", ""), "at": day, "new": new, "stores": stores, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:],
                          "choices": [] if new or used else wish_choices(r.get("choices"))}
     return out
 
