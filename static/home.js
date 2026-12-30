@@ -6,13 +6,13 @@ const $ = id => document.getElementById(id), esc = ctx.esc;
 const svg = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const GROUPS = [
   ['Maintenance', [[/house|home/i, '<path d="M4 20V4h16v16zM4 12h8M12 4v4M12 12v3M12 19v1M12 12h4"/>'], [/maint|vehicle|garage|\bcar\b/i, '<path d="M4 16v-3.500l2-5h12l2 5V16zM4 12.500h16"/><circle cx="7.500" cy="17" r="1.800"/><circle cx="16.500" cy="17" r="1.800"/>']]],
-  ['Money', [[/ledger|budget|money/i, '<path d="M6 4h13v16H6zM6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2M10 9h5M10 13h5"/>'], [/\btax/i, '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 14.500l5-6"/>']]],
+  ['Money', [[/ledger|budget|money/i, '<path d="M6 4h13v16H6zM6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2M10 9h5M10 13h5"/>'], [/\btax/i, '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 14.500l5-6"/>'], [/\bcoins?\b/i, '<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9a3.500 3.500 0 1 0 0 6"/>']]],
   ['Planning', [[/\bpto\b|time off/i, '<path d="M4 8h16v11H4zM9 8V5h6v3M8 8v11M16 8v11"/>']]],
   ['Health and learning', [[/health|food|meal/i, '<path d="M12 8c-2-2-7-1.500-7 4 0 4 3 8 5 8 1 0 1.300-.6 2-.6s1 .6 2 .6c2 0 5-4 5-8 0-5.500-5-6-7-4zM12 8c0-2 1-4 3-4.500"/>'], [/language/i, '<path d="M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5"/>']]],
   ['Pleasure', [[/book/i, '<path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/>'], [/backlog|game/i, '<path d="M7 8h10a4 4 0 0 1 4 4.500l-.6 3.500a2.300 2.300 0 0 1-4 1L15 15.500H9L7.600 17a2.300 2.300 0 0 1-4-1L3 12.500A4 4 0 0 1 7 8zM8 10.500v3M6.500 12h3"/>']]]
 ];
 const OTHER = '<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>';
-const NAMES = [[/house/i, 'House'], [/maint/i, 'Cars'], [/ledger/i, 'Budget'], [/\btax/i, 'Taxes'], [/\bpto\b/i, 'Time off'], [/book/i, 'Books'], [/backlog/i, 'Games']];
+const NAMES = [[/house/i, 'House'], [/maint/i, 'Cars'], [/ledger/i, 'Budget'], [/\btax/i, 'Taxes'], [/\bpto\b/i, 'Time off'], [/book/i, 'Books'], [/backlog/i, 'Games'], [/\bcoins?\b/i, 'Coins']];
 /* what a section is called in The Keep. The app keeps its own name everywhere else */
 const short = t => { if(!/^a better\s/i.test(t)) return t; const n = NAMES.find(x => x[0].test(t)); return n ? n[1] : t.replace(/^a better\s+/i, '').replace(/\s+tracker$/i, '') || t; };
 function place(a){ for(let g = 0; g < GROUPS.length; g++) for(let i = 0; i < GROUPS[g][1].length; i++) if(GROUPS[g][1][i][0].test(a.title)) return [g, i, GROUPS[g][1][i][1]]; return [GROUPS.length, 0, OTHER]; }

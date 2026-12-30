@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk5"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk6"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1459,7 +1459,7 @@ def ha_view(states, v):
 # with every tool turned off for API requests is used: a question from here can get an answer, never run anything.
 # The address and key are encrypted with secret.key and never go back to a browser.
 AGENT_TOPICS = {"private": "trackers", "language": "study", "fun": "default"}
-AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house", "private")]
+AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house|coin", "private")]
 AGENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
 AGENT_WAIT = int(os.environ.get("AGENT_WAIT", "300"))
 AGENT_SYSTEM = ("You are answering a question from The Keep, the user's private home app. You have no tools here, so answer only from what's below. "
@@ -1853,6 +1853,9 @@ RELAY_RULES = {
         r"/(search\.json|works/OL\d{1,12}W\.json|isbn/[0-9Xx]{10,13}\.json)"),
     "www.googleapis.com": re.compile(
         r"/books/v1/volumes(/[A-Za-z0-9_\-]{1,40})?/?"),
+    # Metal prices for A Better Coin Tracker: today's, and past ones for its graph. Only these four metals
+    "api.gold-api.com": re.compile(r"/price/(XAU|XAG|XPT|XPD)"),
+    "query1.finance.yahoo.com": re.compile(r"/v8/finance/chart/(GC|SI|PL|PA)=F"),
 }
 RELAY_AUTH_HOSTS = {"www.steamgriddb.com"}   # the only service that may receive a key in a header
 RELAY_MAX_BYTES = 8 << 20

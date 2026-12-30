@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en" data-sec="coin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Better Coin Tracker</title>
+<meta name="author" content="SeanwithanAI">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%2313704f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23fff' stroke-width='3' stroke-dasharray='2 4'/%3E%3Cpath d='M20 38l8-9 6 5 10-12' fill='none' stroke='%23fff' stroke-width='4.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root { --bg: #f2f5f4; --card: #fff; --field: #f1f4f3; --hover: #eef2f1; --text: #141c1e; --muted: #56656a; --line: #cfd6d6; --line-soft: #dde2e2; --accent: #13704f; --on-accent: #fff; --accent-soft: #dbe8e3; --up: #13704f; --down: #b3261e; --warn: #8a4b00; color-scheme: light; }
+:root[data-theme=dark] { --bg: #0d1214; --card: #141b1e; --field: #1a2326; --hover: #1a2326; --text: #eef2f1; --muted: #98a6aa; --line: #29343a; --line-soft: #202a2f; --accent: #62cfa0; --on-accent: #0d1214; --accent-soft: #223b35; --up: #62cfa0; --down: #ff8a80; --warn: #f2ac52; color-scheme: dark; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html:not(.js) :is(header.top, main) { display: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); padding: env(safe-area-inset-top, 0) 24px 0; }
+header.top > .wrap { display: flex; align-items: center; gap: 12px; max-width: 1180px; margin: auto; }
+.brand { font-weight: 700; white-space: nowrap; } .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+nav.tabs { display: flex; gap: 4px; flex: 1 1 auto; } nav.tabs button { border: 0; background: none; cursor: pointer; height: 48px; padding: 0 12px; color: var(--muted); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; } nav.tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); } nav.tabs svg { display: none; }
+.sync { font-size: 12.5px; color: var(--muted); } .sync.bad { color: var(--down); font-weight: 600; } html[data-keep] .sync.good { display: none; }
+.themeseg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; } .themeseg button { border: 0; background: none; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 12.5px; color: var(--muted); } .themeseg button[aria-pressed=true] { background: var(--field); color: var(--text); }
+main { max-width: 1228px; margin: auto; padding: 20px 24px 48px; }
+h1, h2, h3 { margin: 0; } h2 { font-size: 16px; font-weight: 600; } h3 { font-size: 14.5px; font-weight: 600; } p { margin: 0; } .muted { color: var(--muted); } .small { font-size: 13px; } .up { color: var(--up); } .down { color: var(--down); } .warn { color: var(--warn); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .row.sp { justify-content: space-between; } .grow { flex: 1 1 200px; min-width: 0; }
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 13px; min-height: 36px; cursor: pointer; font-weight: 500; font-size: 13.5px; text-decoration: none; color: var(--text); display: inline-flex; align-items: center; } .btn:hover { background: var(--hover); } .btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); } .btn.bad { color: var(--down); } .btn:disabled { opacity: .5; cursor: default; }
+.link { border: 0; background: none; padding: 4px 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; }
+input:not([type=checkbox]):not([type=file]), select, textarea { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 36px; width: 100%; min-width: 0; font-size: 14px; } textarea { min-height: 70px; resize: vertical; } input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; } .kpis .card { margin: 0; } .kpis b { display: block; font-size: 25px; font-weight: 600; line-height: 1.2; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--field); } .seg button { border: 0; background: none; cursor: pointer; padding: 5px 11px; min-height: 30px; border-radius: 6px; font-size: 13px; color: var(--muted); font-weight: 500; } .seg button[aria-pressed=true] { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.chart { position: relative; margin-top: 10px; } .chart svg { display: block; width: 100%; touch-action: pan-y; } .chart text { fill: var(--muted); font-size: 12px; } .tipbox { position: absolute; top: 0; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); } .key i { display: inline-block; width: 18px; height: 0; border-top: 2.500px solid var(--accent); vertical-align: middle; margin-right: 6px; } .key .k2 { border-top: 2px dashed var(--muted); } .key .k3 { border-top: 2px dotted var(--warn); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.lines { list-style: none; margin: 8px 0 0; padding: 0; } .lines li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); } .lines li:first-child { border-top: 0; } .lines .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .lines .t { min-width: 0; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; } th { text-align: left; font-size: 13px; font-weight: 500; color: var(--muted); padding: 6px 10px 8px; } td { padding: 9px 10px; border-top: 1px solid var(--line-soft); vertical-align: top; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } td:first-child, th:first-child { padding-left: 0; } td:last-child, th:last-child { padding-right: 0; } td { overflow-wrap: anywhere; } td.num { overflow-wrap: normal; }
+.coin { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-weight: 600; } .coin:hover { text-decoration: underline; } tr[data-open] { cursor: pointer; } tr[data-open]:hover td { background: var(--hover); }
+.pill { display: inline-block; font-size: 12px; border-radius: 6px; padding: 1px 7px; background: var(--accent-soft); white-space: nowrap; } .pill.w { background: none; border: 1px solid var(--warn); color: var(--warn); }
+dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); padding: 0; } dialog::backdrop { background: rgba(8, 12, 14, .55); } .db { padding: 18px 20px; } .dfoot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 12px 20px; background: var(--card); border-top: 1px solid var(--line); }
+.form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; } .form label > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; } .s2 { grid-column: span 2; } .s4 { grid-column: 1 / -1; }
+.drop { display: block; border: 1.500px dashed var(--line); border-radius: 12px; padding: 26px 18px; text-align: center; cursor: pointer; margin-top: 12px; } .drop.on, .drop:hover { border-color: var(--accent); background: var(--accent-soft); } .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; } .drop:focus-within { outline: 2px solid var(--accent); }
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; } .maps > label { border: 1px solid var(--line-soft); border-radius: 10px; padding: 9px 10px; min-width: 0; } .maps b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .maps .ex { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; } .maps .off { opacity: .65; }
+.scroll { max-height: 460px; overflow: auto; } details > summary { cursor: pointer; padding: 4px 0; color: var(--muted); }
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--text); color: var(--bg); border-radius: 10px; padding: 10px 16px; z-index: 50; display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 24px); } #toast button { border: 0; background: none; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.empty { text-align: center; padding: 38px 18px; } .empty h2 { font-size: 19px; margin-bottom: 6px; } .empty .row { justify-content: center; margin-top: 16px; }
+#nojs { max-width: 560px; margin: 40px auto; padding: 22px 24px; } .js #nojs { display: none; }
+@media (max-width: 860px) {
+  header.top { position: static; border: 0; padding: env(safe-area-inset-top, 0) 14px 0; } main { padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  html:not([data-keep]) header.top > .wrap { min-height: 50px; justify-content: space-between; }
+  nav.tabs { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0); gap: 0; } nav.tabs button { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; padding: 0; border: 0; } nav.tabs button[aria-selected=true] { color: var(--accent) !important; } nav.tabs svg { display: block; width: 21px; height: 21px; }
+  #toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); width: max-content; }
+  .kpis { gap: 8px; } .kpis .card { padding: 11px 12px !important; } .kpis b { font-size: 18px; } .two { grid-template-columns: minmax(0, 1fr); gap: 0; } .form { grid-template-columns: 1fr 1fr; }
+  .stack thead { display: none; } .stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); } .stack tr:first-child { border-top: 0; } .stack td { border: 0; padding: 1px 0; } .stack td.hide { display: none; } .stack .w1 { grid-column: 1; grid-row: 1 / span 3; } .stack td[data-l]::before { content: attr(data-l) ' '; color: var(--muted); font-size: 12.5px; } .stack tr[data-open]:hover td { background: none; }
+}
+@media (pointer: coarse) { input:not([type=checkbox]), select, textarea { font-size: 16px !important; } }
+@media print { header.top, .noprint { display: none !important; } }
+</style>
+</head>
+<body>
+<div id="nojs"><h1>A Better Coin Tracker</h1><p>This preview can’t run the app. Open the file in a web browser, or use it inside The Keep.</p></div>
+<header class="top"><div class="wrap">
+  <div class="brand">A Better Coin Tracker<small>by SeanwithanAI · <span id="appVer"></span></small></div>
+  <nav class="tabs" role="tablist" aria-label="Parts of this section">
+    <button type="button" role="tab" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M5 15l4-5 4 3 6-7"/></svg>Value</button>
+    <button type="button" role="tab" data-v="coins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.500"/></svg>Coins</button>
+    <button type="button" role="tab" data-v="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12V4h8l8 8-8 8zM8.500 8.500h.01"/></svg>Prices</button>
+    <button type="button" role="tab" data-v="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 19h16"/></svg>Import</button>
+  </nav>
+  <span class="sync good" id="sync" role="status"></span>
+  <div class="themeseg" id="themeSeg" role="group" aria-label="Appearance"><button type="button" data-t="light">Day</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="auto">Auto</button></div>
+</div></header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+document.documentElement.classList.add('js');
+const APP_NAME = 'A Better Coin Tracker', APP_VERSION = '2026-12-29';   // bump the version with every update
+/* ---------- engine: no page code in here, so it can be tested by itself ---------- */
+const METALS = ['gold', 'silver', 'platinum', 'palladium'], METAL_NAME = {gold:'Gold', silver:'Silver', platinum:'Platinum', palladium:'Palladium'};
+const p2 = n => String(n).padStart(2, '0'), ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const dayAdd = (s, n) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const cents = v => Math.round(v * 100) / 100, clean = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
+/* ---- reading what people type ---- */
+function toMoney(s){           // {v} for a price, {v:null} for nothing there, {v:null, bad:true} for something unreadable
+  s = clean(s); if(!s || /^(n\/?a|none|unknown|\?+|-+|–|—|tbd|gift|inherited)$/i.test(s)) return {v:null};
+  const m = s.replace(/\b(usd|us|each|ea)\b\.?/gi, '').replace(/[$~\s]/g, '').match(/^(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)$/);
+  return m ? {v:cents(+m[1].replace(/,/g, ''))} : {v:null, bad:true};
+}
+function toNum(s){ const m = clean(s).replace(/,/g, '').match(/^-?(\d+(?:\.\d+)?|\.\d+)/); return m ? +m[0] : null; }
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function realDate(y, m, d){ const t = new Date(Date.UTC(y, m - 1, d)); return y > 1700 && y < 2200 && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null; }
+function toDate(s){
+  s = clean(s); let m;
+  if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return realDate(+m[1], +m[2], +m[3]);
+  if((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})$/))){ const y = +m[3]; return realDate(y < 100 ? y + (y > 60 ? 1900 : 2000) : y, +m[1], +m[2]); }
+  if((m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/i)) && MON.includes(m[1].toLowerCase())) return realDate(+m[3], MON.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+  if((m = s.match(/^([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i)) && MON.includes(m[1].toLowerCase())) return realDate(+m[2], MON.indexOf(m[1].toLowerCase()) + 1, 1);
+  if((m = s.match(/^(\d{1,2})\/(\d{4})$/))) return realDate(+m[2], +m[1], 1);
+  if((m = s.match(/^(19[5-9]\d|20\d\d)$/))) return realDate(+m[1], 1, 1);
+  return null;
+}
+const MINTS = [[/^phil/i, 'P'], [/^denver/i, 'D'], [/^san\s?fran/i, 'S'], [/^new\s?orl/i, 'O'], [/^carson/i, 'CC'], [/^west\s?p/i, 'W'], [/^charlotte/i, 'C'], [/^dahlonega/i, 'D']];
+function toMint(s){ s = clean(s); if(/^(none|no mint.*|n\/?a|-+|–|—|plain)$/i.test(s)) return ''; const m = MINTS.find(x => x[0].test(s)); return m ? m[1] : /^(p|d|s|o|cc|w|c)$/i.test(s) ? s.toUpperCase() : s.slice(0, 30); }
+function splitYear(s){          // "1881-S Morgan Dollar" -> 1881, S, Morgan Dollar
+  s = clean(s); const iso = s.match(/^(\d{4})-\d\d-\d\d$/); if(iso) return {year:iso[1], mint:'', rest:''};
+  const m = s.match(/^((?:1[5-9]|20)\d\d(?:\s*[-–\/]\s*(?:(?:1[5-9]|20)\d\d|\d\d)(?!\d))?)(?:\s*[-–(]?\s*(CC|[PDSOWC])\)?(?=$|[\s,.]))?[\s,.:-]*(.*)$/i);
+  return m ? {year:m[1].replace(/\s/g, ''), mint:(m[2] || '').toUpperCase(), rest:m[3]} : null;
+}
+function toMetal(s){            // "90% silver", "Au", ".999 fine silver"
+  s = clean(s).toLowerCase(); if(!s) return {};
+  const metal = /clad|plated|layered/.test(s) ? '' : /gold|\bau\b/.test(s) ? 'gold' : /silver|\bag\b|sterling/.test(s) ? 'silver' : /platinum|\bpt\b/.test(s) ? 'platinum' : /palladium|\bpd\b/.test(s) ? 'palladium' : '';
+  return {metal, purity:/sterling/.test(s) ? .925 : toPurity((s.match(/\d+(?:\.\d+)?\s*%|0?\.\d{2,5}|\b9\d\d\b|\b\d\d?k(?:t|arat)?\b/) || [''])[0])};
+}
+function toPurity(s){ s = clean(s).toLowerCase(); const k = s.match(/^(\d\d?)\s*k/), n = toNum(s); if(k) return +k[1] <= 24 ? +k[1] / 24 : null; if(n == null || n <= 0) return null; return n <= 1 ? n : n <= 100 ? n / 100 : n <= 1000 ? n / 1000 : null; }
+
+/* ---- how much fine metal is in it, for common coins. Anything uncertain returns null instead of a guess ---- */
+const FRAC = '(\\d+\\s*\\/\\s*\\d+|\\d+(?:\\.\\d+)?|\\.\\d+)', num = t => /\//.test(t) ? (([a, b]) => b ? a / b : 0)(t.split('/').map(Number)) : +t;
+function sizeIn(t){
+  let m = t.match(new RegExp(FRAC + '\\s*-?\\s*(?:troy\\s*)?(?:ozt?|ounces?)\\b')); if(m) return num(m[1]);
+  if(/\bhalf[- ]ounce\b/.test(t)) return .5; if(/\bone[- ]ounce\b/.test(t)) return 1;
+  m = t.match(new RegExp(FRAC + '\\s*-?\\s*(kg|kilo(?:gram)?s?|g|gr?ams?)\\b')); return m ? num(m[1]) * (/^k/.test(m[2]) ? 1000 : 1) / 31.1034768 : null;
+}
+function knownMetal(text, year, mint){
+  const t = ' ' + clean(text).toLowerCase() + ' ', y = parseInt(year, 10) || 0, word = toMetal(t).metal, size = sizeIn(t), R = (metal, oz) => oz > 0 && oz < 500 ? {metal, oz:Math.round(oz * 1e5) / 1e5} : null;
+  if(/clad|plated|layered|replica|\bcopy\b|\bset\b|\brolls?\b|\bbag\b|\blot\b|bank ?note|certificate/.test(t)) return null;
+  /* bullion */
+  if(/silver eagle|\base\b/.test(t) || (/american eagle|\beagle\b/.test(t) && word === 'silver')) return y && y < 1986 ? null : R('silver', size || 1);
+  if(/(platinum|palladium) eagle/.test(t)) return R(/platinum/.test(t) ? 'platinum' : 'palladium', size || 1);
+  if(/gold eagle|american eagle/.test(t) && (!y || y >= 1986) && !/double|half|quarter/.test(t)){ if(!word) return null; const f = t.match(/\$\s?(50|25|10|5)\b/); return size ? R('gold', size) : f ? R('gold', {50:1, 25:.5, 10:.25, 5:.1}[f[1]]) : null; }
+  if(/gold buffalo|buffalo gold/.test(t)) return R('gold', size || 1);
+  if(/krugerrand/.test(t)) return R(word || 'gold', size || 1);
+  if(/panda/.test(t) && word) return size ? R(word, size) : word === 'silver' ? R('silver', y >= 2016 ? 30 / 31.1034768 : 1) : null;
+  if(/maple leaf|britannia|philharmonic|libertad|kookaburra|koala|kangaroo/.test(t) && word) return word === 'silver' ? R(word, size || 1) : size ? R(word, size) : null;
+  if(size && word) return R(word, size);
+  if(/canad|mexic|brit|austral|german|franc|russia|china|chinese|japan|swiss|netherl|ital|spain|spanish|india\b|peso|\bpence|shilling|crown|sovereign/.test(t)) return null;
+  /* older US gold */
+  if(y >= 1795 && y <= 1933 || /saint.?gaudens/.test(t)){
+    if(/double eagle|saint.?gaudens|\$\s?20\b/.test(t) && !/10|ten/.test(t) && (y >= 1850 || !y)) return R('gold', .9675);
+    if(y >= 1838){ if(/half eagle|\$\s?5(\.00)?\s+(gold|liberty|indian)/.test(t)) return R('gold', .24187); if(/quarter eagle|\$\s?2\.50?\b|\$\s?2 1\/2/.test(t)) return R('gold', .12094); if(/\$\s?3\b.*gold|three dollar/.test(t)) return R('gold', .14512); if(/(^|\s)(gold )?eagle\b|\$\s?10(\.00)?\s+(gold|liberty|indian)/.test(t) && !/flying|cent/.test(t)) return R('gold', .48375); if(/gold dollar|\$\s?1\s+gold/.test(t)) return R('gold', .04837); }
+  }
+  /* US silver */
+  const ag = word === 'silver' || /40\s?%|90\s?%/.test(t);
+  if(/morgan|peace/.test(t)) return y >= 2021 ? R('silver', .858) : (!y || y <= 1935) ? R('silver', .77344) : null;
+  if(/trade dollar/.test(t)) return y >= 1873 && y <= 1885 ? R('silver', .7874) : null;
+  if(/eisenhower|\bike\b/.test(t)) return ag ? R('silver', .3161) : null;
+  if(/seated.*dollar|silver dollar/.test(t) && !/half/.test(t)) return y >= 1840 && y <= 1935 ? R('silver', .77344) : null;
+  const half = /half dollar|walking liberty|franklin|barber half|kennedy|\bhalves\b|seated half|50\s?(c|¢|cents?)\b/.test(t), qtr = /quarter|25\s?(c|¢|cents?)\b/.test(t) && !/eagle/.test(t), dime = /\bdimes?\b/.test(t) && !/half dime/.test(t);
+  if(half) return y >= 1873 && y <= 1964 ? R('silver', .36169) : y >= 1965 && y <= 1970 ? R('silver', .14792) : ag && /1976/.test(year) ? R('silver', .14792) : ag && y >= 1992 && y <= 2018 ? R('silver', .36169) : null;
+  if(qtr) return y >= 1873 && y <= 1964 ? R('silver', .18084) : ag && /1976/.test(year) ? R('silver', .0739) : ag && y >= 1992 && y <= 2018 ? R('silver', .18084) : null;
+  if(dime) return y >= 1873 && y <= 1964 ? R('silver', .07234) : ag && y >= 1992 && y <= 2018 ? R('silver', .07234) : null;
+  if(/nickel|jefferson|\bfive cents?\b/.test(t)) return (y >= 1943 && y <= 1945) || (y === 1942 && (mint === 'S' || ag || /\bwar\b/.test(t))) ? R('silver', .05626) : null;
+  return null;
+}
+
+/* ---- values. A coin counts at its collector price or its metal, whichever is higher ---- */
+let SPOT = {hist:{}}, spotDays = [];
+function setSpot(s){ SPOT = s && s.hist ? s : {hist:{}}; spotDays = Object.keys(SPOT.hist).sort(); }
+function upTo(list, d, get){ let a = 0, b = list.length; while(a < b){ const m = (a + b) >> 1; if((get ? get(list[m]) : list[m]) <= d) a = m + 1; else b = m; } return a - 1; }
+function spotOn(metal, d){ const k = METALS.indexOf(metal); if(k < 0) return null; for(let i = upTo(spotDays, d), n = 0; i >= 0 && n < 10; i--, n++){ const v = SPOT.hist[spotDays[i]][k]; if(v > 0) return v; } return null; }
+const metalAt = (c, d) => { const s = c.oz > 0 && c.metal ? spotOn(c.metal, d) : null; return s == null ? null : s * c.oz; };
+function priceAt(c, d){ const i = upTo(c.px || [], d, x => x[0]); return i < 0 ? null : c.px[i][1]; }
+function worthAt(c, d){          // one coin: {v, how}
+  const m = metalAt(c, d); let p = priceAt(c, d), how = 'price';
+  if(p == null){ how = 'paid'; if(c.px && c.px.length) p = c.paid != null ? c.paid : m == null ? c.px[0][1] : null; else if(m == null) p = c.paid; }   // no collector price yet on that day
+  if(m != null && (p == null || m >= p)) return {v:m, how:'metal'};
+  return p == null ? {v:null, how:''} : {v:p, how};
+}
+function totals(coins, d){
+  const T = {worth:0, paid:0, gain:0, metal:0, n:0, noPaid:0, atPaid:0, none:0};
+  for(const c of coins){ if(c.bought && c.bought > d) continue; const q = c.qty || 1, w = worthAt(c, d), m = metalAt(c, d); T.n += q; if(m != null) T.metal += m * q; if(w.v == null) T.none++; else { T.worth += w.v * q; if(w.how === 'paid') T.atPaid++; }
+    if(c.paid == null) T.noPaid++; else { T.paid += c.paid * q; if(w.v != null) T.gain += (w.v - c.paid) * q; } }
+  return T;
+}
+function firstDay(coins, today){  // where "All" starts
+  let a = today; for(const c of coins){ if(c.bought && c.bought < a) a = c.bought; else if(!c.bought && c.px && c.px[0] && c.px[0][0] < a) a = c.px[0][0]; }
+  if(coins.some(c => !c.bought && c.oz > 0 && c.metal) && spotDays[0] && spotDays[0] < a) a = spotDays[0]; return a;
+}
+function series(coins, from, to, max = 260){
+  const D = new Set([from, to]); for(const d of spotDays) if(d > from && d < to) D.add(d);
+  for(const c of coins){ if(c.bought > from && c.bought < to) D.add(c.bought); for(const x of c.px || []) if(x[0] > from && x[0] < to) D.add(x[0]); }
+  let L = [...D].sort(); if(L.length > max){ const s = (L.length - 1) / (max - 1); L = Array.from({length:max}, (_, i) => L[Math.round(i * s)]); }
+  return L.map(d => { const t = totals(coins, d); return {d, worth:cents(t.worth), paid:cents(t.paid), metal:cents(t.metal), n:t.n}; }).filter((x, i, A) => x.n || A.slice(0, i).some(y => y.n));
+}
+function setPrice(c, v, d){ c.px = (c.px || []).filter(x => x[0] !== d); if(v != null) c.px.push([d, cents(v)]); c.px.sort((a, b) => a[0] < b[0] ? -1 : 1); }
+
+/* ---- spreadsheets: text files here, .ods and .xlsx in the page ---- */
+function readCsv(text){
+  text = text.replace(/^\uFEFF/, ''); const first = text.split(/\r?\n/, 1)[0], sep = [',', '\t', ';'].map(s => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i = 0; i < text.length; i++){ const ch = text[i];
+    if(q){ if(ch === '"'){ if(text[i + 1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if(ch === '"' && !cur) q = true; else if(ch === sep){ row.push(cur); cur = ''; } else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch; }
+  if(cur || row.length){ row.push(cur); rows.push(row); } return rows.map(r => r.map(clean));
+}
+const FIELDS = [['', 'Leave out'], ['name', 'Coin name'], ['year', 'Year'], ['mint', 'Mint mark'], ['denom', 'Denomination'], ['grade', 'Grade'], ['grader', 'Grading company'], ['cert', 'Cert number'], ['qty', 'Quantity'], ['paid', 'Paid, each'], ['paidAll', 'Paid, total for the row'], ['value', 'Worth now, each'], ['valueAll', 'Worth now, total for the row'], ['hist', 'Worth on a past date'], ['bought', 'Date bought'], ['from', 'Bought from'], ['metal', 'Metal'], ['oz', 'Pure metal in troy oz, each'], ['weight', 'Total weight, each'], ['purity', 'Purity'], ['notes', 'Notes']];
+const MANY = ['', 'name', 'hist', 'notes'];
+function headDate(h, today){ const m = clean(h).match(/\d{4}-\d\d-\d\d|\d{1,2}[\/.\-]\d{1,2}[\/.\-](?:\d{4}|\d\d)\b|[a-z]{3,9}\.?\s+(?:\d{1,2},?\s+)?\d{4}|\b(?:19[5-9]\d|20\d\d)\b/ig); if(!m) return null; for(const x of m){ const d = /^\d{4}$/.test(x) ? x + '-12-31' : toDate(x) || (/\d{4}$/.test(x) ? x.slice(-4) + '-12-31' : null); if(d) return d > today ? today : d; } return null; }
+function guessField(h, vals, today){
+  const t = ' ' + clean(h).toLowerCase().replace(/[_#]/g, m => m === '#' ? ' no ' : ' ').replace(/[^a-z0-9%$.\/ ]+/g, ' ') + ' ', all = /\btotal\b|\bext(ended)?\b/.test(t), has = r => r.test(t);
+  if(!t.trim()) return '';
+  if(has(/gain|loss|profit|change|differ|\bmelt|\bspot\b|\broi\b|return|% ?(up|down)/)) return '';
+  if(has(/\bpaid\b|\bcost\b|purchase (price|amount)|(bought|acquired) (for|at)|(buy|buying|purchased?) (price|cost)|invested/)) return all ? 'paidAll' : 'paid';
+  if(has(/seller|dealer|vendor|source|where|bought (from|at)|purchased? from|\bfrom\b|\bstore\b/)) return 'from';
+  if(has(/\bface\b|denom/)) return 'denom';
+  if(headDate(h, today) && (has(/value|price|worth|market/) || toDate(h))) return 'hist';
+  if(has(/date (of )?(purchase|bought|acquired)|(purchased?|bought|acquired|acquisition)( date| on)?\s*$|\bwhen\b/)) return 'bought';
+  if(has(/\bqty|quantity|how many|\bcount\b|number of|\bpcs\b|pieces/)) return 'qty';
+  if(has(/mintage|population|\bpop\b|variety|error/)) return 'notes';
+  if(has(/mint( ?mark)?\b|\bmm\b/)) return 'mint';
+  if(has(/\bcert|serial|\bslab/)) return 'cert';
+  if(has(/grader|graded by|grading (service|company|co)|\bservice\b/)) return 'grader';
+  if(has(/grade|condition/)) return 'grade';
+  if(has(/\basw\b|\bagw\b|\bapw\b|\bfine\b(?!ness)|pure (gold|silver|metal)|(actual|net) (gold|silver|metal)|(silver|gold|metal) (weight|content|oz)|\boz ?t?\b/) && !has(/purity|fineness/)) return 'oz';
+  if(has(/purity|fineness/)) return 'purity'; if(has(/weight|\bgrams?\b/)) return 'weight'; if(has(/\bmetal\b|composition|material|\balloy/)) return 'metal';
+  if(has(/value|worth|market|price guide|\bguide\b|estimate|appraisal|\bcurrent\b|\bebay\b/)) return all ? 'valueAll' : 'value';
+  if(has(/\bprice\b/)) return all ? 'paidAll' : 'paid';
+  if(has(/\byears?\b|\byr\b/)) return 'year';
+  if(has(/\bdated?\b/)){ const v = vals.filter(Boolean); return v.length && v.filter(x => splitYear(x) && !toDate(x) || /^(1[5-9]|20)\d\d$/.test(x)).length >= v.length / 2 ? 'year' : 'bought'; }
+  if(has(/note|comment|remark|detail/)) return 'notes';
+  if(has(/\bcoins?\b|\bname\b|descri|\btype\b|series|title|\bitems?\b|design/)) return 'name';
+  return /^\s*(no|id|\d+)\s*$/.test(t) ? '' : 'notes';
+}
+const full = r => r.filter(x => x !== '').length;
+function findHead(rows, today){       // the row with the most headings we know, or -1
+  let best = -1, top = 1; rows.slice(0, 30).forEach((r, i) => { const n = full(r); if(n < 2) return; const k = r.filter(x => x && !/^[$\d.,\s-]+$/.test(x) && x.length < 40 && !['', 'notes'].includes(guessField(x, [], today))).length; if(k > top && k >= n * .4){ top = k; best = i; } }); return best;
+}
+function guessMap(rows, head, today){
+  const W = Math.max(0, ...rows.map(r => r.length)), body = rows.slice(head + 1), used = new Set(), map = [];
+  for(let c = 0; c < W; c++){ const vals = body.map(r => r[c] || ''), h = head < 0 ? '' : rows[head][c] || ''; let f = '';
+    if(vals.some(Boolean)){ if(h) f = guessField(h, vals, today); else { const v = vals.filter(Boolean); f = head < 0 && v.filter(x => /^(1[5-9]|20)\d\d(-[a-z]{1,2})?$/i.test(x)).length > v.length / 2 ? 'year' : ''; } }
+    if(!MANY.includes(f)){ if(used.has(f)) f = f === 'paid' && !used.has('value') ? 'value' : 'notes'; used.add(f); } map.push(f); }
+  if(head < 0 && !map.includes('name')){ const len = map.map((f, c) => f ? 0 : body.reduce((s, r) => s + (/[a-z]{3}/i.test(r[c] || '') ? r[c].length : 0), 0)), k = len.indexOf(Math.max(...len)); if(len[k] > 0) map[k] = 'name'; }
+  for(const [a, b] of [['paid', 'paidAll'], ['value', 'valueAll']]) if(map.includes(a) && map.includes(b)) map[map.indexOf(b)] = '';
+  return map;
+}
+function rowsToCoins(sheet, o){       // o: {today, asOf}
+  const {rows, head, map} = sheet, out = [], skipped = [], H = head < 0 ? [] : rows[head], at = f => map.map((x, i) => x === f ? i : -1).filter(i => i >= 0), wordy = map.some(f => f === 'name' || f === 'denom');
+  let group = /^(sheet|table|tabelle)\s*\d*$/i.test(sheet.name) || sheet.csv ? '' : clean(sheet.name);
+  rows.forEach((r, i) => { if(i <= head || !full(r)) return;
+    const g = f => { for(const c of at(f)) if(r[c]) return r[c]; return ''; }, firstText = r.find(Boolean), warn = [];
+    if(/^((grand|sub)[- ]?)?(totals?|sum|average|count)\b\s*:?/i.test(firstText)) return skipped.push([i + 1, 'Looks like a total', firstText]);
+    if(head >= 0 && r.every((x, c) => !x || x === (H[c] || ''))) return;                                     // headings repeated further down
+    if(full(r) === 1 && /[a-z]{3}/i.test(firstText) && (firstText.length < 40) && !(splitYear(firstText) || {}).rest && (map.filter(f => f).length > 2)){ group = firstText; return skipped.push([i + 1, 'Used as a group name', firstText]); }
+    let name = at('name').map(c => r[c]).filter(Boolean).join(' '), den = g('denom'), year = g('year'), mint = toMint(g('mint'));
+    if(/^\$?0?\.\d+$|^\$?\d+(\.\d+)?$/.test(den)){ const v = +den.replace('$', ''); den = {.01:'Cent', .05:'Nickel', .1:'Dime', .25:'Quarter', .5:'Half dollar', 1:'Dollar'}[v] || '$' + v; }
+    if(den && !name.toLowerCase().includes(den.toLowerCase())) name = clean(name + ' ' + den);
+    const sy = splitYear(year), sn = splitYear(name); if(sy){ year = sy.year; mint = mint || sy.mint; if(sy.rest) name = clean(sy.rest + ' ' + name); }
+    if(sn && (sn.rest || group)){ if(!year){ year = sn.year; mint = mint || sn.mint; name = sn.rest; } else if(sn.year === year){ mint = mint || sn.mint; name = sn.rest || name; } }
+    const alone = !name; if(!name) name = group; if(!name && !year) return skipped.push([i + 1, 'No name or year', firstText]);
+    if(alone && !year && !g('paid') && !g('value') && !g('paidAll') && !g('valueAll')) return skipped.push([i + 1, 'No name or year', firstText]);
+    if(!name) name = 'Coin';
+    const c = {name:name.slice(0, 160), year:clean(year).slice(0, 30), mint, grade:clean([g('grader'), g('grade')].filter(Boolean).filter((x, k, A) => !(k === 0 && A[1] && A[1].toLowerCase().includes(x.toLowerCase()))).join(' ')).slice(0, 60), cert:g('cert').slice(0, 40), qty:1, paid:null, bought:'', from:g('from').slice(0, 100), metal:'', oz:null, notes:'', px:[]};
+    const qt = g('qty'), qn = toNum(qt); if(qt){ if(qn > 0 && qn === Math.round(qn)) c.qty = qn; else if(qn === 0) return skipped.push([i + 1, 'Quantity is 0', name]); else warn.push('Couldn’t read the quantity “' + qt + '”, so it’s set to 1'); }
+    const cash = (f, label) => { const s = g(f), m = toMoney(s); if(m.bad) warn.push('Couldn’t read ' + label + ' “' + s + '”'); return m.v; };
+    let v = cash('paid', 'what you paid'); if(v == null){ v = cash('paidAll', 'what you paid'); if(v != null) v = cents(v / c.qty); } c.paid = v;
+    v = cash('value', 'the value'); if(v == null){ v = cash('valueAll', 'the value'); if(v != null) v = cents(v / c.qty); }
+    for(const k of at('hist')){ const d = headDate(H[k] || '', o.today), m = toMoney(r[k]); if(m.bad) warn.push('Couldn’t read “' + r[k] + '” under ' + H[k]); if(d && m.v) setPrice(c, m.v, d); }
+    if(v) setPrice(c, v, o.asOf || o.today);                                                              // a value of 0 is an empty cell to most people
+    const b = g('bought'); if(b){ c.bought = toDate(b) || ''; if(!c.bought) warn.push('Couldn’t read the date “' + b + '”'); else if(c.bought > o.today){ c.bought = ''; warn.push('The date bought is in the future, so it’s left blank'); } }
+    /* metal: what the sheet says first, then coins we know */
+    const M = toMetal(g('metal')), known = knownMetal(name + ' ' + g('metal'), c.year, mint), oz = g('oz'), wt = g('weight'), wh = (H[at('weight')[0]] || '') + ' ' + wt, pure = toPurity(g('purity')) || M.purity, non = /clad|copper|nickel|bronze|brass|zinc|steel|alumin/i.test(g('metal')) && !M.metal;
+    if(!non){ c.metal = M.metal || (known && known.metal) || toMetal(name).metal || ''; const w = toNum(wt), W = w > 0 ? w / (/\bg\b|gram|\bgr?\b|[\d.]g\b/i.test(wh) ? 31.1034768 : 1) : null, said = oz ? (/\//.test(oz) ? num(oz.match(/[\d.]+\s*\/\s*[\d.]+/)[0]) : toNum(oz)) : null;
+      if(c.metal){ if(said > 0) c.oz = said; else if(W && pure) c.oz = W * pure; else if(known && known.metal === c.metal) c.oz = known.oz; if(c.oz) c.oz = Math.round(c.oz * 1e5) / 1e5; else c.oz = null; if(c.oz > 500){ c.oz = null; warn.push('The metal weight looks wrong, so it’s left blank'); } if(!c.oz) warn.push(METAL_NAME[c.metal] + ', but how much isn’t known. Add its pure metal weight to follow the metal price'); } }
+    c.notes = at('notes').map(k => r[k] ? (/note|comment|remark/i.test(H[k] || '') || !H[k] ? '' : H[k] + ': ') + r[k] : '').filter(Boolean).join('\n').slice(0, 2000);
+    out.push({coin:c, row:i + 1, warn}); });
+  return {out, skipped};
+}
+const keyOf = c => [c.name, c.year, c.mint, c.grade, c.cert].map(x => clean(x).toLowerCase().replace(/[^a-z0-9$.+]/g, '')).join('|');
+function plan(have, list){            // what importing would do, line by line. Two identical coins in a file match two coins here
+  const left = new Map(); for(const c of have){ const k = keyOf(c); if(!left.has(k)) left.set(k, []); left.get(k).push(c); }
+  return list.map(x => { const L = left.get(keyOf(x.coin)), old = L && L.shift(); if(!old) return {...x, what:'new'};
+    const last = old.px && old.px.length ? old.px[old.px.length - 1][1] : null, add = x.coin.px.filter(p => !(old.px || []).some(o => o[0] === p[0] && o[1] === p[1])), latest = x.coin.px[x.coin.px.length - 1];
+    const fresh = add.filter(p => p !== latest || p[1] !== last), fill = ['paid', 'bought', 'from', 'metal', 'oz', 'notes'].filter(k => (old[k] == null || old[k] === '') && x.coin[k] != null && x.coin[k] !== '' && !((k === 'metal' || k === 'oz') && old.metal && old.metal !== x.coin.metal));
+    return {...x, old, fresh, fill, last, what:fresh.length || fill.length ? 'update' : 'same'}; });
+}
+
+/* ---------- page ---------- */
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const KEY = 'abct-data-v1', SKEY = 'abct-spot-v1', TKEY = 'abct-theme', PV = window.PageStore && window.PageStore.persistent ? window.PageStore : null;
+const today = () => ymd(new Date()), blank = () => ({v:1, coins:[]});
+const usd = (v, d) => v == null ? '–' : (v < -.004 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:d == null ? 2 : d, maximumFractionDigits:d == null ? 2 : d}), big = v => usd(v, Math.abs(v) >= 10000 ? 0 : 2);
+const plus = v => (v > .004 ? '+' : '') + usd(v), tone = v => v > .004 ? 'up' : v < -.004 ? 'down' : '', pct = (a, b) => b > 0 ? ' (' + (a > 0 ? '+' : a < 0 ? '-' : '') + Math.abs(a / b * 100).toFixed(1) + '%)' : '';
+const day = (s, y = true) => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', ...(y ? {year:'numeric'} : {})}), many = (n, w) => n.toLocaleString('en-US') + ' ' + w + (n === 1 ? '' : 's');
+const title = c => clean([c.year ? c.year + (c.mint && c.mint.length < 3 ? '-' + c.mint : '') : '', c.name].join(' ')), sub = c => [c.grade, c.mint && c.mint.length > 2 ? c.mint : '', c.qty > 1 ? c.qty + ' of them' : ''].filter(Boolean).join(' · ');
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function tidy(c){          // whatever comes from a file or storage ends up in one known shape
+  const s = (k, n) => clean(c[k]).slice(0, n), pos = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : null, dt = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : '';
+  const o = {id:/^[a-z0-9]{4,30}$/.test(c.id || '') ? c.id : newId(), name:s('name', 160) || 'Coin', year:s('year', 30), mint:s('mint', 30), grade:s('grade', 60), cert:s('cert', 40), qty:Math.max(1, Math.round(pos(c.qty) || 1)), paid:pos(c.paid), bought:dt(c.bought), from:s('from', 100), metal:METALS.includes(c.metal) ? c.metal : '', oz:pos(c.oz) || null, notes:String(c.notes || '').slice(0, 2000), added:dt(c.added) || today(), px:[]};
+  for(const x of Array.isArray(c.px) ? c.px : []) if(Array.isArray(x) && dt(x[0]) && pos(x[1]) != null) setPrice(o, x[1], x[0]); return o;
+}
+let S = blank(), view = 'home', span = '1Y', find = '', sort = 'name', only = '', IMP = null, spotNote = '', loadBad = false;
+try{ const t = localStorage.getItem(KEY); if(t){ const d = JSON.parse(t); S = {...d, v:1, coins:(Array.isArray(d.coins) ? d.coins : []).map(tidy)}; } }catch(e){ loadBad = true; }
+try{ setSpot(JSON.parse(localStorage.getItem(SKEY) || 'null')); }catch(e){ setSpot(null); }
+
+/* ---- saving ---- */
+let waitSince = 0, syncT = 0, failed = false;
+function sync(){
+  clearTimeout(syncT); let t = 'Saved on this device only', bad = false;
+  if(failed){ t = 'Couldn’t save. Download a backup now'; bad = true; }
+  else if(PV){ if(PV.conflicted){ t = 'Changed somewhere else. Reload to see the latest'; bad = true; } else if(PV.pending){ waitSince = waitSince || Date.now(); bad = Date.now() - waitSince > 10000; t = bad ? 'Can’t reach your server. It will keep trying' : 'Saving…'; syncT = setTimeout(sync, 1500); } else { waitSince = 0; t = 'Saved to your server'; } }
+  $('sync').textContent = t; $('sync').className = 'sync ' + (bad ? 'bad' : 'good');
+}
+function save(){ if(loadBad) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); failed = false; }catch(e){ failed = true; } sync(); if(PV) PV.flush().then(sync, sync); share(); }
+let toastT = 0; function toast(msg, act, fn){ const t = $('toast'); t.textContent = msg; if(act){ const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); } t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, act ? 12000 : 4500); }
+function undoable(msg, was){ toast(msg, 'Undo', () => { S = JSON.parse(was); save(); draw(); toast('Undone'); }); }
+
+/* ---- metal prices. Only the metal is asked for: nothing about the coins is sent ---- */
+async function getJ(url, serverOnly){
+  if(PV && PV.relay){ try{ return await PV.relay(url); }catch(e){ if(serverOnly) throw e; } } else if(serverOnly) throw new Error('Needs The Keep');
+  const r = await fetch(url, {credentials:'omit', referrerPolicy:'no-referrer'}); if(!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+async function pastPrices(){                 // about 10 years by week and the last year by day, once a week at most
+  const out = {}, put = (d, k, v) => { if(v > 0){ (out[d] = out[d] || [0, 0, 0, 0])[k] = Math.round(v * 100) / 100; } }, now = today();
+  await Promise.all(['GC', 'SI', 'PL', 'PA'].map(async (s, k) => { const get = async (r, i) => { const x = (await getJ('https://query1.finance.yahoo.com/v8/finance/chart/' + s + '=F?range=' + r + '&interval=' + i, true)).chart.result[0]; return x.timestamp.map((t, n) => [new Date(t * 1000).toISOString().slice(0, 10), x.indicators.quote[0].close[n]]); };
+    const D = await get('1y', '1d'), W = await get('10y', '1wk'); for(const [d, v] of W){ const e = dayAdd(d, 4); if(e < D[0][0]) put(e, k, v); } for(const [d, v] of D) if(d < now) put(d, k, v); }));
+  return out;
+}
+let spotBusy = false;
+async function metals(force){
+  if(spotBusy || (!force && Date.now() - (SPOT.at || 0) < 30 * 60000)) return; spotBusy = true; spotNote = ''; if(force) draw();
+  const hist = {...SPOT.hist}, d = today(), was = hist[d] || (spotDays.length ? hist[spotDays[spotDays.length - 1]] : [0, 0, 0, 0]); let got = 0, at = SPOT.at || 0, back = SPOT.back || 0;
+  const live = await Promise.all(['XAU', 'XAG', 'XPT', 'XPD'].map(s => getJ('https://api.gold-api.com/price/' + s).then(j => +j.price > 0 && (!j.currency || j.currency === 'USD') ? +j.price : 0, () => 0)));
+  if(live.some(Boolean)){ got = 1; at = Date.now(); hist[d] = live.map((v, k) => v ? Math.round(v * 100) / 100 : was[k]); } else spotNote = 'Couldn’t get today’s metal prices. Using the last ones.';
+  if(Date.now() - back > 7 * 864e5){ try{ const P = await pastPrices(); for(const k in P) if(k !== d) hist[k] = P[k]; back = Date.now(); got = 1; }catch(e){ /* older prices are a bonus: the graph also builds up day by day */ } }
+  spotBusy = false; if(got){ setSpot({hist, at, back}); try{ localStorage.setItem(SKEY, JSON.stringify(SPOT)); }catch(e){ failed = true; } sync(); share(); } if(got || force) draw(true);
+}
+
+/* ---- graph ---- */
+const SPANS = {'3M':91, '1Y':365, '5Y':1826, All:0};
+const spanSeg = () => `<div class="seg" role="group" aria-label="How far back">${Object.keys(SPANS).map(k => `<button type="button" data-span="${k}" aria-pressed="${k === span}">${k === 'All' ? 'All' : k.replace('M', ' mo').replace('Y', ' yr')}</button>`).join('')}</div>`;
+function spanFrom(coins){ const t = today(), a = firstDay(coins, t), b = SPANS[span] ? dayAdd(t, -SPANS[span]) : a; return b > a ? b : a; }
+function nice(v){ const p = 10 ** Math.floor(Math.log10(v || 1)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function graph(box, L, metal){
+  if(!box) return; if(L.length < 2 || L[0].d === L[L.length - 1].d){ box.innerHTML = `<p class="muted" style="padding:26px 0">${L.length && L[0].worth ? 'Worth ' + usd(L[0].worth) + ' today. ' : ''}The line starts tomorrow, once there are two days to compare.</p>`; return; }
+  const W = Math.max(280, box.clientWidth), H = W < 520 ? 210 : 260, l = 58, r = 10, t = 12, b = 26, all = L.flatMap(x => [x.worth, x.paid].concat(metal ? [x.metal] : [])), hi0 = Math.max(...all, 1), lo0 = Math.min(...all), st = nice((hi0 - (lo0 > hi0 * .5 ? lo0 : 0) || hi0 * .1) / 4), lo = lo0 > hi0 * .5 ? Math.floor(lo0 / st) * st : 0, hi = Math.max(lo + st, Math.ceil(hi0 / st) * st);
+  const ts = d => Date.parse(d + 'T00:00:00Z'), a = ts(L[0].d), z = ts(L[L.length - 1].d), X = d => l + (ts(d) - a) / (z - a) * (W - l - r), Y = v => t + (hi - v) / (hi - lo) * (H - t - b), P = L.map(x => [X(x.d), x]);
+  const line = k => P.map(([x, o], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + Y(o[k]).toFixed(1)).join(''), step = P.map(([x, o], i) => i ? 'H' + x.toFixed(1) + 'V' + Y(o.paid).toFixed(1) : 'M' + x.toFixed(1) + ' ' + Y(o.paid).toFixed(1)).join('');
+  let g = ''; for(let v = lo; v <= hi + st / 2; v += st) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-soft)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v >= 10000 ? '$' + +(v / 1000).toFixed(1) + 'k' : usd(v, st < 1 ? 2 : 0)}</text>`;
+  const long = z - a > 400 * 864e5, n = W < 520 ? 3 : 5; for(let i = 0; i < n; i++){ const d = new Date(a + (z - a) * i / (n - 1)).toISOString().slice(0, 10); g += `<text x="${X(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${new Date(d + 'T12:00:00').toLocaleDateString('en-US', long ? {month:'short', year:'numeric'} : {month:'short', day:'numeric'})}</text>`; }
+  const e = L[L.length - 1], s = L[0]; box.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Worth ${usd(s.worth)} on ${day(s.d)} and ${usd(e.worth)} on ${day(e.d)}. Paid ${usd(e.paid)}.">${g}<path d="${step}" fill="none" stroke="var(--muted)" stroke-width="1.800" stroke-dasharray="6 5"/>${metal ? `<path d="${line('metal')}" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="1.500 4" stroke-linecap="round"/>` : ''}<path d="${line('worth')}" fill="none" stroke="var(--accent)" stroke-width="2.500" stroke-linejoin="round"/><g class="pt" hidden><line y1="${t}" y2="${H - b}" stroke="var(--muted)"/><circle r="4.500" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/></g></svg><div class="tipbox" hidden></div></div><div class="key"><span><i></i>Worth</span><span><i class="k2"></i>You paid</span>${metal ? '<span><i class="k3"></i>Metal in it</span>' : ''}</div>`;
+  const svg = box.querySelector('svg'), pt = box.querySelector('.pt'), tip = box.querySelector('.tipbox');
+  const show = ev => { const q = svg.getBoundingClientRect(), x = (ev.clientX - q.left) / q.width * W; let k = 0; P.forEach((p, i) => { if(Math.abs(p[0] - x) < Math.abs(P[k][0] - x)) k = i; }); const [px, o] = P[k]; pt.removeAttribute('hidden'); pt.querySelector('line').setAttribute('x1', px); pt.querySelector('line').setAttribute('x2', px); pt.querySelector('circle').setAttribute('cx', px); pt.querySelector('circle').setAttribute('cy', Y(o.worth));
+    tip.hidden = false; tip.innerHTML = `<b>${day(o.d)}</b><br>Worth ${usd(o.worth)}<br>Paid ${usd(o.paid)}${metal ? '<br>Metal ' + usd(o.metal) : ''}`; const w = tip.offsetWidth, c = px / W * q.width; tip.style.left = Math.max(0, Math.min(q.width - w, c > q.width / 2 ? c - w - 12 : c + 12)) + 'px'; };
+  const hide = () => { pt.setAttribute('hidden', ''); tip.hidden = true; }; svg.onpointermove = svg.onpointerdown = show; svg.onpointerleave = hide;
+}
+
+/* ---- Value ---- */
+const EMPTY = () => `<div class="card empty"><h2>Add your coins</h2><p class="muted">Import your spreadsheet, or type in coins one at a time.</p><div class="row"><button type="button" class="btn pri" data-go="import">Import my list</button><button type="button" class="btn" data-add>Add a coin</button></div></div>`;
+function metalCard(btn){
+  const d = spotDays[spotDays.length - 1], prev = d && spotDays[spotDays.length - 2], have = d && SPOT.hist[d];
+  return `<div class="card"><div class="row sp"><h2>Metal prices</h2>${btn ? `<button type="button" class="btn" id="spotBtn"${spotBusy ? ' disabled' : ''}>${spotBusy ? 'Checking…' : 'Check now'}</button>` : ''}</div>${have ? `<ul class="lines">${METALS.map((m, k) => { const v = have[k], p = prev && SPOT.hist[prev][k], c = v && p ? v - p : 0; return `<li><span class="t">${METAL_NAME[m]}</span><span class="n">${v ? usd(v) : '–'} <span class="small ${tone(c)}">${v && p ? plus(c) : ''}</span></span></li>`; }).join('')}</ul><p class="muted small">Per troy ounce, ${SPOT.at ? 'checked ' + new Date(SPOT.at).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : 'from ' + day(d)}. Change is since ${prev ? day(prev, false) : 'the last check'}.</p>` : `<p class="muted" style="margin-top:8px">${spotBusy ? 'Checking…' : 'No metal prices yet.'}</p>`}${spotNote ? `<p class="small warn" style="margin-top:6px">${esc(spotNote)}</p>` : ''}</div>`;
+}
+function drawHome(){
+  if(!S.coins.length) return EMPTY(); const T = totals(S.coins, today()), from = spanFrom(S.coins), mv = [];
+  for(const c of S.coins){ const a = c.bought && c.bought > from ? c.bought : from, w = worthAt(c, today()).v, o = worthAt(c, a).v; if(w != null && o != null && Math.abs(w - o) > .004) mv.push([c, (w - o) * c.qty, o * c.qty]); } mv.sort((a, b) => b[1] - a[1]);
+  const li = ([c, v, o]) => `<li><span class="t"><button type="button" class="coin" data-coin="${c.id}">${esc(title(c))}</button></span><span class="n ${tone(v)}">${plus(v)}${pct(v, o)}</span></li>`, up = mv.filter(x => x[1] > 0).slice(0, 5), dn = mv.filter(x => x[1] < 0).slice(-5).reverse(), und = S.coins.filter(c => !c.bought).length;
+  const notes = [T.atPaid ? many(T.atPaid, 'coin') + ' without a price ' + (T.atPaid === 1 ? 'is' : 'are') + ' counted at what you paid.' : '', T.none ? many(T.none, 'coin') + ' ' + (T.none === 1 ? 'has' : 'have') + ' no price at all yet, so ' + (T.none === 1 ? 'it isn’t' : 'they aren’t') + ' counted.' : '', T.noPaid ? many(T.noPaid, 'coin') + ' without a “paid” amount ' + (T.noPaid === 1 ? 'is' : 'are') + ' left out of the gain.' : ''].filter(Boolean);
+  return `<div class="kpis"><div class="card"><span class="muted small">Worth now</span><b>${big(T.worth)}</b><span class="muted small">${many(T.n, 'coin')}</span></div><div class="card"><span class="muted small">You paid</span><b>${big(T.paid)}</b><span class="muted small">Metal alone: ${big(T.metal)}</span></div><div class="card"><span class="muted small">${T.gain < 0 ? 'Down' : 'Up'}</span><b class="${tone(T.gain)}">${big(Math.abs(T.gain))}</b><span class="small ${tone(T.gain)}">${pct(T.gain, T.paid).replace(/[() ]/g, '')}</span></div></div>
+  <div class="card"><div class="row sp"><h2>What your collection is worth</h2>${spanSeg()}</div><div id="g1"></div>${und ? `<p class="muted small" style="margin-top:8px">${many(und, 'coin')} without a date bought ${und === 1 ? 'is' : 'are'} counted for the whole graph.</p>` : ''}</div>
+  ${notes.length ? `<div class="card"><p class="small">${notes.map(esc).join('<br>')}</p><button type="button" class="link" data-go="prices">Add prices</button></div>` : ''}
+  <div class="two"><div class="card"><h2>Biggest changes since ${day(from)}</h2>${up.length || dn.length ? `<ul class="lines">${up.concat(dn).map(li).join('')}</ul>` : '<p class="muted" style="margin-top:8px">Nothing has changed yet.</p>'}</div>${metalCard(false)}</div>`;
+}
+
+/* ---- Coins ---- */
+const SORTS = {name:['Name', (a, b) => a.name.localeCompare(b.name) || a.year.localeCompare(b.year) || a.mint.localeCompare(b.mint)], year:['Year', (a, b) => (parseInt(a.year) || 9999) - (parseInt(b.year) || 9999)], worth:['Worth most', (a, b) => (worthAt(b, today()).v || 0) * b.qty - (worthAt(a, today()).v || 0) * a.qty], gain:['Biggest gain', (a, b) => gainOf(b) - gainOf(a)], loss:['Biggest loss', (a, b) => gainOf(a) - gainOf(b)], added:['Newest here', (a, b) => a.added < b.added ? 1 : a.added > b.added ? -1 : 0]};
+function gainOf(c){ const w = worthAt(c, today()).v; return w == null || c.paid == null ? 0 : (w - c.paid) * c.qty; }
+const HOW = {price:'Your price', metal:'Metal value', paid:'What you paid', '':'No price yet'};
+function shown(){ const q = find.toLowerCase().split(/\s+/).filter(Boolean); return S.coins.filter(c => (!only || (only === 'none' ? !c.metal : c.metal === only)) && q.every(w => (title(c) + ' ' + sub(c) + ' ' + c.mint + ' ' + c.cert + ' ' + c.from + ' ' + c.notes).toLowerCase().includes(w))).sort(SORTS[sort][1]); }
+function coinRows(){
+  const L = shown(); return L.length ? `<table class="stack"><thead><tr><th>Coin</th><th class="num">Paid</th><th class="num">Worth now</th><th class="num">Change</th></tr></thead><tbody>${L.map(c => { const w = worthAt(c, today()), g = gainOf(c); return `<tr data-open="${c.id}"><td class="w1"><button type="button" class="coin" data-coin="${c.id}">${esc(title(c))}</button><div class="muted small">${esc(sub(c))}</div></td><td class="num" data-l="Paid">${c.paid == null ? '–' : usd(c.paid * c.qty)}</td><td class="num"><b>${w.v == null ? '–' : usd(w.v * c.qty)}</b><div class="muted small">${HOW[w.how]}</div></td><td class="num ${tone(g)}">${c.paid == null || w.v == null ? '' : plus(g) + '<div class="small">' + pct(g, c.paid * c.qty).replace(/[() ]/g, '') + '</div>'}</td></tr>`; }).join('')}</tbody></table>` : '<p class="muted">No coins match.</p>';
+}
+function drawCoins(){
+  if(!S.coins.length) return EMPTY(); return `<div class="card"><div class="row" style="margin-bottom:12px"><input class="grow" type="search" id="find" placeholder="Search coins" aria-label="Search coins" value="${esc(find)}" style="width:auto"><select id="only" aria-label="Metal" style="width:auto"><option value="">All metals</option>${METALS.map(m => `<option value="${m}"${only === m ? ' selected' : ''}>${METAL_NAME[m]}</option>`).join('')}<option value="none"${only === 'none' ? ' selected' : ''}>Other</option></select><select id="sort" aria-label="Sort" style="width:auto">${Object.keys(SORTS).map(k => `<option value="${k}"${sort === k ? ' selected' : ''}>${SORTS[k][0]}</option>`).join('')}</select><button type="button" class="btn pri" data-add>Add a coin</button></div><div id="list">${coinRows()}</div></div>`;
+}
+
+/* ---- Prices ---- */
+const lastPx = c => c.px.length ? c.px[c.px.length - 1] : null, soldUrl = c => 'https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw=' + encodeURIComponent(clean(title(c) + ' ' + c.grade));
+let pOrder = null;
+function drawPrices(){
+  if(!S.coins.length) return EMPTY() + metalCard(true); if(!pOrder) pOrder = S.coins.slice().sort((a, b) => { const x = lastPx(a), y = lastPx(b); return (x ? x[0] : '') < (y ? y[0] : '') ? -1 : (x ? x[0] : '') > (y ? y[0] : '') ? 1 : SORTS.name[1](a, b); }).map(c => c.id);
+  const L = pOrder.map(id => S.coins.find(c => c.id === id)).filter(Boolean);
+  return `<div class="card"><h2>Your prices</h2><p class="muted small" style="margin:4px 0 12px">What a collector would pay for one coin. Each price you enter is saved with today’s date, so it shows on the graph. The oldest prices are first. “Sold on eBay” opens eBay in a new tab and searches for that coin’s name.</p><table class="stack"><thead><tr><th>Coin</th><th class="num">Metal in it</th><th>Price each</th><th></th></tr></thead><tbody>${L.map(c => { const p = lastPx(c), m = metalAt(c, today()); return `<tr><td class="w1"><button type="button" class="coin" data-coin="${c.id}">${esc(title(c))}</button><div class="muted small">${esc(sub(c))}</div><div class="muted small" data-when="${c.id}">${p ? 'Last set ' + day(p[0]) : 'No price yet'}</div></td><td class="num" data-l="Metal">${m == null ? '–' : usd(m)}</td><td style="width:130px"><input inputmode="decimal" data-px="${c.id}" aria-label="Price each for ${esc(title(c))}" value="${p ? p[1].toFixed(2) : ''}" placeholder="$"></td><td class="num"><a class="small" href="${esc(soldUrl(c))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Sold on eBay</a></td></tr>`; }).join('')}</tbody></table></div>${metalCard(true)}`;
+}
+
+/* ---- one coin ---- */
+const dlg = $('dlg'), shut = () => { if(dlg.open) dlg.close(); };
+function coinDlg(id){
+  const c = id ? S.coins.find(x => x.id === id) : null, o = c || {name:'', year:'', mint:'', grade:'', cert:'', qty:1, paid:null, bought:'', from:'', metal:'', oz:null, notes:'', px:[]}, w = c && worthAt(c, today()), p = lastPx(o), g = c && gainOf(c), m = c && metalAt(c, today()); if(id && !c) return;
+  dlg.innerHTML = `<form method="dialog" id="cf"><div class="db"><div class="row sp"><h2>${c ? esc(title(c)) : 'Add a coin'}</h2>${c ? spanSeg() : ''}</div>${c ? `<p style="margin-top:4px"><b>${w.v == null ? 'No price yet' : usd(w.v)}</b>${w.v == null ? '' : ` <span class="muted">${c.qty > 1 ? 'each · ' : ''}${HOW[w.how].toLowerCase()}</span>`}${c.paid != null && w.v != null ? ` · <span class="${tone(g)}">${plus(g)}${pct(g, c.paid * c.qty)}</span>` : ''}</p><div id="g2"></div>` : ''}
+  <div class="form"><label class="s2"><span>Coin name</span><input name="name" maxlength="160" value="${esc(o.name)}" placeholder="Morgan Dollar"></label><label><span>Year</span><input name="year" maxlength="30" value="${esc(o.year)}"></label><label><span>Mint mark</span><input name="mint" maxlength="30" value="${esc(o.mint)}"></label>
+  <label class="s2"><span>Grade</span><input name="grade" maxlength="60" value="${esc(o.grade)}" placeholder="PCGS MS63"></label><label><span>How many</span><input name="qty" inputmode="numeric" value="${o.qty}"></label><label><span>Cert number</span><input name="cert" maxlength="40" value="${esc(o.cert)}"></label>
+  <label><span>Paid, each</span><input name="paid" inputmode="decimal" value="${o.paid == null ? '' : o.paid.toFixed(2)}" placeholder="$"></label><label><span>Date bought</span><input name="bought" type="date" max="${today()}" value="${o.bought}"></label><label><span>Your price, each</span><input name="px" inputmode="decimal" value="${p ? p[1].toFixed(2) : ''}" placeholder="$"></label><label><span>Price as of</span><input name="pxd" type="date" max="${today()}" value="${today()}"></label>
+  <label><span>Metal</span><select name="metal"><option value="">Other</option>${METALS.map(k => `<option value="${k}"${o.metal === k ? ' selected' : ''}>${METAL_NAME[k]}</option>`).join('')}</select></label><label><span>Pure metal, troy oz</span><input name="oz" inputmode="decimal" value="${o.oz || ''}" placeholder="0.77344"></label><label class="s2"><span>Bought from</span><input name="from" maxlength="100" value="${esc(o.from)}"></label>
+  <p class="s4 small muted" id="metalSay">${m != null ? 'Metal in one coin today: ' + usd(m) + '.' : 'Fill in the metal and its weight to follow the metal price. Common US silver and gold coins fill in by themselves.'}</p><label class="s4"><span>Notes</span><textarea name="notes" maxlength="2000">${esc(o.notes)}</textarea></label></div>
+  ${o.px.length ? `<details style="margin-top:12px"><summary>Price history (${o.px.length})</summary><ul class="lines">${o.px.slice().reverse().map(x => `<li><span>${day(x[0])}</span><span class="n">${usd(x[1])} <button type="button" class="link" data-rmpx="${x[0]}" aria-label="Remove the price from ${day(x[0])}">Remove</button></span></li>`).join('')}</ul></details>` : ''}<p class="small down" id="cErr" role="alert" style="margin-top:10px"></p></div>
+  <div class="dfoot">${c ? '<button type="button" class="btn bad" id="cDel" style="margin-right:auto">Delete</button>' : ''}<button type="button" class="btn" id="cNo">Cancel</button><button type="submit" class="btn pri">${c ? 'Save' : 'Add coin'}</button></div></form>`;
+  if(!dlg.open) dlg.showModal(); const F = $('cf').elements, dg = () => { if(c) graph($('g2'), series([c], spanFrom([c]), today()), !!(m != null && c.px.length)); }; dg();
+  dlg.querySelectorAll('[data-span]').forEach(b => { b.onclick = () => { span = b.dataset.span; dlg.querySelectorAll('[data-span]').forEach(x => x.setAttribute('aria-pressed', x === b)); dg(); }; });
+  let touched = !!(o.metal || o.oz), guessed = false; F.metal.oninput = F.oz.oninput = () => { touched = true; };
+  const guess = () => { if(touched) return; const k = knownMetal(F.name.value, F.year.value, F.mint.value.toUpperCase()); if(k){ F.metal.value = k.metal; F.oz.value = k.oz; guessed = true; $('metalSay').textContent = 'Filled in from the coin’s name. Change it if it’s wrong.'; } else if(guessed){ F.metal.value = ''; F.oz.value = ''; guessed = false; } }; for(const k of ['name', 'year', 'mint']) F[k].onchange = guess;
+  $('cNo').onclick = shut; dlg.querySelectorAll('[data-rmpx]').forEach(b => { b.onclick = () => { const was = JSON.stringify(S); setPrice(c, null, b.dataset.rmpx); save(); draw(true); coinDlg(id); undoable('Price removed', was); }; });
+  if(c) $('cDel').onclick = () => { const was = JSON.stringify(S); S.coins = S.coins.filter(x => x !== c); save(); shut(); draw(); undoable('Deleted ' + title(c), was); };
+  $('cf').onsubmit = ev => { ev.preventDefault(); const V = k => clean(F[k].value), err = t => { $('cErr').textContent = t; $('cErr').scrollIntoView({block:'nearest'}); }; guess();
+    const paid = toMoney(V('paid')), px = toMoney(V('px')), qty = toNum(V('qty')), oz = V('oz') ? toNum(V('oz')) : null; if(!V('name')) return err('Give the coin a name.'); if(paid.bad || px.bad) return err('Prices need to be plain numbers, like 45 or 1,250.00.'); if(!(qty >= 1) || qty !== Math.round(qty)) return err('How many needs to be a whole number, 1 or more.'); if(V('oz') && !(oz > 0 && oz <= 500)) return err('Pure metal needs to be a number of troy ounces, like 0.77344.'); if(V('bought') > today() || V('pxd') > today()) return err('Dates can’t be in the future.');
+    const sy = !V('year') && splitYear(V('name')), n = c || {px:[], added:today()}, was = lastPx(n); Object.assign(n, {name:sy && sy.rest ? sy.rest : V('name'), year:sy && sy.rest ? sy.year : V('year'), mint:toMint(V('mint')) || (sy && sy.rest ? sy.mint : ''), grade:V('grade'), cert:V('cert'), qty, paid:paid.v, bought:V('bought'), from:V('from'), metal:F.metal.value, oz, notes:F.notes.value.trim()});
+    if(px.v != null && (!was || px.v !== was[1] || V('pxd') !== today())) setPrice(n, px.v, V('pxd') || today()); if(c) Object.assign(c, tidy(n)); else S.coins.push(tidy(n)); pOrder = null; save(); shut(); draw(true); toast(c ? 'Saved' : 'Added ' + title(n)); };
+}
+dlg.addEventListener('click', e => { if(e.target === dlg && !dlg.querySelector('#cf')) shut(); });
+
+/* ---- opening spreadsheets. Everything is read here on the page; the file isn't sent anywhere ---- */
+async function unzip(buf){
+  const v = new DataView(buf), u = new Uint8Array(buf); let e = buf.byteLength - 22; while(e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if(e < 0) throw new Error('That file is damaged or isn’t a spreadsheet.');
+  const n = v.getUint16(e + 10, true), out = new Map(); let p = v.getUint32(e + 16, true);
+  for(let i = 0; i < n && v.getUint32(p, true) === 0x02014b50; i++){ const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); out.set(name, {how, size, at}); p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); }
+  return {has:k => out.has(k), names:() => [...out.keys()], text:async k => { const f = out.get(k); if(!f) return ''; const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), raw = u.subarray(s, s + f.size); if(f.how === 0) return new TextDecoder().decode(raw); if(f.how !== 8) throw new Error('That file is packed in a way this page can’t open. Save it again as .xlsx or .csv.');
+    if(!window.DecompressionStream) throw new Error('This browser is too old to open spreadsheets. Update it, or save the file as .csv.'); return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }};
+}
+const xmlOf = t => { const d = new DOMParser().parseFromString(t, 'application/xml'); if(d.getElementsByTagName('parsererror').length) throw new Error('That file couldn’t be read. If it has a password, save a copy without one.'); return d; }, tags = (d, n) => [...d.getElementsByTagNameNS('*', n)], att = (e, n) => { for(const a of e.attributes) if(a.localName === n) return a.value; return ''; };
+const trimRows = rows => { rows = rows.map(r => { let n = r.length; while(n && r[n - 1] === '') n--; return r.slice(0, n); }); while(rows.length && !rows[rows.length - 1].length) rows.pop(); return rows; };
+function readOds(xml){
+  const cellText = c => { const go = n => n.nodeType === 3 ? n.nodeValue : n.nodeType !== 1 || n.localName === 'annotation' ? '' : n.localName === 's' ? ' '.repeat(+att(n, 'c') || 1) : n.localName === 'tab' || n.localName === 'line-break' ? ' ' : [...n.childNodes].map(go).join(''); return clean([...c.childNodes].filter(n => n.localName === 'p').map(go).join(' ')); };
+  const val = c => { const t = att(c, 'value-type'); if(t === 'date') return att(c, 'date-value').slice(0, 10); if(t === 'float' || t === 'currency' || t === 'percentage'){ const v = att(c, 'value'); return v === '' ? cellText(c) : String(+(+v).toFixed(6)); } return cellText(c); };
+  return tags(xmlOf(xml), 'table').filter(t => t.parentNode.localName === 'spreadsheet').map(t => { const rows = [];
+    for(const r of tags(t, 'table-row')){ const row = []; for(const c of r.children){ if(c.localName !== 'table-cell' && c.localName !== 'covered-table-cell') continue; const v = c.localName === 'table-cell' ? val(c) : '', n = Math.min(+att(c, 'number-columns-repeated') || 1, v ? 500 : Math.max(0, 500 - row.length)); for(let i = 0; i < n; i++) row.push(v); }
+      const some = row.some(Boolean), k = Math.min(+att(r, 'number-rows-repeated') || 1, some ? 5000 : 50); for(let i = 0; i < k; i++) rows.push(some ? row.slice() : []); }
+    return {name:att(t, 'name'), rows:trimRows(rows)}; });
+}
+async function readXlsx(z){
+  const rel = new Map(tags(xmlOf(await z.text('xl/_rels/workbook.xml.rels')), 'Relationship').map(r => [att(r, 'Id'), att(r, 'Target').replace(/^\/?(xl\/)?/, 'xl/')])), wb = xmlOf(await z.text('xl/workbook.xml')), e1904 = tags(wb, 'workbookPr').some(x => /^(1|true)$/.test(att(x, 'date1904')));
+  const ss = z.has('xl/sharedStrings.xml') ? tags(xmlOf(await z.text('xl/sharedStrings.xml')), 'si').map(s => clean(tags(s, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''))) : []; let isDate = [];
+  if(z.has('xl/styles.xml')){ const st = xmlOf(await z.text('xl/styles.xml')), F = new Map(tags(st, 'numFmt').map(f => [att(f, 'numFmtId'), att(f, 'formatCode')])), xf = tags(st, 'cellXfs')[0]; isDate = xf ? [...xf.children].map(x => { const id = att(x, 'numFmtId'), c = (F.get(id) || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return (+id >= 14 && +id <= 17) || +id === 22 || /[yd]/i.test(c); }) : []; }
+  const out = [];
+  for(const s of tags(wb, 'sheet')){ const path = rel.get([...s.attributes].find(a => a.localName === 'id' && a.name !== 'id')?.value || ''); if(!path || !z.has(path)) continue; const rows = [];
+    for(const r of tags(xmlOf(await z.text(path)), 'row')){ const row = [], n = (+att(r, 'r') || rows.length + 1) - 1; if(n > 60000) break; while(rows.length < n) rows.push([]);
+      for(const c of r.children){ if(c.localName !== 'c') continue; const ref = (att(c, 'r').match(/^[A-Z]+/) || [''])[0], i = ref ? [...ref].reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1 : row.length; if(i > 500) break; while(row.length < i) row.push(''); const t = att(c, 't'), v = tags(c, 'v')[0], raw = v ? v.textContent : ''; let x = t === 's' ? ss[+raw] || '' : t === 'inlineStr' ? clean(tags(c, 't').map(q => q.textContent).join('')) : t === 'e' ? '' : t === 'str' || t === 'd' ? clean(raw).replace(/^(\d{4}-\d\d-\d\d)T.*/, '$1') : raw;
+        if(!t || t === 'n'){ if(x !== ''){ const f = +x; x = isDate[+att(c, 's') || 0] && f > 59 ? new Date(Date.UTC(1899, 11, 30 + Math.floor(f) + (e1904 ? 1462 : 0))).toISOString().slice(0, 10) : String(+f.toFixed(6)); } } row[i] = x; }
+      rows.push(row); } out.push({name:att(s, 'name'), rows:trimRows(rows)}); }
+  return out;
+}
+async function openFile(f){
+  if(f.size > 40e6) throw new Error('That file is over 40 MB. Save a copy with just the coin list.'); const buf = await f.arrayBuffer(), h = new Uint8Array(buf, 0, Math.min(8, buf.byteLength)); let L;
+  if(h[0] === 0x50 && h[1] === 0x4b){ const z = await unzip(buf); if(z.has('xl/workbook.xml')) L = await readXlsx(z); else if(z.has('content.xml')){ if(/encryption-data/.test(await z.text('META-INF/manifest.xml'))) throw new Error('That spreadsheet has a password. Save a copy without one, then pick that.'); L = readOds(await z.text('content.xml')); } else throw new Error('That file isn’t a spreadsheet.'); }
+  else if(h[0] === 0xd0 && h[1] === 0xcf) throw new Error('That’s an old .xls file or one with a password. Save it as .ods, .xlsx or .csv, then pick that.');
+  else { const t = new TextDecoder().decode(buf); if(/\u0000/.test(t.slice(0, 2000)) || /^\s*[<{[]/.test(t)) throw new Error('That isn’t a spreadsheet. Pick an .ods, .xlsx or .csv file.'); L = [{name:f.name.replace(/\.[^.]+$/, ''), csv:true, rows:trimRows(readCsv(t))}]; }
+  L = L.filter(s => s.rows.some(r => r.some(Boolean))); if(!L.length) throw new Error('That file is empty.');
+  return {file:f.name, asOf:today(), off:new Set(), sheets:L.map(s => { const head = findHead(s.rows, today()), map = guessMap(s.rows, head, today()); return {...s, head, map, on:map.some(x => ['name', 'year', 'denom'].includes(x)) && (head >= 0 || L.length === 1)}; })};
+}
+
+/* ---- Import ---- */
+function impPlan(){ const list = [], skipped = []; IMP.sheets.forEach((s, i) => { if(!s.on) return; const r = rowsToCoins(s, {today:today(), asOf:IMP.asOf}); r.out.forEach(x => list.push({...x, id:i + ':' + x.row, sheet:s.name})); r.skipped.forEach(x => skipped.push([s.name, ...x])); }); return {list:plan(S.coins, list), skipped}; }
+function impPreview(){
+  const P = impPlan(), use = P.list.filter(x => !IMP.off.has(x.id)), n = w => use.filter(x => x.what === w).length, add = n('new'), upd = n('update'), same = P.list.filter(x => x.what === 'same').length, warn = P.list.filter(x => x.warn.length && x.what !== 'same').length;
+  const LBL = {paid:'what you paid', bought:'date bought', from:'where from', metal:'metal', oz:'metal weight', notes:'notes'}, info = x => x.what === 'same' ? '<span class="muted">Already here</span>' : x.what === 'new' ? '<span class="pill">New</span>' : `<span class="pill">Update</span> <span class="small muted">${[x.fresh.length ? 'new price' : '', ...x.fill.map(k => LBL[k])].filter(Boolean).join(', ')}</span>`;
+  const btn = [add ? 'Add ' + many(add, 'coin') : '', upd ? (add ? 'update ' : 'Update ') + upd : ''].filter(Boolean).join(' and ');
+  return `<div class="card"><h2>Check before saving</h2><p class="small muted" style="margin:4px 0 10px">${[many(P.list.length, 'coin line') + ' found', same ? same + ' already here' : '', warn ? warn + ' to look at' : ''].filter(Boolean).join(' · ')}. Untick anything you don’t want.</p>${P.list.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Coin</th><th class="num">Paid each</th><th class="num">Worth each</th><th>Metal</th></tr></thead><tbody>${P.list.slice(0, 1000).map(x => { const c = x.coin, p = lastPx(c); return `<tr><td class="w1"><label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-pick="${esc(x.id)}"${x.what === 'same' ? ' disabled' : IMP.off.has(x.id) ? '' : ' checked'} style="flex:none"><span><b>${esc(title(c))}</b> <span class="muted small">${esc(sub(c))}</span><br>${info(x)}${x.what === 'same' ? '' : x.warn.map(w => `<br><span class="small warn">${esc(w)}</span>`).join('')}</span></label></td><td class="num" data-l="Paid">${usd(c.paid)}</td><td class="num" data-l="Worth">${p ? usd(p[1]) : '–'}</td><td class="small">${c.metal ? METAL_NAME[c.metal] + (c.oz ? ' ' + +c.oz.toFixed(4) + ' oz' : '') : ''}</td></tr>`; }).join('')}</tbody></table>${P.list.length > 1000 ? `<p class="muted small">And ${P.list.length - 1000} more.</p>` : ''}</div>` : '<p class="muted">No coins found with these choices. Check that one column is set to Coin name or Year.</p>'}
+  ${P.skipped.length ? `<details style="margin-top:8px"><summary>${many(P.skipped.length, 'row')} left out</summary><ul class="lines">${P.skipped.slice(0, 200).map(s => `<li><span class="t">${esc(s[0])}, row ${s[1]}: ${esc(s[3])}</span><span class="muted small">${esc(s[2])}</span></li>`).join('')}</ul></details>` : ''}
+  <div class="row" style="margin-top:14px"><button type="button" class="btn pri" id="impGo"${btn ? '' : ' disabled'}>${btn || 'Nothing to add'}</button><button type="button" class="btn" id="impNo">Cancel</button></div></div>`;
+}
+function drawImport(){
+  if(!IMP) return `<div class="card"><h2>Import your coin list</h2><p class="muted" style="margin-top:4px">From LibreOffice, Excel or Google Sheets. You’ll see every coin before anything is saved. The file is read on this page and isn’t uploaded.</p><label class="drop" id="drop"><input type="file" id="impFile"><b>Choose a spreadsheet</b><br><span class="muted small">or drop it here · .ods, .xlsx or .csv</span></label><p class="small down" id="impErr" role="alert" style="margin-top:8px"></p><p class="muted small">You can import the same file again later. Coins already here aren’t added twice, and changed prices are added to their history.</p></div>
+  <div class="card"><h2>Backup</h2><p class="muted small" style="margin:4px 0 12px">${PV ? 'Your coins are saved on your server. A backup file is an extra copy.' : 'Your coins are saved only in this browser, so download a backup now and then.'}</p><div class="row"><button type="button" class="btn" id="bkGo"${S.coins.length ? '' : ' disabled'}>Download a backup</button><label class="btn" tabindex="0">Restore a backup<input type="file" id="bkFile" style="position:absolute;opacity:0;width:1px;height:1px"></label></div></div>`;
+  const multi = IMP.sheets.length > 1; return `<div class="card"><div class="row sp"><h2>${esc(IMP.file)}</h2><button type="button" class="btn" id="impNo2">Choose another file</button></div><div class="row" style="margin-top:10px"><label class="row small" style="gap:8px">Values in this file are from<input type="date" id="asOf" max="${today()}" value="${IMP.asOf}" style="width:auto"></label></div></div>
+  ${IMP.sheets.map((s, i) => { const w = s.map.length; return `<div class="card"><div class="row sp">${multi ? `<label class="row"><input type="checkbox" data-sheet="${i}"${s.on ? ' checked' : ''}><h2>${esc(s.name)}</h2></label>` : '<h2>What’s in each column</h2>'}${s.on ? `<label class="row small muted">Headings<select data-head="${i}" style="width:auto"><option value="-1">None</option>${s.rows.slice(0, 30).map((r, k) => r.some(Boolean) || k === s.head ? `<option value="${k}"${s.head === k ? ' selected' : ''}>Row ${k + 1}: ${esc(r.filter(Boolean).slice(0, 3).join(', ').slice(0, 34))}</option>` : '').join('')}</select></label>` : ''}</div>${s.on ? `<div class="maps">${Array.from({length:w}, (_, c) => { const ex = s.rows.slice(s.head + 1).map(r => r[c]).filter(Boolean); if(!ex.length) return ''; return `<label class="${s.map[c] ? '' : 'off'}"><b>${esc((s.head >= 0 && s.rows[s.head][c]) || 'Column ' + (c + 1))}</b><span class="ex muted small">${esc(ex.slice(0, 3).join(', '))}</span><select data-map="${i}:${c}">${FIELDS.map(([k, t]) => `<option value="${k}"${s.map[c] === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`; }).join('')}<div id="impP">${impPreview()}</div>`;
+}
+async function pickFile(f){ if(!f) return; try{ IMP = await openFile(f); draw(); scrollTo(0, 0); }catch(e){ const m = $('impErr'); if(m) m.textContent = e instanceof TypeError ? 'That file couldn’t be read. It may be damaged or have a password.' : e.message; } }
+function doImport(){
+  const was = JSON.stringify(S), P = impPlan(); let a = 0, u = 0;
+  for(const x of P.list){ if(IMP.off.has(x.id) || x.what === 'same') continue; if(x.what === 'new'){ S.coins.push(tidy({...x.coin, added:today()})); a++; } else { for(const [d, v] of x.fresh) setPrice(x.old, v, d); for(const k of x.fill) x.old[k] = x.coin[k]; u++; } }
+  IMP = null; pOrder = null; save(); view = 'home'; draw(); scrollTo(0, 0); undoable([a ? many(a, 'coin') + ' added' : '', u ? u + ' updated' : ''].filter(Boolean).join(', '), was); metals();
+}
+function download(name, text){ const u = URL.createObjectURL(new Blob([text], {type:'application/json'})), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 15000); }
+async function restore(f){
+  let d; try{ d = JSON.parse(await f.text()); if(d.app !== APP_NAME || !d.data || !Array.isArray(d.data.coins)) throw 0; }catch(e){ return toast('That isn’t a backup from this section'); }
+  const L = d.data.coins.map(tidy); dlg.innerHTML = `<div class="db"><h2>Restore this backup?</h2><p style="margin-top:8px">It has ${many(L.length, 'coin line')} from ${esc(String(d.saved || 'an unknown date').slice(0, 10))}. It replaces the ${S.coins.length} you have here now.</p></div><div class="dfoot"><button type="button" class="btn" id="rNo">Cancel</button><button type="button" class="btn pri" id="rGo">Replace</button></div>`; dlg.showModal(); $('rNo').onclick = shut;
+  $('rGo').onclick = () => { const was = JSON.stringify(S); loadBad = false; S = {v:1, coins:L}; if(d.spot && d.spot.hist && !spotDays.length) setSpot(d.spot); pOrder = null; save(); shut(); view = 'home'; draw(); undoable('Backup restored', was); };
+}
+
+/* ---- drawing and clicks ---- */
+function draw(soft){
+  document.querySelectorAll('nav.tabs [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === view)); const m = $('main'), f = document.activeElement;
+  if(soft && (view === 'import' || (f && m.contains(f) && /INPUT|SELECT/.test(f.tagName)))) return;      // never redraw under someone's typing
+  m.innerHTML = (loadBad ? '<div class="card"><h2 class="down">Your saved coins couldn’t be read</h2><p>Nothing has been changed, and nothing will be saved until you restore a backup under Import.</p></div>' : '') + {home:drawHome, coins:drawCoins, prices:drawPrices, import:drawImport}[view]();
+  if(view === 'home' && S.coins.length) graph($('g1'), series(S.coins, spanFrom(S.coins), today()), false);
+}
+function go(v){ if(v !== 'prices') pOrder = null; view = v; draw(); scrollTo(0, 0); }
+document.addEventListener('click', e => {
+  const t = e.target, b = s => t.closest(s); let x;
+  if((x = b('nav.tabs [data-v]'))) return go(x.dataset.v); if((x = b('#main [data-go]'))) return go(x.dataset.go); if(b('#main [data-add]')) return coinDlg(); if((x = b('#main [data-coin]'))) return coinDlg(x.dataset.coin); if((x = b('#main tr[data-open]'))) return coinDlg(x.dataset.open);
+  if((x = b('#main [data-span]'))){ span = x.dataset.span; draw(); return $('main').querySelector(`[data-span="${span}"]`).focus(); } if(b('#spotBtn')) return metals(true); if(b('#impGo')) return doImport(); if(b('#impNo') || b('#impNo2')){ IMP = null; return draw(); }
+  if(b('#bkGo')){ download('A-Better-Coin-Tracker-backup-' + today() + '.json', JSON.stringify({app:APP_NAME, version:APP_VERSION, saved:new Date().toISOString(), data:S, spot:SPOT})); return toast('Backup downloaded'); }
+  if((x = b('#themeSeg [data-t]'))){ try{ localStorage.setItem(TKEY, x.dataset.t); }catch(e){} theme(); }
+});
+document.addEventListener('input', e => { if(e.target.id === 'find'){ find = e.target.value; $('list').innerHTML = coinRows(); } });
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset; if(t.id === 'only' || t.id === 'sort'){ if(t.id === 'only') only = t.value; else sort = t.value; $('list').innerHTML = coinRows(); return; } if(t.id === 'impFile') return pickFile(t.files[0]); if(t.id === 'bkFile'){ const f = t.files[0]; t.value = ''; return f && restore(f); }
+  if(d.px){ const c = S.coins.find(x => x.id === d.px), m = toMoney(t.value), p = c && lastPx(c); if(!c) return; if(m.bad || (m.v == null && t.value.trim())){ toast('Prices need to be plain numbers, like 45 or 1,250.00'); t.value = p ? p[1].toFixed(2) : ''; return; } if(m.v == null){ t.value = p ? p[1].toFixed(2) : ''; if(p) toast('To remove a price, open the coin and its price history'); return; } setPrice(c, m.v, today()); t.value = m.v.toFixed(2); document.querySelector(`[data-when="${c.id}"]`).textContent = 'Set today'; save(); return; }
+  if(!IMP) return; if(d.pick){ if(t.checked) IMP.off.delete(d.pick); else IMP.off.add(d.pick); const y = document.querySelector('#impP .scroll').scrollTop; $('impP').innerHTML = impPreview(); document.querySelector('#impP .scroll').scrollTop = y; return; }
+  if(t.id === 'asOf'){ IMP.asOf = t.value && t.value <= today() ? t.value : today(); t.value = IMP.asOf; $('impP').innerHTML = impPreview(); return; }
+  if(d.map){ const [i, c] = d.map.split(':').map(Number), M = IMP.sheets[i].map; if(!MANY.includes(t.value)) M.forEach((f, k) => { if(f === t.value) M[k] = ''; }); M[c] = t.value; IMP.off.clear(); return draw(); } if(d.sheet){ IMP.sheets[+d.sheet].on = t.checked; return draw(); } if(d.head){ const s = IMP.sheets[+d.head]; s.head = +t.value; s.map = guessMap(s.rows, s.head, today()); IMP.off.clear(); return draw(); }
+});
+for(const k of ['dragover', 'dragleave', 'drop']) document.addEventListener(k, e => { e.preventDefault(); const z = $('drop'); if(!z) return; z.classList.toggle('on', k === 'dragover'); if(k === 'drop' && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
+let rT = 0, rW = innerWidth; addEventListener('resize', () => { if(innerWidth === rW) return; rW = innerWidth; clearTimeout(rT); rT = setTimeout(() => { if(view === 'home' && S.coins.length) graph($('g1'), series(S.coins, spanFrom(S.coins), today()), false); }, 150); });
+function theme(){ if(document.documentElement.hasAttribute('data-keep')) return; let t = 'auto'; try{ t = localStorage.getItem(TKEY) || 'auto'; }catch(e){} document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; document.querySelectorAll('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+
+/* ---- The Keep's Home: two numbers, for the signed-in person only. No coin names are shared ---- */
+let shared = '', shT = 0;
+function share(){ if(!PV || !PV.links) return; clearTimeout(shT); shT = setTimeout(() => { const T = totals(S.coins, today()), v = JSON.stringify({kind:'home-summary', v:1, app:APP_NAME, version:APP_VERSION, items:S.coins.length ? [{id:'worth', label:'Collection worth', value:usd(T.worth, 0), unit:'', note:T.paid ? (T.gain < 0 ? 'Down ' : 'Up ') + usd(Math.abs(T.gain), 0) + ' on what you paid' : '', tone:''}] : [], todos:[]}); if(v !== shared) PV.links.put('home-coins', v).then(() => { shared = v; }, () => {}); }, 900); }
+
+$('appVer').textContent = APP_VERSION; theme(); sync(); draw(); metals(); setInterval(() => { if(!document.hidden) metals(); }, 15 * 60000); document.addEventListener('visibilitychange', () => { if(!document.hidden) metals(); });
+
+</script>
+</body>
+</html>
