@@ -264,6 +264,9 @@ def check_pw(pw, stored):
         return False
 
 
+NO_USER_PW = hash_pw(secrets.token_hex(16))   # matches no password anyone could type
+
+
 def b64(b):
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
@@ -3066,7 +3069,8 @@ class Handler(BaseHTTPRequestHandler):
             d = self.read_json()
             u = c.execute("SELECT * FROM users WHERE username=?",
                           (str(d.get("username", "")).strip().lower(),)).fetchone()
-            if not u or not check_pw(str(d.get("password", "")), u["pw"]):
+            # check a password even for an unknown name, so the wait doesn't show which names exist
+            if not check_pw(str(d.get("password", "")), u["pw"] if u else NO_USER_PW) or not u:
                 record_fail(ip)
                 raise HTTPError(401, "Wrong username or password.")
             self.start_session(u["id"])
@@ -3161,6 +3165,8 @@ class Handler(BaseHTTPRequestHandler):
             if check_pw(str(d.get("new", "")), user["pw"]):
                 raise HTTPError(400, "Pick a password different from your current one.")
             self.set_password(user["id"], d.get("new"))
+            c.execute("DELETE FROM sessions WHERE user_id=?", (user["id"],))   # sign out every other device
+            self.start_session(user["id"])                                     # and keep this one signed in
             return self.send_json({"ok": True})
 
         if path.startswith("/api/admin/"):
