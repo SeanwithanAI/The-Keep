@@ -171,12 +171,15 @@
   <section id="tab-updates" class="hidden">
     <div class="card">
       <h2>Sections that come with The Keep</h2>
-      <p class="muted" style="margin:6px 0 12px">Add the ones you want. They update by themselves whenever you update The Keep, and what you've saved in them is kept.</p>
+      <p class="muted" style="margin:6px 0 12px">These update together with The Keep, so there's nothing to check or install here. What you've saved in them is kept.</p>
+      <p id="secHave" style="margin:0 0 12px"></p>
       <div class="pages" id="secList"></div>
     </div>
-    <div class="card">
+    <details id="ghMore" style="margin-bottom:16px">
+    <summary style="cursor:pointer;padding:8px 2px">Other apps from GitHub <span class="muted">(only for apps that don't come with The Keep)</span></summary>
+    <div class="card" style="margin-top:8px">
       <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Apps in your GitHub repo</h2>
+        <h2 style="margin:0">Other apps in your repos</h2>
         <button class="btn small" id="ghCheck">Check now</button>
       </div>
       <p class="muted" id="ghStatus" style="margin:6px 0 12px"></p>
@@ -205,6 +208,7 @@
           <button type="button" class="btn small danger hidden" id="ghForget">Remove saved token</button></div>
       </form>
     </div>
+    </details>
     <div class="card">
       <h2>Recent updates</h2>
       <div id="ghLog"></div>

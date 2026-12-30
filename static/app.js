@@ -777,21 +777,25 @@
         '<div class="menu">' + main + (r.app && r.versions.length > 1 ?
           '<select data-gh="ver" style="width:auto;padding:4px 8px;font-size:13px">' + vers + "</select>" +
           '<button class="btn small" data-gh="pick">Install this version</button>' : "") + "</div></div>";
-    }).join("") : '<div class="empty">Nothing found yet. Connect your repo below, then tap Check now.</div>';
+    }).join("") : '<div class="empty">No other apps. Everything you have comes with The Keep.</div>';
   }
+  // Sections that come with The Keep update with it, so only the ones that need a press get a row
   function renderSections(list) {
-    $("secList").innerHTML = list.slice().sort(function (a, b) { return !!a.app - !!b.app; }).map(function (s) {
-      return '<div class="page"><div class="title">' + esc(s.app ? s.app.title : s.name) + '<span class="chip ' + (s.app ? "current" : "new") + '">' +
-        (s.app ? "Added" : "Not added") + '</span></div><div class="meta">Version <b>' + esc(s.app ? s.app.version : s.version) + "</b></div>" +
-        (s.app ? "" : '<div class="menu"><button class="btn small primary" data-sec-add="' + esc(s.key) + '" aria-label="Add ' + esc(s.name) + '">Add</button></div>') + "</div>";
+    var have = list.filter(function (s) { return s.app && !s.behind; }), todo = list.filter(function (s) { return !s.app || s.behind; });
+    $("secHave").innerHTML = have.length ? "<b>Up to date:</b> " + have.map(function (s) { return '<span title="' + esc(s.app.version) + '">' + esc(s.app.title) + "</span>"; }).join(", ") + "." : "";
+    $("secList").innerHTML = todo.map(function (s) {
+      var word = s.app ? "Update" : "Add";
+      return '<div class="page"><div class="title">' + esc(s.app ? s.app.title : s.name) + '<span class="chip ' + (s.app ? "update" : "new") + '">' + (s.app ? "Update available" : "Not added") +
+        '</span></div><div class="menu"><button class="btn small primary" data-sec-add="' + esc(s.key) + '" aria-label="' + word + " " + esc(s.name) + '">' + word + "</button></div></div>";
     }).join("");
   }
   $("secList").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-sec-add]");
     if (!b) return;
-    b.disabled = true; b.textContent = "Adding…";
+    var adding = b.textContent === "Add";
+    b.disabled = true; b.textContent = adding ? "Adding…" : "Updating…";
     api("/api/admin/updates/section", { method: "POST", json: { key: b.dataset.secAdd } })
-      .then(function () { toast("Added. It's in the menu for admins. To share it with others, open Manage apps."); return loadApps(); })
+      .then(function () { toast(adding ? "Added. It's in the menu for admins. To share it with others, open Manage apps." : "Updated"); return loadApps(); })
       .catch(fail).then(loadUpdates);
   });
   function ghStatus(d) {
@@ -810,6 +814,7 @@
       if (!$("ghInterval").value) $("ghInterval").value = "60";
       renderSections(d.sections || []); ghStatus(d); renderReport(d.report);
       markUpdatesTab(!!d.token_alert);
+      if (d.token_alert || d.last_error || d.report.some(function (r) { return r.status === "update"; })) $("ghMore").open = true;
       var tokInfo = $("ghTokInfo");
       if (!tokInfo) { tokInfo = document.createElement("div"); tokInfo.id = "ghTokInfo"; $("ghToken").parentNode.appendChild(tokInfo); }
       if (d.token_alert) {
@@ -897,7 +902,7 @@
       b.onclick = function () {
         dlg.close();
         if (b.dataset.tok === "later") api("/api/admin/updates/snooze", { method: "POST" }).then(function () { toast("I'll remind you tomorrow"); }).catch(fail);
-        else { showTab("updates"); setTimeout(function () { $("ghToken").focus(); $("ghToken").scrollIntoView({ block: "center" }); }, 300); }
+        else { showTab("updates"); setTimeout(function () { $("ghMore").open = true; $("ghToken").focus(); $("ghToken").scrollIntoView({ block: "center" }); }, 300); }
       };
     });
   }

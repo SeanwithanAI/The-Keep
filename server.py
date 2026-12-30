@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk9"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk10"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -647,6 +647,8 @@ def repo_versions(cfg):
     groups = {}
     for repo, tree in zip(cfg["repos"], trees):
         collect_versions(repo, tree, folder, groups)
+    for key in bundled_sections():
+        groups.pop(key, None)       # these update with The Keep itself, never one file at a time
     for g in groups.values():
         g["versions"].sort(key=lambda v: (v["vkey"], v["path"]), reverse=True)
     out = sorted(groups.values(), key=lambda g: g["name"].lower())
@@ -811,7 +813,7 @@ def bundled_sections():
     return out
 
 
-def install_section(conn, key, page_id=None, owner_id=None):
+def install_section(conn, key, page_id=None, owner_id=None, how="auto"):
     """Put a section this program came with into The Keep: over page_id, or as a new one only admins can open."""
     name, fn, label, _ = bundled_sections()[key]
     path = os.path.join(SECTIONS_DIR, fn)
@@ -824,17 +826,17 @@ def install_section(conn, key, page_id=None, owner_id=None):
                  (key, "sections/" + fn, sha, label, pid))
     title = conn.execute("SELECT title FROM pages WHERE id=?", (pid,)).fetchone()[0]
     conn.execute("INSERT INTO update_log(ts,page_id,title,version,path,how) VALUES(?,?,?,?,?,?)",
-                 (now(), pid, title, label, "sections/" + fn, "new" if new else "auto"))
+                 (now(), pid, title, label, "sections/" + fn, "new" if new else how))
     conn.commit()
     return pid
 
 
 def section_list(conn):
     out = []
-    for key, (name, _, label, _) in sorted(bundled_sections().items()):
+    for key, (name, _, label, vkey) in sorted(bundled_sections().items()):
         app = linked_app(conn, key, name)
         day, mk = installed_version(app) if app else ("", 0)
-        out.append({"key": key, "name": name, "version": label,
+        out.append({"key": key, "name": name, "version": label, "behind": bool(app) and (day, mk) < vkey,
                     "app": {"id": app["id"], "title": app["title"],
                             "version": day + (" mk%d" % mk if mk else "") if day else "unknown"} if app else None})
     return out
@@ -3831,7 +3833,8 @@ class Handler(BaseHTTPRequestHandler):
                 "last_error": get_setting(c, "gh_last_error", ""),
                 "token_expires": int(get_setting(c, "gh_token_expires", "0") or 0) or None,
                 "token_alert": token_alert(c, ignore_snooze=True),
-                "report": json.loads(get_setting(c, "gh_report", "[]") or "[]"),
+                "report": [r for r in json.loads(get_setting(c, "gh_report", "[]") or "[]")
+                           if r.get("key") not in bundled_sections()],
                 "sections": section_list(c),
                 "log": log})
         if path == "/api/admin/updates/section" and method == "POST":
@@ -3840,9 +3843,10 @@ class Handler(BaseHTTPRequestHandler):
                 have = bundled_sections().get(key)
                 if not have:
                     raise HTTPError(404, "The Keep doesn't come with that section")
-                if linked_app(c, key, have[0]):
+                app = linked_app(c, key, have[0])
+                if app and installed_version(app) >= have[3]:
                     raise HTTPError(400, "You already have that section")
-                pid = install_section(c, key, owner_id=me["id"])
+                pid = install_section(c, key, page_id=app["id"] if app else None, owner_id=me["id"], how="manual")
             return self.send_json({"ok": True, "app_id": pid})
         if path == "/api/admin/updates/config" and method == "POST":
             d = self.read_json()

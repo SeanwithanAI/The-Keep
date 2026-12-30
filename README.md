@@ -354,6 +354,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk10** | **One update for everything.** The trackers that come with The Keep no longer show up as separate files to check and install. Updating The Keep updates them all. Connecting a GitHub repo is only for other apps, and is tucked away in Settings → Updates. |
 | **2026-12-29 mk9** | **Add sections with one button.** Settings → Updates lists every section that comes with The Keep. Press Add on the ones you don't have. No file to upload, and no repo to connect. |
 | **2026-12-29 mk8** | **See what your coins look like.** Coins can find an example picture for each kind of coin on Wikipedia, once you turn it on. Only the coin's name is sent. When there's no clear match it leaves the coin blank, and you can choose a picture or use your own photo. Update A Better Coin Tracker to 2026-12-29 mk2 as well. |
 | **2026-12-29 mk7** | **Coins has its own place.** It moves from Money to a new Collections heading in the menu, with its own color. If you moved it yourself, it stays where you put it. |
