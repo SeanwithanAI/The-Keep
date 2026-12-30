@@ -157,17 +157,16 @@ def wish(conf):
         for j in (d["jobs"] if isinstance(d, dict) else d):
             jid = re.sub(r"[^A-Za-z0-9_.-]", "", str(j.get("id")))
             runs = sorted((home / "cron" / "output" / jid).glob("*.md")) if j.get("name") == WISH and jid.strip(".") else []
+            runs = [f for f in runs[-8:] if "## Response" in f.read_text(encoding="utf-8")]      # days with nothing to look up have no answer
             if not runs or conf.get("wish") == runs[-1].name:
                 continue
             text = runs[-1].read_text(encoding="utf-8")
             conf["wish"] = runs[-1].name        # good or bad, each answer is read once
-            if "## Response" not in text:
-                continue                        # skipped: nothing on the list
             a = text.rpartition("## Response")[2]
             try:
                 prices = json.loads(a[a.index("{"):a.rindex("}") + 1])["prices"]
             except (ValueError, KeyError, TypeError):
-                return "This week's wishlist prices came back in a form The Keep can't read. It will try again next week."
+                return "The latest wishlist prices came back in a form The Keep can't read. It will try again at the next check."
             try:
                 send(conf, {"day": runs[-1].name[:10], "prices": prices}, "/api/hermes/wish")
             except urllib.error.HTTPError as e:

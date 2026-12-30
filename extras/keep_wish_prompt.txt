@@ -1,4 +1,10 @@
-Look up current US prices for the wishlist items in the script output above (JSON: id, name, and used = whether used or refurbished is fine). Use web search only. Your answer is read by a program, not a person.
+Look up current US prices for the wishlist items in the script output above (JSON: id, name, used = whether used or refurbished is fine, and sometimes link and page). Use web search only. Your answer is read by a program, not a person.
+
+About link and page:
+- link is a page the person picked for the exact product they want. When it's there, it decides the model, size and version, even if the name is vague.
+- page is what a script just read from that link: the product name and, if the page gave one clear price, the price in US dollars. Treat page.price as a new price seen today at that store, with link as its url, unless the page is for a used item or the price is far from what search shows for the same product.
+- When page is null the store blocked the script. Work out the product from the words and numbers in the link and from searching for it.
+- If a name is a general category instead of one product (like "camera gear" or "video games") and there is no link, use null for everything and don't search.
 
 For each item, search for its exact name with words like "price", "price history lowest 12 months", and, only when used is true, "used" or "refurbished price". Compare several results before you answer. Then report:
 - new: the lowest price for the item new, from an established US store, in US dollars, that a result says was checked in the last 7 days.

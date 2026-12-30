@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk4"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk5"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1092,13 +1092,18 @@ def usage_clean(d):
 WISH_KEEP = 400     # days of history
 
 
+WISH_URL = re.compile(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s\"'<>\\]*)?")
+
+
 def wish_items(conn, uid):
     v, _, _ = link_json(conn, uid, "wish-list")
     out, seen = [], set()
     for x in v.get("items") if isinstance(v.get("items"), list) else []:
         if isinstance(x, dict) and isinstance(x.get("id"), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,60}", x["id"]) and x["id"] not in seen and str(x.get("name") or "").strip():
             seen.add(x["id"])
-            out.append({"id": x["id"], "name": str(x["name"])[:120], "used": x.get("used") is True})
+            link = str(x.get("link") or "")
+            out.append({"id": x["id"], "name": str(x["name"])[:120], "used": x.get("used") is True,
+                        **({"link": link} if len(link) < 600 and WISH_URL.fullmatch(link) else {})})
     return out[:40]
 
 
@@ -1108,7 +1113,7 @@ def wish_price(x, dated=False):
         return None
     url = str(x.get("url") or "")
     out = {"p": round(x["price"], 2), "store": " ".join(str(x.get("store") or "").split())[:60],
-           "url": url if len(url) < 600 and re.fullmatch(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^\s\"'<>\\]*)?", url) else ""}
+           "url": url if len(url) < 600 and WISH_URL.fullmatch(url) else ""}
     if dated:
         try:
             datetime.date.fromisoformat(str(x.get("date")))
@@ -1143,7 +1148,7 @@ def wish_merge(old, items, report, day):
         low = {**min(lows, key=lambda x: x["p"]), "since": min(x.get("since", x["d"]) for x in lows)} if lows else None     # a lower price already found isn't forgotten
         usual = r.get("usual") if type(r.get("usual")) in (int, float) and 0 < r["usual"] < 1000000 else None
         hist = [h for h in was.get("hist", []) if first <= h[0] and h[0] != day] + ([[day, new["p"] if new else 0, used["p"] if used else 0]] if new or used else [])
-        out[it["id"]] = {"name": it["name"], "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:]}
+        out[it["id"]] = {"name": it["name"], "link": it.get("link", ""), "at": day, "new": new, "used": used, "low": low, "usual": usual, "hist": sorted(hist)[-120:]}
     return out
 
 
@@ -3377,7 +3382,11 @@ class Handler(BaseHTTPRequestHandler):
             raise HTTPError(401, "That key isn't connected.")
         uid = r["user_id"]
         if not isinstance(d, dict) or "prices" not in d:
-            return self.send_json({"items": wish_items(c, uid)})
+            # when each one was last checked under this name and link: empty means it's still waiting for a check
+            old = link_json(c, uid, "wish-deals")[0].get("items")
+            old = old if isinstance(old, dict) else {}
+            seen = lambda x, w: w.get("at", "") if w.get("name") == x["name"] and w.get("link", "") == x.get("link", "") else ""
+            return self.send_json({"items": [{**x, "at": seen(x, old.get(x["id"]) or {})} for x in wish_items(c, uid)]})
         day, today = str(d.get("day")), datetime.date.today()
         try:
             ago = (today - datetime.date.fromisoformat(day)).days

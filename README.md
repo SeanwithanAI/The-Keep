@@ -167,12 +167,14 @@ Fixed rules choose the agent, and you can change them: money, health, time off, 
 
 ## Weekly wishlist prices (optional)
 
-Hermes can look up prices once a week for the Wishlist items planned for this year and next. It gets only their names and whether used is fine, never prices, notes or anything from your budget. The names go to the AI model that runs the job and to its web search service.
+Hermes can look up prices once a week for the Wishlist items planned for this year and next. It gets only their names, links and whether used is fine, never prices, notes or anything from your budget. The names and links go to the AI model that runs the job and may be used in its web searches.
+
+**Links:** paste a product's page into an item to say exactly which one you want. The script opens that page itself and passes on its name and price. Many stores block scripts; then the link is only used to work out the exact product to search for.
 
 1. In The Keep, open **Settings → Hermes** and choose **Connect Hermes** to get a key.
 2. Copy [`extras/keep_sync.py`](extras/keep_sync.py) and [`extras/keep_wish.py`](extras/keep_wish.py) into the `scripts` folder of a Hermes profile. The scripts expect a profile called `coder`; for another one, set `KEEP_SYNC_CONF` to where the settings file should go.
 3. Run `python3 keep_sync.py --setup` there, enter The Keep's address and paste the key. Schedule `keep_sync.py` every 10 minutes as a script-only job.
-4. Add a weekly Hermes job named exactly `Weekly wishlist prices`, with the script `keep_wish.py`, the text of [`extras/keep_wish_prompt.txt`](extras/keep_wish_prompt.txt) as its prompt, and only the `search` toolset.
+4. Add a **daily** Hermes job named exactly `Weekly wishlist prices` (everything is checked on Sundays; other days only cover new items and new links, and use no AI when there are none), with the script `keep_wish.py`, the text of [`extras/keep_wish_prompt.txt`](extras/keep_wish_prompt.txt) as its prompt, and only the `search` toolset.
 
 The job can search the web and nothing else, so a web page can't make it change anything. `keep_sync.py` passes its answer on, and The Keep drops anything that isn't a sensible price. Fixed rules, not the AI, then decide:
 
@@ -346,6 +348,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk5** | **Links on the Wishlist.** Paste a product's page into an item so Hermes prices exactly that one. New items and links are checked the next morning instead of the next Sunday, and items still waiting say so. Needs Budget 2026-12-29 mk2, which comes with this update, the updated `keep_wish.py`, `keep_sync.py` and prompt, and the price job set to run daily. |
 | **2026-12-29 mk4** | **A Wishlist card on Home.** It shows what's worth buying after the weekly price check, with the price and the reason, or says there's nothing to buy yet. Tap it to open the Wishlist. Needs Budget 2026-12-29 mk1, which comes with this update. The Hermes sync script also shows reminders on the day Hermes will really bring them up. |
 | **2026-12-29 mk3** | **Plans show as included.** In AI usage, a service covered by a plan, like Claude, says "Included in plan". Tap to see what the same use would cost per token. Suggestions for it show the share of your use you could save instead of dollars. |
 | **2026-12-29 mk2** | **Budgets for every AI service.** AI usage lists each service you use, with what it cost. Set a monthly budget, like $10 for Tinfoil, and it says how much is left and whether it will last. New services and models are recognized on their own. Tinfoil's real charges can replace the estimate. Needs the updated `keep_usage.py` and `keep_sync.py`. |
