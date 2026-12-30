@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk7"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk8"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1856,7 +1856,12 @@ RELAY_RULES = {
     # Metal prices for A Better Coin Tracker: today's, and past ones for its graph. Only these four metals
     "api.gold-api.com": re.compile(r"/price/(XAU|XAG|XPT|XPD)"),
     "query1.finance.yahoo.com": re.compile(r"/v8/finance/chart/(GC|SI|PL|PA)=F"),
+    # Coin pictures for A Better Coin Tracker: Wikipedia searches (only action=query) and the pictures themselves
+    "en.wikipedia.org": re.compile(r"/w/api\.php"),
+    "upload.wikimedia.org": re.compile(r"/wikipedia/(commons|en)/[^?#]{1,900}\.(?i:jpe?g|png)"),
+    "thumb.wikimedia.org": re.compile(r"/wikipedia/(commons|en)/[^?#]{1,900}\.(?i:jpe?g|png)"),
 }
+RELAY_IMAGE_HOSTS = {"upload.wikimedia.org", "thumb.wikimedia.org"}   # answered as {"type", "data"}, data in base64
 RELAY_AUTH_HOSTS = {"www.steamgriddb.com"}   # the only service that may receive a key in a header
 RELAY_MAX_BYTES = 8 << 20
 RELAY_PER_MIN = int(os.environ.get("RELAY_PER_MIN", "600"))
@@ -1872,6 +1877,8 @@ def relay_check_url(url):
     rule = RELAY_RULES.get((u.hostname or "").lower())
     if (u.scheme != "https" or not rule or u.username or u.password or u.port not in (None, 443)
             or not rule.fullmatch(u.path) or len(url) > 4000 or u.fragment):
+        return None
+    if u.hostname.lower() == "en.wikipedia.org" and urllib.parse.parse_qs(u.query).get("action") != ["query"]:
         return None
     return urllib.parse.urlunsplit(("https", u.hostname.lower(), u.path, u.query, ""))
 
@@ -1892,10 +1899,21 @@ def relay_fetch(url, auth=None):
     headers = {"User-Agent": "PageVault/%s (self-hosted)" % VERSION, "Accept": "application/json"}
     if auth:
         headers["Authorization"] = "Bearer " + auth
+    host = urllib.parse.urlsplit(url).hostname
+    picture = host in RELAY_IMAGE_HOSTS
+    if picture or host == "en.wikipedia.org":   # Wikimedia asks apps to say what they are and where to find them
+        headers["User-Agent"] = "TheKeep/%s (https://github.com/SeanwithanAI/The-Keep; self-hosted)" % VERSION.replace(" ", "-")
+    if picture:
+        headers["Accept"] = "image/png, image/jpeg"
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             code, raw = r.status, r.read(RELAY_MAX_BYTES + 1)
+            kind = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if picture:
+            if kind not in ("image/png", "image/jpeg", "image/webp") or len(raw) > RELAY_MAX_BYTES:
+                return 502, {"error": "That picture couldn't be used."}
+            return 200, {"type": kind, "data": base64.b64encode(raw).decode("ascii")}
     except urllib.error.HTTPError as e:
         code, raw = e.code, e.read(RELAY_MAX_BYTES + 1)
     except Exception:

@@ -29,7 +29,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 - **Planner** is one page for your calendar, to-dos and what Hermes has scheduled.
 - **AI usage** shows how much of your AI plan is left, what used it, and what to change so it lasts longer. It needs [one more script](#ai-usage-optional) next to the Hermes sync.
 - **Wishlist**, in Budget, lists what you want to buy by year and shows what each year leaves for it after bills, savings, travel and other goals. Finished months use what you really earned and spent. Import a list from Excel, CSV or text, and let Hermes [check prices each week](#weekly-wishlist-prices-optional).
-- **Coins** tracks what a coin collection cost and what it's worth, with metal prices, your own prices and graphs. Only the metal is looked up, never your coins.
+- **Coins** tracks what a coin collection cost and what it's worth, with metal prices, your own prices and graphs. It looks up metal prices and, if you turn it on, example pictures by coin name. Years, grades, prices and notes are never sent.
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
 - **Your data stays on your server**, separately for each person who signs in.
@@ -255,6 +255,7 @@ const {accounts} = await PageStore.bank.fetch({start: unixSeconds}); // accounts
 | Google Books (`www.googleapis.com`) | Book search and book details (only the Books API) |
 | Gold-API (`api.gold-api.com`) | Today's gold, silver, platinum and palladium prices, for Coins |
 | Yahoo Finance (`query1.finance.yahoo.com`) | Past prices for the same four metals, for the Coins graph |
+| Wikipedia and Wikimedia (`en.wikipedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`) | Example pictures of coins, for Coins, only if you turn them on |
 
 Only signed-in people can use it, only with GET, and it's limited to `RELAY_PER_MIN` requests a minute per person. Nothing is stored, and the address (which may contain an API key) isn't written to the log.
 
@@ -353,6 +354,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk8** | **See what your coins look like.** Coins can find an example picture for each kind of coin on Wikipedia, once you turn it on. Only the coin's name is sent. When there's no clear match it leaves the coin blank, and you can choose a picture or use your own photo. Update A Better Coin Tracker to 2026-12-29 mk2 as well. |
 | **2026-12-29 mk7** | **Coins has its own place.** It moves from Money to a new Collections heading in the menu, with its own color. If you moved it yourself, it stays where you put it. |
 | **2026-12-29 mk6** | **A Coins section.** Import a coin list from an .ods, .xlsx or .csv file, check every coin before it's saved, and see what each coin and the whole collection are worth over time. Gold, silver, platinum and palladium follow the metal price, and you can enter your own price for each coin. Install it from `sections/`. |
 | **2026-12-29 mk5** | **Help with wishlist prices.** When a name fits several products, Hermes offers up to four and you tap the right one. **Check now** gets prices for waiting items without waiting for the daily check. You can also paste a product's page into an item so Hermes prices exactly that one. New items and links are checked the next morning instead of the next Sunday, and items still waiting say so. Needs Budget 2026-12-29 mk2, which comes with this update, the updated `keep_wish.py`, `keep_sync.py` and prompt, and the price job set to run daily. |
