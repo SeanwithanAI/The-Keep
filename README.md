@@ -189,7 +189,7 @@ A yearly low needs a published price history covering about a year, or 8 weekly 
 
 ## App updates from GitHub
 
-Sections you've installed update with The Keep, so there's nothing to set up. To install one you don't have yet, they're in [`sections/`](sections): on the **App updates** page, enter `SeanwithanAI/The-Keep` as the repo and `sections` as the folder.
+Sections you've installed update with The Keep, so there's nothing to set up. To add one you don't have yet, open **Settings → Updates** and press **Add** next to it. There's no file to upload and no repo to connect. The rest of this page is for apps that don't come with The Keep.
 
 The Keep reads app names and versions from file names:
 
@@ -354,9 +354,10 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-29 mk9** | **Add sections with one button.** Settings → Updates lists every section that comes with The Keep. Press Add on the ones you don't have. No file to upload, and no repo to connect. |
 | **2026-12-29 mk8** | **See what your coins look like.** Coins can find an example picture for each kind of coin on Wikipedia, once you turn it on. Only the coin's name is sent. When there's no clear match it leaves the coin blank, and you can choose a picture or use your own photo. Update A Better Coin Tracker to 2026-12-29 mk2 as well. |
 | **2026-12-29 mk7** | **Coins has its own place.** It moves from Money to a new Collections heading in the menu, with its own color. If you moved it yourself, it stays where you put it. |
-| **2026-12-29 mk6** | **A Coins section.** Import a coin list from an .ods, .xlsx or .csv file, check every coin before it's saved, and see what each coin and the whole collection are worth over time. Gold, silver, platinum and palladium follow the metal price, and you can enter your own price for each coin. Install it from `sections/`. |
+| **2026-12-29 mk6** | **A Coins section.** Import a coin list from an .ods, .xlsx or .csv file, check every coin before it's saved, and see what each coin and the whole collection are worth over time. Gold, silver, platinum and palladium follow the metal price, and you can enter your own price for each coin. Add it in Settings → Updates. |
 | **2026-12-29 mk5** | **Help with wishlist prices.** When a name fits several products, Hermes offers up to four and you tap the right one. **Check now** gets prices for waiting items without waiting for the daily check. You can also paste a product's page into an item so Hermes prices exactly that one. New items and links are checked the next morning instead of the next Sunday, and items still waiting say so. Needs Budget 2026-12-29 mk2, which comes with this update, the updated `keep_wish.py`, `keep_sync.py` and prompt, and the price job set to run daily. |
 | **2026-12-29 mk4** | **A Wishlist card on Home.** It shows what's worth buying after the weekly price check, with the price and the reason, or says there's nothing to buy yet. Tap it to open the Wishlist. Needs Budget 2026-12-29 mk1, which comes with this update. The Hermes sync script also shows reminders on the day Hermes will really bring them up. |
 | **2026-12-29 mk3** | **Plans show as included.** In AI usage, a service covered by a plan, like Claude, says "Included in plan". Tap to see what the same use would cost per token. Suggestions for it show the share of your use you could save instead of dollars. |

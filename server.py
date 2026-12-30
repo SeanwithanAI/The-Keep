@@ -40,7 +40,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-29 mk8"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-29 mk9"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -674,6 +674,8 @@ def collect_versions(repo, tree, folder, groups):
             continue
         if path.lower().startswith("docs/") or os.path.basename(path).lower() in ("index.html", "index.htm"):
             continue   # the repo's own web page (GitHub Pages) and screenshots, not app versions
+        if path in ("static/app.html", "static/login.html"):
+            continue   # The Keep's own pages, when its repo is in the list
         name = pretty_name(path)
         label, vkey = parse_version(path)
         g = groups.setdefault(name.lower(), {"key": name.lower(), "name": name, "versions": []})
@@ -797,32 +799,58 @@ def installed_version(app):
         return ("", 0)
 
 
+def bundled_sections():
+    """The sections this program came with, newest version of each: {key: (name, file name, version, version key)}"""
+    out = {}
+    for fn in sorted(os.listdir(SECTIONS_DIR)) if os.path.isdir(SECTIONS_DIR) else []:
+        label, vkey = parse_version(fn)
+        if fn.lower().endswith(".html") and vkey != ("", 0):
+            name = pretty_name(fn)
+            if name.lower() not in out or out[name.lower()][3] < vkey:
+                out[name.lower()] = (name, fn, label, vkey)
+    return out
+
+
+def install_section(conn, key, page_id=None, owner_id=None):
+    """Put a section this program came with into The Keep: over page_id, or as a new one only admins can open."""
+    name, fn, label, _ = bundled_sections()[key]
+    path = os.path.join(SECTIONS_DIR, fn)
+    with open(path, "rb") as f:
+        data = f.read()
+    new = None if page_id else {"owner_id": owner_id, "title": name, "visibility": "private"}
+    pid = install_bundle(conn, path, ".html", len(data), page_id=page_id, new=new)
+    sha = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()   # the same id GitHub gives this file
+    conn.execute("UPDATE pages SET source_key=?, source_path=?, source_sha=?, source_version=? WHERE id=?",
+                 (key, "sections/" + fn, sha, label, pid))
+    title = conn.execute("SELECT title FROM pages WHERE id=?", (pid,)).fetchone()[0]
+    conn.execute("INSERT INTO update_log(ts,page_id,title,version,path,how) VALUES(?,?,?,?,?,?)",
+                 (now(), pid, title, label, "sections/" + fn, "new" if new else "auto"))
+    conn.commit()
+    return pid
+
+
+def section_list(conn):
+    out = []
+    for key, (name, _, label, _) in sorted(bundled_sections().items()):
+        app = linked_app(conn, key, name)
+        day, mk = installed_version(app) if app else ("", 0)
+        out.append({"key": key, "name": name, "version": label,
+                    "app": {"id": app["id"], "title": app["title"],
+                            "version": day + (" mk%d" % mk if mk else "") if day else "unknown"} if app else None})
+    return out
+
+
 def update_sections():
     """Bring installed sections up to the versions this program came with. Only ones already here, only to a
     newer version, and saved data isn't touched. One with an unknown version is left alone."""
-    if not os.path.isdir(SECTIONS_DIR):
-        return []
     conn, out = db(), []
     try:
         with UPDATE_LOCK:
-            for fn in sorted(os.listdir(SECTIONS_DIR)):
-                label, vkey = parse_version(fn)
-                if not fn.lower().endswith(".html") or vkey == ("", 0):
-                    continue
-                name = pretty_name(fn)
-                app = linked_app(conn, name.lower(), name)
+            for key, (name, _, label, vkey) in bundled_sections().items():
+                app = linked_app(conn, key, name)
                 if not app or not ("", 0) < installed_version(app) < vkey:
                     continue
-                path = os.path.join(SECTIONS_DIR, fn)
-                with open(path, "rb") as f:
-                    data = f.read()
-                install_bundle(conn, path, ".html", len(data), page_id=app["id"])
-                sha = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()   # the same id GitHub gives this file
-                conn.execute("UPDATE pages SET source_key=?, source_path=?, source_sha=?, source_version=? WHERE id=?",
-                             (name.lower(), "sections/" + fn, sha, label, app["id"]))
-                conn.execute("INSERT INTO update_log(ts,page_id,title,version,path,how) VALUES(?,?,?,?,?,?)",
-                             (now(), app["id"], app["title"], label, "sections/" + fn, "auto"))
-                conn.commit()
+                install_section(conn, key, page_id=app["id"])
                 out.append("%s %s" % (app["title"], label))
     finally:
         conn.close()
@@ -3804,7 +3832,18 @@ class Handler(BaseHTTPRequestHandler):
                 "token_expires": int(get_setting(c, "gh_token_expires", "0") or 0) or None,
                 "token_alert": token_alert(c, ignore_snooze=True),
                 "report": json.loads(get_setting(c, "gh_report", "[]") or "[]"),
+                "sections": section_list(c),
                 "log": log})
+        if path == "/api/admin/updates/section" and method == "POST":
+            key = str(self.read_json().get("key", ""))
+            with UPDATE_LOCK:
+                have = bundled_sections().get(key)
+                if not have:
+                    raise HTTPError(404, "The Keep doesn't come with that section")
+                if linked_app(c, key, have[0]):
+                    raise HTTPError(400, "You already have that section")
+                pid = install_section(c, key, owner_id=me["id"])
+            return self.send_json({"ok": True, "app_id": pid})
         if path == "/api/admin/updates/config" and method == "POST":
             d = self.read_json()
             repos = []

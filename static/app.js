@@ -166,7 +166,7 @@
     apps: ["Sections", "Arrange, back up or hide the parts of The Keep."],
     manage: ["Manage apps", "Upload apps, set who can use them, and give each one a name and image."],
     people: ["People", "Accounts on this server and the apps each person can open."],
-    updates: ["Updates", "Keep your apps current from your GitHub repos."],
+    updates: ["Updates", "Add sections and keep your apps current."],
     options: ["Section settings", "Every section's own choices, imports and backups, in one place."],
     account: ["Account", "Your password and how your data is stored."]
   };
@@ -779,6 +779,21 @@
           '<button class="btn small" data-gh="pick">Install this version</button>' : "") + "</div></div>";
     }).join("") : '<div class="empty">Nothing found yet. Connect your repo below, then tap Check now.</div>';
   }
+  function renderSections(list) {
+    $("secList").innerHTML = list.slice().sort(function (a, b) { return !!a.app - !!b.app; }).map(function (s) {
+      return '<div class="page"><div class="title">' + esc(s.app ? s.app.title : s.name) + '<span class="chip ' + (s.app ? "current" : "new") + '">' +
+        (s.app ? "Added" : "Not added") + '</span></div><div class="meta">Version <b>' + esc(s.app ? s.app.version : s.version) + "</b></div>" +
+        (s.app ? "" : '<div class="menu"><button class="btn small primary" data-sec-add="' + esc(s.key) + '" aria-label="Add ' + esc(s.name) + '">Add</button></div>') + "</div>";
+    }).join("");
+  }
+  $("secList").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-sec-add]");
+    if (!b) return;
+    b.disabled = true; b.textContent = "Adding…";
+    api("/api/admin/updates/section", { method: "POST", json: { key: b.dataset.secAdd } })
+      .then(function () { toast("Added. It's in the menu for admins. To share it with others, open Manage apps."); return loadApps(); })
+      .catch(fail).then(loadUpdates);
+  });
   function ghStatus(d) {
     var parts = [];
     if (d.last_check) parts.push("Last checked " + when(d.last_check));
@@ -793,7 +808,7 @@
       $("ghForget").classList.toggle("hidden", !c.has_token);
       $("ghAuto").checked = c.auto; $("ghInterval").value = String(c.interval);
       if (!$("ghInterval").value) $("ghInterval").value = "60";
-      ghStatus(d); renderReport(d.report);
+      renderSections(d.sections || []); ghStatus(d); renderReport(d.report);
       markUpdatesTab(!!d.token_alert);
       var tokInfo = $("ghTokInfo");
       if (!tokInfo) { tokInfo = document.createElement("div"); tokInfo.id = "ghTokInfo"; $("ghToken").parentNode.appendChild(tokInfo); }
