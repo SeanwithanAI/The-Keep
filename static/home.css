@@ -1,11 +1,11 @@
 /* The look: quiet surfaces, one amber accent. Loaded after style.css and overrides it. */
 :root { --bg: #e9eceb; --card: #fbfcfb; --card2: #f1f4f3; --text: #141c1e; --muted: #56656a; --line: #cfd6d6; --accent: #a55e00; --accent2: #a55e00; --accent-ink: #fff; --danger: #b2361f; --ok: #13704f; --chip: #e2e7e6;
   --glass: rgba(251,252,251,.84); --wash: rgba(20,28,30,.07); --good: #13704f; --late: #b2361f; --shadow: none; --shadow-lg: none; --side: 204px; color-scheme: light;
-  --a-home: #a55e00; --a-money: #13704f; --a-plan: #1f62ad; --a-health: #a82f68; --a-fun: #6a45b8; --a-other: #56656a; }
+  --a-home: #a55e00; --a-money: #13704f; --a-plan: #1f62ad; --a-health: #a82f68; --a-fun: #6a45b8; --a-collect: #0b6b78; --a-other: #56656a; }
 :root[data-theme=dark] { --bg: #0d1214; --card: #141b1e; --card2: #1a2326; --text: #eef2f1; --muted: #98a6aa; --line: #29343a; --accent: #f2ac52; --accent2: #f2ac52; --accent-ink: #1a1204; --danger: #ff8f76; --ok: #7bd3b0; --chip: #233036;
   --glass: rgba(17,24,27,.76); --wash: rgba(255,255,255,.07); --good: #7bd3b0; --late: #ff8f76; --shadow: none; --shadow-lg: none; color-scheme: dark;
-  --a-home: #f2ac52; --a-money: #62cfa0; --a-plan: #7db9f7; --a-health: #f590b5; --a-fun: #bba2f8; --a-other: #98a6aa; }
-[data-area=home] { --c: var(--a-home); } [data-area=money] { --c: var(--a-money); } [data-area=plan] { --c: var(--a-plan); } [data-area=health] { --c: var(--a-health); } [data-area=fun] { --c: var(--a-fun); } [data-area=other] { --c: var(--a-other); }
+  --a-home: #f2ac52; --a-money: #62cfa0; --a-plan: #7db9f7; --a-health: #f590b5; --a-fun: #bba2f8; --a-collect: #5fd0dc; --a-other: #98a6aa; }
+[data-area=home] { --c: var(--a-home); } [data-area=money] { --c: var(--a-money); } [data-area=plan] { --c: var(--a-plan); } [data-area=health] { --c: var(--a-health); } [data-area=fun] { --c: var(--a-fun); } [data-area=collect] { --c: var(--a-collect); } [data-area=other] { --c: var(--a-other); }
 html, body { font: 14.5px/1.45 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 body { background: var(--bg); }
 .soft { color: var(--muted); } .small { font-size: 13px; } .late { color: var(--late) !important; } .good { color: var(--good) !important; } [hidden] { display: none !important; }
