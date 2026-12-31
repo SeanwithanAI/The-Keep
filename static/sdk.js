@@ -35,6 +35,9 @@
  *   PageStore.bank             -> read-only bank sync through SimpleFIN; the bank key stays on the server
  *       .status() / .connect(setupToken) / .disconnect() -> {connected, since, last, left}
  *       .fetch({start, end, pending}) -> {accounts:[{id, name, org, balance, transactions:[...]}], errors}
+ *   PageStore.prices           -> flight and hotel prices for Travel; the price service's key stays on the server
+ *       .status() / .connect(key) / .disconnect() -> {connected, source, left, limit, renews}
+ *       .flights({from, to, out, back}) / .hotels({where, in, out, adults}) -> {at, saved, source, rows}
  *   PageStore.user             -> signed-in username (or null)
  *   PageStore.ready            -> already-resolved Promise (data is preloaded)
  */
@@ -342,6 +345,14 @@
         disconnect: function () { return rpc(cfg.bank, { a: "disconnect" }); },
         // SimpleFIN can take a minute or more when it refreshes several banks, so wait up to 2.5 minutes
         fetch: function (o) { o = o || {}; return rpc(cfg.bank, { a: "fetch", start: o.start, end: o.end, pending: !!o.pending }, 150000); }
+      } : null,
+      // flight and hotel prices for the Travel section. The service's key stays on the server
+      prices: cfg.prices ? {
+        status: function () { return rpc(cfg.prices, { a: "status" }, 30000); },
+        connect: function (key) { return rpc(cfg.prices, { a: "connect", key: key }, 30000); },
+        disconnect: function () { return rpc(cfg.prices, { a: "disconnect" }); },
+        flights: function (q) { return rpc(cfg.prices, { a: "flights", from: q.from, to: q.to, out: q.out, back: q.back }, 90000); },
+        hotels: function (q) { return rpc(cfg.prices, { a: "hotels", where: q.where, "in": q["in"], out: q.out, adults: q.adults }, 90000); }
       } : null,
       user: cfg.user || null,
       page: cfg.page || null

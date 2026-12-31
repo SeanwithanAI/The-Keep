@@ -41,7 +41,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-31"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-31 mk1"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -186,6 +186,12 @@ CREATE TABLE IF NOT EXISTS agent_links(
 CREATE TABLE IF NOT EXISTS agent_chats(
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   who TEXT NOT NULL, sid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user_id, who, sid));
+CREATE TABLE IF NOT EXISTS price_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enc TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS price_cache(
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  k TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(user_id, k));
 CREATE TABLE IF NOT EXISTS bank_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, calls TEXT NOT NULL DEFAULT '[]');
@@ -1919,11 +1925,15 @@ RELAY_RULES = {
     "photon.komoot.io": re.compile(r"/(api/?|reverse)"),
     "tiles.openfreemap.org": re.compile(
         r"/(planet|planet/[0-9]{8}_[0-9]{6}_pt/\d{1,2}/\d{1,7}/\d{1,7}\.pbf|fonts/Noto%20Sans%20(Regular|Bold)/\d{1,5}-\d{1,5}\.pbf)"),
+    # Trip costs in the same section: driving distance between two points (OSRM) and exchange rates (Frankfurter)
+    "router.project-osrm.org": re.compile(r"/route/v1/driving/-?\d{1,3}(\.\d{1,2})?,-?\d{1,2}(\.\d{1,2})?;-?\d{1,3}(\.\d{1,2})?,-?\d{1,2}(\.\d{1,2})?"),
+    "api.frankfurter.dev": re.compile(r"/v1/latest"),
 }
 RELAY_IMAGE_HOSTS = {"upload.wikimedia.org", "thumb.wikimedia.org"}   # answered as {"type", "data"}, data in base64
 RELAY_AUTH_HOSTS = {"www.steamgriddb.com"}   # the only service that may receive a key in a header
 RELAY_NO_QUERY = {"maps.apple", "tiles.openfreemap.org"}
 APPLE_PLACE = re.compile(r"place-id=I[0-9A-F]{16}")
+RELAY_ONE_QUERY = {"router.project-osrm.org": "overview=false", "api.frankfurter.dev": "base=USD"}
 RELAY_MAX_BYTES = 8 << 20
 RELAY_PER_MIN = int(os.environ.get("RELAY_PER_MIN", "600"))
 _relay_lock = threading.Lock()
@@ -1940,6 +1950,8 @@ def relay_check_url(url):
             or not rule.fullmatch(u.path) or len(url) > 4000 or u.fragment):
         return None
     if u.hostname.lower() in RELAY_NO_QUERY and u.query:
+        return None
+    if u.query != RELAY_ONE_QUERY.get(u.hostname.lower(), u.query):
         return None
     if u.hostname.lower() == "maps.apple.com" and not APPLE_PLACE.fullmatch(u.query):
         return None
@@ -1972,13 +1984,13 @@ class _StayPut(urllib.request.HTTPRedirectHandler):   # report where an address 
         return None
 
 
-def travel_get(url, accept="*/*", lang=None):
+def travel_get(url, accept="*/*", lang=None, wait=20):
     """One request for the Travel section, never following a redirect. -> (status, headers, body)"""
     headers = {"User-Agent": KEEP_AGENT, "Accept": accept}
     if lang:
         headers["Accept-Language"] = lang
     try:
-        with urllib.request.build_opener(_StayPut).open(urllib.request.Request(url, headers=headers), timeout=20) as r:
+        with urllib.request.build_opener(_StayPut).open(urllib.request.Request(url, headers=headers), timeout=wait) as r:
             return r.status, r.headers, r.read(RELAY_MAX_BYTES + 1)
     except urllib.error.HTTPError as e:
         return e.code, e.headers, b""
@@ -2096,7 +2108,7 @@ def travel_fetch(url):
         return 502, {"error": "Couldn't reach that service from your server."}
 
 
-TRAVEL_HOSTS = {"maps.apple", "maps.apple.com", "photon.komoot.io", "tiles.openfreemap.org"}
+TRAVEL_HOSTS = {"maps.apple", "maps.apple.com", "photon.komoot.io", "tiles.openfreemap.org", "router.project-osrm.org", "api.frankfurter.dev"}
 
 
 def relay_fetch(url, auth=None):
@@ -2215,6 +2227,106 @@ def unseal(blob):
     if not hmac.compare_digest(tag, hmac.new(mk, nonce + ct, hashlib.sha256).digest()[:16]):
         raise ValueError("bank key doesn't match secret.key")
     return bytes(a ^ b for a, b in zip(ct, _keystream(ek, nonce, len(ct)))).decode()
+
+
+# --------------------------------------------------------------------------- flight and hotel prices (Travel)
+# Each person can save a key for a price service. It's encrypted with secret.key like the bank key and never goes back to
+# a browser. A service is three functions with the same answers, so another one can be added to PRICE_SOURCES later:
+#   account(key) -> {"left", "limit", "renews"}
+#   flights(key, {from, to, out, back}) -> [{"name", "usd", "stops", "mins", "leaves"}], round trip for one adult
+#   hotels(key, {where, in, out, adults}) -> [{"name", "usd", "stars", "score", "tax"}], one room for one night
+SERPAPI = os.environ.get("SERPAPI_URL", "https://serpapi.com").rstrip("/")
+PRICE_REUSE = 6 * 3600        # the same question within 6 hours gets the saved answer and uses no search
+PRICE_KEEP = 30 * 86400
+_price_locks = {}
+
+
+def serp_get(path, params, wait=75):
+    """One SerpApi request. The address holds the key, so neither it nor the library's own error is ever passed on."""
+    try:
+        code, _, raw = travel_get(SERPAPI + path + "?" + urllib.parse.urlencode(params), "application/json", wait=wait)
+        d = json.loads(raw.decode("utf-8")) if code == 200 else {}
+    except (OSError, ValueError):
+        raise HTTPError(502, "Couldn't reach SerpApi from your server. Nothing was changed.") from None
+    if code in (401, 403):
+        raise HTTPError(409, "SerpApi didn't accept the key. Check it in Travel's price settings.")
+    if code == 429:
+        raise HTTPError(429, "SerpApi says you're out of searches for now. Its free plan allows 50 an hour and 250 a month.")
+    if code != 200 or not isinstance(d, dict):
+        raise HTTPError(502, "SerpApi answered with HTTP %d. Nothing was changed." % code)
+    return d
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0 else None
+
+
+def serp_rows(d, keys):
+    err = str(d.get("error") or "")
+    if err and "any results" not in err:
+        raise HTTPError(502, "SerpApi couldn't finish that search. Nothing was changed.")
+    return [x for k in keys for x in (d.get(k) if isinstance(d.get(k), list) else []) if isinstance(x, dict)]
+
+
+def serp_account(key):
+    d = serp_get("/account.json", {"api_key": key}, 20)
+    whole = lambda k: d[k] if isinstance(d.get(k), int) else None
+    return {"left": whole("total_searches_left"), "limit": whole("searches_per_month"), "renews": str(d.get("plan_renewal_date") or "")[:10]}
+
+
+def serp_flights(key, q):
+    d = serp_get("/search.json", {"engine": "google_flights", "type": "1", "departure_id": q["from"], "arrival_id": q["to"],
+                                  "outbound_date": q["out"], "return_date": q["back"], "adults": "1", "currency": "USD",
+                                  "hl": "en", "gl": "us", "api_key": key})
+    out = []
+    for x in serp_rows(d, ("best_flights", "other_flights")):
+        legs = [f for f in x.get("flights") or [] if isinstance(f, dict)]
+        if _num(x.get("price")) and legs:
+            names = list(dict.fromkeys(str(f.get("airline") or "") for f in legs))
+            out.append({"name": ", ".join(n for n in names if n)[:80] or "Airline not given", "usd": x["price"], "stops": len(legs) - 1,
+                        "mins": _num(x.get("total_duration")) or 0, "leaves": str((legs[0].get("departure_airport") or {}).get("time") or "")[:16]})
+    return sorted(out, key=lambda x: x["usd"])[:12]
+
+
+def serp_hotels(key, q):
+    d = serp_get("/search.json", {"engine": "google_hotels", "q": "hotels in " + q["where"], "check_in_date": q["in"], "check_out_date": q["out"],
+                                  "adults": str(q["adults"]), "currency": "USD", "hl": "en", "gl": "us", "api_key": key})
+    out = []
+    for x in serp_rows(d, ("properties",)):
+        r = x.get("rate_per_night") if isinstance(x.get("rate_per_night"), dict) else {}
+        full = _num(r.get("extracted_after_taxes_fees"))
+        usd = full or _num(r.get("extracted_lowest"))
+        if usd and x.get("name") and x.get("type", "hotel") == "hotel":
+            out.append({"name": str(x["name"])[:100], "usd": usd, "stars": _num(x.get("extracted_hotel_class")) or 0,
+                        "score": _num(x.get("overall_rating")) or 0, "tax": bool(full)})
+    return sorted(out, key=lambda x: x["usd"])[:20]
+
+
+PRICE_SOURCES = {"serpapi": {"name": "SerpApi", "account": serp_account, "flights": serp_flights, "hotels": serp_hotels}}
+
+
+def price_question(d):
+    """What the app asked, checked and reduced to only what a search needs. -> (kind, question)"""
+    def day(k):
+        try:
+            return datetime.date.fromisoformat(str(d.get(k) or ""))
+        except ValueError:
+            raise HTTPError(400, "Set the trip's dates first.")
+    a, b = (day("out"), day("back")) if d.get("a") == "flights" else (day("in"), day("out"))
+    if a < datetime.date.today() - datetime.timedelta(days=1):
+        raise HTTPError(400, "The trip has to start today or later to look up prices.")
+    if not 0 <= (b - a).days <= 90 or (d.get("a") == "hotels" and b == a):
+        raise HTTPError(400, "Those dates don't work for a price search.")
+    if d.get("a") == "flights":
+        ends = [str(d.get(k) or "") for k in ("from", "to")]
+        if not all(re.fullmatch(r"[A-Z]{3}", x) for x in ends) or ends[0] == ends[1]:
+            raise HTTPError(400, "Pick two different airports first.")
+        return "flights", {"from": ends[0], "to": ends[1], "out": a.isoformat(), "back": b.isoformat()}
+    where = re.sub(r"\s+", " ", str(d.get("where") or "")).strip()[:120]
+    if not where:
+        raise HTTPError(400, "That stop needs a city first.")
+    adults = d.get("adults") if isinstance(d.get("adults"), int) else 2
+    return "hotels", {"where": where, "in": a.isoformat(), "out": b.isoformat(), "adults": max(1, min(6, adults))}
 
 
 def bank_split(access):
@@ -2585,6 +2697,9 @@ class Handler(BaseHTTPRequestHandler):
         if rel == "__bank__":
             self.form_mode()
             return self.route_bank(method, tok)
+        if rel == "__prices__":
+            self.form_mode()
+            return self.route_prices(method, tok)
         if rel == "__link__":
             self.form_mode()
             return self.route_link(method, tok)
@@ -2682,6 +2797,7 @@ class Handler(BaseHTTPRequestHandler):
                    "relay": "/v/%s/__relay__" % token if token else None,
                    "space": "/v/%s/__space__" % token if token else None,
                    "bank": "/v/%s/__bank__" % token if token else None,
+                   "prices": "/v/%s/__prices__" % token if token else None,
                    "link": "/v/%s/__link__" % token if token else None,
                    "source": "/v/%s/__source__" % token if token and page["files"] == 1 else None,
                    "user": viewer["username"] if viewer else None,
@@ -3038,6 +3154,59 @@ class Handler(BaseHTTPRequestHandler):
             c.commit()
             return self.send_json({"ok": True, "ver": seq})
         return err("Unknown request")
+
+    def route_prices(self, method, tok):
+        got = self.app_message(method, tok)
+        if not got:
+            return
+        viewer, page, d = got
+        c, uid, a = self.conn, viewer["id"], d.get("a")
+        src = PRICE_SOURCES["serpapi"]
+        if a == "connect":
+            key = str(d.get("key") or "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9]{20,128}", key):
+                raise HTTPError(400, "That doesn't look like a SerpApi key. Copy the whole key from your SerpApi account page.")
+            acc = src["account"](key)          # refuses a wrong key, and asking uses no search
+            c.execute("INSERT INTO price_links(user_id, enc, created) VALUES(?,?,?) "
+                      "ON CONFLICT(user_id) DO UPDATE SET enc=excluded.enc, created=excluded.created", (uid, seal(key), now()))
+            c.commit()
+            return self.send_json({"connected": True, "source": src["name"], **acc})
+        if a == "disconnect":
+            c.execute("DELETE FROM price_links WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM price_cache WHERE user_id=?", (uid,))
+            c.commit()
+            return self.send_json({"connected": False})
+        if a not in ("status", "flights", "hotels"):
+            raise HTTPError(400, "Unknown request")
+        row = c.execute("SELECT enc FROM price_links WHERE user_id=?", (uid,)).fetchone()
+        if not row:
+            if a == "status":
+                return self.send_json({"connected": False})
+            raise HTTPError(409, "Add a SerpApi key in Travel's price settings first.")
+        try:
+            key = unseal(row["enc"])
+        except Exception:
+            raise HTTPError(409, "The saved SerpApi key can't be read (secret.key changed). Add it again.")
+        if a == "status":
+            try:
+                return self.send_json({"connected": True, "source": src["name"], **src["account"](key)})
+            except HTTPError as e:
+                return self.send_json({"connected": True, "source": src["name"], "left": None, "limit": None, "renews": "", "error": e.msg})
+        kind, q = price_question(d)
+        k = kind + json.dumps(q, sort_keys=True)
+        with _relay_lock:
+            lock = _price_locks.setdefault(uid, threading.Lock())
+        with lock:                             # the same question asked twice at once uses one search
+            hit = c.execute("SELECT at, body FROM price_cache WHERE user_id=? AND k=?", (uid, k)).fetchone()
+            if hit and hit["at"] > now() - PRICE_REUSE:
+                return self.send_json({"at": hit["at"], "saved": True, "source": src["name"], "rows": json.loads(hit["body"])})
+            rows, at = src[kind](key, q), now()
+            if rows:
+                c.execute("INSERT INTO price_cache(user_id, k, at, body) VALUES(?,?,?,?) "
+                          "ON CONFLICT(user_id, k) DO UPDATE SET at=excluded.at, body=excluded.body", (uid, k, at, json.dumps(rows)))
+            c.execute("DELETE FROM price_cache WHERE at<?", (now() - PRICE_KEEP,))
+            c.commit()
+        return self.send_json({"at": at, "saved": False, "source": src["name"], "rows": rows})
 
     def route_bank(self, method, tok):
         got = self.app_message(method, tok)
