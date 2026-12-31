@@ -30,6 +30,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 - **AI usage** shows how much of your AI plan is left, what used it, and what to change so it lasts longer. It needs [one more script](#ai-usage-optional) next to the Hermes sync.
 - **Wishlist**, in Budget, lists what you want to buy by year and shows what each year leaves for it after bills, savings, travel and other goals. Finished months use what you really earned and spent. Import a list from Excel, CSV or text, and let Hermes [check prices each week](#weekly-wishlist-prices-optional).
 - **Coins** tracks what a coin collection cost and what it's worth, with metal prices, your own prices and graphs. It looks up metal prices and, if you turn it on, example pictures by coin name. Years, grades, prices and notes are never sent.
+- **Travel** keeps the places you want to see on a map. Import a shared Apple Maps guide link or a CSV file, then set each place's region, kind, priority and visit length. Anything it can't place for certain is listed for you to fix, never guessed.
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
 - **Your data stays on your server**, separately for each person who signs in.
@@ -258,8 +259,11 @@ const {accounts} = await PageStore.bank.fetch({start: unixSeconds}); // accounts
 | Gold-API (`api.gold-api.com`) | Today's gold, silver, platinum and palladium prices, for Coins |
 | Yahoo Finance (`query1.finance.yahoo.com`) | Past prices for the same four metals, for the Coins graph |
 | Wikipedia and Wikimedia (`en.wikipedia.org`, `upload.wikimedia.org`, `thumb.wikimedia.org`) | Example pictures of coins, for Coins, only if you turn them on |
+| Apple Maps (`maps.apple`, `maps.apple.com`) | For Travel: the places in a guide link you paste and, only if you turn it on, the name and coordinates on a place's public page. Apple's terms don't allow copying data out of Maps, so that part is off until you choose it |
+| Photon (`photon.komoot.io`) | For Travel: finds a place by name or address in OpenStreetMap data |
+| OpenFreeMap (`tiles.openfreemap.org`) | For Travel: the map itself |
 
-Only signed-in people can use it, only with GET, and it's limited to `RELAY_PER_MIN` requests a minute per person. Nothing is stored, and the address (which may contain an API key) isn't written to the log.
+Only signed-in people can use it, only with GET, and it's limited to `RELAY_PER_MIN` requests a minute per person. Nothing is stored except pieces of the Travel map, kept in `mapcache` in the data folder (up to `MAP_CACHE_MB`, 150 by default; safe to delete). The address (which may contain an API key) isn't written to the log.
 
 ### Showing something on Home
 
@@ -356,6 +360,7 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-31** | **A Travel section.** Paste a shared Apple Maps guide link, or choose a CSV file, and see your places on a map. Set each one's region, kind, priority and visit length. Importing the same guide again skips what you have and keeps your edits. Places that can't be matched for certain go to Needs fixing. Add it in Settings → Updates. |
 | **2026-12-30 mk1** | **Safer sign-in.** Changing your password now signs out every other device, and keeps the one you're on signed in. The sign-in page no longer gives away which usernames exist by how fast it answers. |
 | **2026-12-30** | **Compare stores for your wishlist.** The price check now collects the new price at up to 6 stores for each item. Then a script opens each store's page: it confirms or corrects the price, and drops a store that's sold out. Tap **Compare stores** under an item to see them, cheapest first. Some stores, like Best Buy and Home Depot, block scripts, so their prices say "From search". **Links while you add:** type a name and **Find it at** opens that search at Amazon, Best Buy, Walmart, Target, B&H or Home Depot, so you can copy the product's link. When a name fits several products, the ones offered now link to big stores where possible. Comes with Budget 2026-12-30. Needs the updated `keep_wish.py`, `keep_sync.py` and prompt. |
 | **2026-12-29 mk11** | **Your coins in a collector's tray.** Coins now shows each coin in its own round well with its name, grade and value underneath. A coin without a picture is a plain disc in its metal's color. The table is still there under List. Wheat cents now get a wheat cent picture instead of a modern penny. |

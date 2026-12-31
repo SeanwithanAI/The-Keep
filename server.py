@@ -18,6 +18,7 @@ import datetime
 import errno
 import hashlib
 import hmac
+import html
 import json
 import math
 import mimetypes
@@ -40,7 +41,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-30 mk1"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-31"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1510,7 +1511,7 @@ def ha_view(states, v):
 # with every tool turned off for API requests is used: a question from here can get an answer, never run anything.
 # The address and key are encrypted with secret.key and never go back to a browser.
 AGENT_TOPICS = {"private": "trackers", "language": "study", "fun": "default"}
-AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house|coin", "private")]
+AGENT_KINDS = [(r"language", "language"), (r"\bbook|backlog", "fun"), (r"ledger|\btax|\bpto\b|health|maint|house|coin|travel", "private")]
 AGENT_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
 AGENT_WAIT = int(os.environ.get("AGENT_WAIT", "300"))
 AGENT_SYSTEM = ("You are answering a question from The Keep, the user's private home app. You have no tools here, so answer only from what's below. "
@@ -1911,9 +1912,18 @@ RELAY_RULES = {
     "en.wikipedia.org": re.compile(r"/w/api\.php"),
     "upload.wikimedia.org": re.compile(r"/wikipedia/(commons|en)/[^?#]{1,900}\.(?i:jpe?g|png)"),
     "thumb.wikimedia.org": re.compile(r"/wikipedia/(commons|en)/[^?#]{1,900}\.(?i:jpe?g|png)"),
+    # Places for A Better Travel Tracker: what a shared Apple Maps guide link points to, one place's page by its Apple
+    # number, place search in OpenStreetMap data (Photon), and the map itself (OpenFreeMap)
+    "maps.apple": re.compile(r"/ug/[A-Za-z0-9_\-]{1,80}"),
+    "maps.apple.com": re.compile(r"/place"),
+    "photon.komoot.io": re.compile(r"/(api/?|reverse)"),
+    "tiles.openfreemap.org": re.compile(
+        r"/(planet|planet/[0-9]{8}_[0-9]{6}_pt/\d{1,2}/\d{1,7}/\d{1,7}\.pbf|fonts/Noto%20Sans%20(Regular|Bold)/\d{1,5}-\d{1,5}\.pbf)"),
 }
 RELAY_IMAGE_HOSTS = {"upload.wikimedia.org", "thumb.wikimedia.org"}   # answered as {"type", "data"}, data in base64
 RELAY_AUTH_HOSTS = {"www.steamgriddb.com"}   # the only service that may receive a key in a header
+RELAY_NO_QUERY = {"maps.apple", "tiles.openfreemap.org"}
+APPLE_PLACE = re.compile(r"place-id=I[0-9A-F]{16}")
 RELAY_MAX_BYTES = 8 << 20
 RELAY_PER_MIN = int(os.environ.get("RELAY_PER_MIN", "600"))
 _relay_lock = threading.Lock()
@@ -1928,6 +1938,10 @@ def relay_check_url(url):
     rule = RELAY_RULES.get((u.hostname or "").lower())
     if (u.scheme != "https" or not rule or u.username or u.password or u.port not in (None, 443)
             or not rule.fullmatch(u.path) or len(url) > 4000 or u.fragment):
+        return None
+    if u.hostname.lower() in RELAY_NO_QUERY and u.query:
+        return None
+    if u.hostname.lower() == "maps.apple.com" and not APPLE_PLACE.fullmatch(u.query):
         return None
     if u.hostname.lower() == "en.wikipedia.org" and urllib.parse.parse_qs(u.query).get("action") != ["query"]:
         return None
@@ -1946,7 +1960,148 @@ def relay_allowed(uid):
         return True
 
 
+KEEP_AGENT = "TheKeep/%s (https://github.com/SeanwithanAI/The-Keep; self-hosted)" % VERSION.replace(" ", "-")
+MAP_DIR = os.path.join(DATA_DIR, "mapcache")   # pieces of the map already fetched. Safe to delete at any time
+MAP_CACHE_MAX = int(os.environ.get("MAP_CACHE_MB", "150")) << 20
+_map_lock = threading.Lock()
+_map_puts = [0]
+
+
+class _StayPut(urllib.request.HTTPRedirectHandler):   # report where an address leads instead of going there
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def travel_get(url, accept="*/*", lang=None):
+    """One request for the Travel section, never following a redirect. -> (status, headers, body)"""
+    headers = {"User-Agent": KEEP_AGENT, "Accept": accept}
+    if lang:
+        headers["Accept-Language"] = lang
+    try:
+        with urllib.request.build_opener(_StayPut).open(urllib.request.Request(url, headers=headers), timeout=20) as r:
+            return r.status, r.headers, r.read(RELAY_MAX_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, b""
+
+
+def guide_link(url):
+    """A short maps.apple/ug/ link -> the long address it leads to, which holds the places themselves."""
+    code, headers, _ = travel_get(url)
+    to = headers.get("Location") or ""
+    try:
+        u = urllib.parse.urlsplit(to)
+        ok = code in (301, 302, 303, 307, 308) and u.scheme == "https" and u.hostname in ("maps.apple.com", "guides.apple.com")
+    except ValueError:
+        ok = False
+    if not ok:
+        if code in (404, 410):
+            return 404, {"error": "Apple doesn't know that guide link. Copy it from the guide again."}
+        return 502, {"error": "Apple didn't say where that guide link leads (HTTP %d)." % code}
+    return 200, {"to": to}
+
+
+def apple_place(text):
+    """Name, coordinates, address and kind of place from a place's public Apple Maps page. None if the page has no place."""
+    def meta(prop):
+        m = re.search(r'<meta property="%s" content="([^"]*)"' % re.escape(prop), text)
+        return html.unescape(m.group(1)).strip() if m else ""
+
+    def after(key):       # the first value stored under a name in the page's own data
+        i = text.find('"%s":' % key)
+        try:
+            return json.JSONDecoder().raw_decode(text, i + len(key) + 3)[0] if i >= 0 else None
+        except ValueError:
+            return None
+    try:
+        lat, lon = float(meta("place:location:latitude")), float(meta("place:location:longitude"))
+    except ValueError:
+        return None
+    if not meta("og:title") or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    a, lines, local, kind = after("structuredAddress"), after("formattedAddressLines"), after("secondaryName"), after("mapsCategoryId")
+    a = a if isinstance(a, dict) else {}
+    lines = [x for x in lines if isinstance(x, str)] if isinstance(lines, list) else []
+    word = lambda v: v[:200] if isinstance(v, str) else ""
+    return {"name": meta("og:title")[:200], "local": word(local.get("stringValue")) if isinstance(local, dict) else "",
+            "lat": lat, "lon": lon, "address": ", ".join(lines)[:400], "region": word(a.get("administrativeArea")),
+            "city": word(a.get("locality")), "code": word(a.get("countryCode")), "category": word(kind)}
+
+
+def map_trim():
+    """Keep the saved map pieces under their limit, dropping the ones unused the longest."""
+    files = []
+    for e in os.scandir(MAP_DIR):
+        st = e.stat()
+        files.append((st.st_mtime, st.st_size, e.path))
+    total = sum(f[1] for f in files)
+    for _, size, path in sorted(files):
+        if total <= MAP_CACHE_MAX * 0.8:
+            break
+        os.remove(path)
+        total -= size
+
+
+def map_piece(url):
+    """A piece of the map or its lettering, from the saved copies when it's there. -> (status, bytes)"""
+    path = os.path.join(MAP_DIR, hashlib.sha256(url.encode()).hexdigest())
+    try:
+        with open(path, "rb") as f:
+            raw = f.read()
+        os.utime(path)
+        return 200, raw
+    except OSError:
+        pass
+    code, _, raw = travel_get(url)
+    if code == 204 or (code == 200 and not raw):      # an empty piece, such as open sea
+        code, raw = 200, b""
+    if code != 200 or len(raw) > RELAY_MAX_BYTES:
+        return (code if code >= 400 else 502), b""
+    if MAP_CACHE_MAX > 0:
+        try:                                          # a full disk must not stop the map from showing
+            with _map_lock:
+                os.makedirs(MAP_DIR, exist_ok=True)
+                tmp = path + ".part"
+                with open(tmp, "wb") as f:
+                    f.write(raw)
+                os.replace(tmp, path)
+                _map_puts[0] += 1
+                if _map_puts[0] % 200 == 1:
+                    map_trim()
+        except OSError:
+            pass
+    return 200, raw
+
+
+def travel_fetch(url):
+    """The Travel section's services, each answered as JSON."""
+    u = urllib.parse.urlsplit(url)
+    try:
+        if u.hostname == "maps.apple":
+            return guide_link(url)
+        if u.hostname == "maps.apple.com":
+            code, _, raw = travel_get(url, "text/html", "en-US,en;q=0.9")
+            if code != 200:
+                return code if code >= 400 else 502, {"error": "Apple Maps answered with HTTP %d." % code}
+            d = apple_place(raw.decode("utf-8", "replace"))
+            return (200, d) if d else (502, {"error": "Apple's page for that place couldn't be read."})
+        if u.path.endswith(".pbf"):
+            code, raw = map_piece(url)
+            return code, ({"data": base64.b64encode(raw).decode("ascii")} if code == 200 else {"error": "That piece of the map didn't load."})
+        code, _, raw = travel_get(url, "application/json")
+        d = json.loads(raw.decode("utf-8")) if code == 200 and len(raw) <= RELAY_MAX_BYTES else None
+        return (200, d) if isinstance(d, dict) else (code if code >= 400 else 502, {"error": "That service answered with HTTP %d." % code})
+    except ValueError:
+        return 502, {"error": "That service sent back something unexpected."}
+    except OSError:       # no connection, timed out, or couldn't be found
+        return 502, {"error": "Couldn't reach that service from your server."}
+
+
+TRAVEL_HOSTS = {"maps.apple", "maps.apple.com", "photon.komoot.io", "tiles.openfreemap.org"}
+
+
 def relay_fetch(url, auth=None):
+    if urllib.parse.urlsplit(url).hostname in TRAVEL_HOSTS:
+        return travel_fetch(url)
     headers = {"User-Agent": "PageVault/%s (self-hosted)" % VERSION, "Accept": "application/json"}
     if auth:
         headers["Authorization"] = "Bearer " + auth

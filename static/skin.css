@@ -14,8 +14,8 @@ html[data-keep] header .brand, html[data-keep] nav.side > .brand, html[data-keep
 /* each section wears its area's color. House and Cars keep the amber above. Same values as --a-* in home.css */
 html[data-keep][data-theme]:is([data-sec=ledger], [data-sec=tax]) { --accent: #13704f; --accent2: #106044; --accent-soft: #dbe8e3; --tint: rgba(19,112,79,.13); --ontint: #0d4e37; }
 html[data-keep][data-theme=dark]:is([data-sec=ledger], [data-sec=tax]) { --accent: #62cfa0; --accent2: #62cfa0; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #223b35; --tint: rgba(98,207,160,.16); --ontint: #a9e5cb; }
-html[data-keep][data-theme]:is([data-sec=pto]) { --accent: #1f62ad; --accent2: #1b5495; --accent-soft: #dce6f0; --tint: rgba(31,98,173,.13); --ontint: #164579; }
-html[data-keep][data-theme=dark]:is([data-sec=pto]) { --accent: #7db9f7; --accent2: #7db9f7; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #273745; --tint: rgba(125,185,247,.16); --ontint: #b8d8fb; }
+html[data-keep][data-theme]:is([data-sec=pto], [data-sec=travel]) { --accent: #1f62ad; --accent2: #1b5495; --accent-soft: #dce6f0; --tint: rgba(31,98,173,.13); --ontint: #164579; }
+html[data-keep][data-theme=dark]:is([data-sec=pto], [data-sec=travel]) { --accent: #7db9f7; --accent2: #7db9f7; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #273745; --tint: rgba(125,185,247,.16); --ontint: #b8d8fb; }
 html[data-keep][data-theme]:is([data-sec=health], [data-sec=language]) { --accent: #a82f68; --accent2: #902859; --accent-soft: #efdfe6; --tint: rgba(168,47,104,.13); --ontint: #762149; }
 html[data-keep][data-theme=dark]:is([data-sec=health], [data-sec=language]) { --accent: #f590b5; --accent2: #f590b5; --on-accent: #0d1214; --accent-ink: #0d1214; --accent-soft: #3c3039; --tint: rgba(245,144,181,.16); --ontint: #fac2d6; }
 html[data-keep][data-theme][data-sec=coin] { --accent: #0b6b78; --accent2: #095a65; --accent-soft: #d9e7e9; --tint: rgba(11,107,120,.13); --ontint: #084b54; }
