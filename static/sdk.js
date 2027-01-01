@@ -39,6 +39,8 @@
  *       .status() / .connect(key) / .disconnect() -> {connected, source, left, limit, renews}
  *       .flights({from, to, out, back}) / .hotels({where, in, out, adults}) -> {at, saved, source, rows}
  *       .calendar({from, to, start, end, nights}) / .explore({from, country, out, back}) -> the same
+ *       .awards.status() / .connect(key) / .disconnect() / .find({from, to, start, end, cabin}) -> award seats from seats.aero
+ *       .alerts.list() / .save({...}) / .remove(id) / .seen(id) / .check(id) -> {alerts:[...]}, checked by the server
  *   PageStore.user             -> signed-in username (or null)
  *   PageStore.ready            -> already-resolved Promise (data is preloaded)
  */
@@ -355,7 +357,20 @@
         flights: function (q) { return rpc(cfg.prices, { a: "flights", from: q.from, to: q.to, out: q.out, back: q.back }, 90000); },
         calendar: function (q) { return rpc(cfg.prices, { a: "calendar", from: q.from, to: q.to, start: q.start, end: q.end, nights: q.nights }, 90000); },
         explore: function (q) { return rpc(cfg.prices, { a: "explore", from: q.from, country: q.country, out: q.out, back: q.back }, 90000); },
-        hotels: function (q) { return rpc(cfg.prices, { a: "hotels", where: q.where, "in": q["in"], out: q.out, adults: q.adults }, 90000); }
+        hotels: function (q) { return rpc(cfg.prices, { a: "hotels", where: q.where, "in": q["in"], out: q.out, adults: q.adults }, 90000); },
+        awards: {
+          status: function () { return rpc(cfg.prices, { a: "award-status" }); },
+          connect: function (key) { return rpc(cfg.prices, { a: "award-connect", key: key }, 60000); },
+          disconnect: function () { return rpc(cfg.prices, { a: "award-disconnect" }); },
+          find: function (q) { return rpc(cfg.prices, { a: "awards", from: q.from, to: q.to, start: q.start, end: q.end, cabin: q.cabin }, 60000); }
+        },
+        alerts: {
+          list: function () { return rpc(cfg.prices, { a: "alerts" }); },
+          save: function (v) { return rpc(cfg.prices, Object.assign({}, v, { a: "alert-save" }), 120000); },
+          remove: function (id) { return rpc(cfg.prices, { a: "alert-remove", id: id }); },
+          seen: function (id) { return rpc(cfg.prices, { a: "alert-seen", id: id }); },
+          check: function (id) { return rpc(cfg.prices, { a: "alert-check", id: id }, 120000); }
+        }
       } : null,
       user: cfg.user || null,
       page: cfg.page || null

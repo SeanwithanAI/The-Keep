@@ -41,7 +41,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-31 mk4"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-31 mk5"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -192,6 +192,13 @@ CREATE TABLE IF NOT EXISTS price_links(
 CREATE TABLE IF NOT EXISTS price_cache(
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   k TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(user_id, k));
+CREATE TABLE IF NOT EXISTS award_links(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enc TEXT NOT NULL, created INTEGER NOT NULL, calls INTEGER, calls_at INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS price_alerts(
+  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  v TEXT NOT NULL, st TEXT NOT NULL DEFAULT '{}', next INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS bank_links(
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   enc TEXT NOT NULL, created INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0, calls TEXT NOT NULL DEFAULT '[]');
@@ -1994,9 +2001,9 @@ class _StayPut(urllib.request.HTTPRedirectHandler):   # report where an address 
         return None
 
 
-def travel_get(url, accept="*/*", lang=None, wait=20):
+def travel_get(url, accept="*/*", lang=None, wait=20, extra=None):
     """One request for the Travel section, never following a redirect. -> (status, headers, body)"""
-    headers = {"User-Agent": KEEP_AGENT, "Accept": accept}
+    headers = {"User-Agent": KEEP_AGENT, "Accept": accept, **(extra or {})}
     if lang:
         headers["Accept-Language"] = lang
     try:
@@ -2290,7 +2297,7 @@ def serp_account(key):
 def serp_flights(key, q):
     d = serp_get("/search.json", {"engine": "google_flights", "type": "1", "departure_id": q["from"], "arrival_id": q["to"],
                                   "outbound_date": q["out"], "return_date": q["back"], "adults": "1", "currency": "USD",
-                                  "hl": "en", "gl": "us", "api_key": key})
+                                  "hl": "en", "gl": "us", "api_key": key, **({"travel_class": CABINS[q["cabin"]][1]} if q.get("cabin") else {})})
     out = []
     for x in serp_rows(d, ("best_flights", "other_flights")):
         legs = [f for f in x.get("flights") or [] if isinstance(f, dict)]
@@ -2407,12 +2414,268 @@ def price_question(d):
             if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 60:
                 raise HTTPError(400, "Set how many days the trip is.")
             return kind, {"from": ends[0], "to": ends[1], "start": a.isoformat(), "end": b.isoformat(), "nights": n}
-        return "flights", {"from": ends[0], "to": ends[1], "out": a.isoformat(), "back": b.isoformat()}
+        cabin = d.get("cabin") or "economy"
+        if cabin not in CABINS:
+            raise HTTPError(400, "Pick a cabin.")
+        return "flights", {"from": ends[0], "to": ends[1], "out": a.isoformat(), "back": b.isoformat(), **({"cabin": cabin} if cabin != "economy" else {})}
     where = re.sub(r"\s+", " ", str(d.get("where") or "")).strip()[:120]
     if not where:
         raise HTTPError(400, "That stop needs a city first.")
     adults = d.get("adults") if isinstance(d.get("adults"), int) else 2
     return "hotels", {"where": where, "in": a.isoformat(), "out": b.isoformat(), "adults": max(1, min(6, adults))}
+
+
+# ---- award flights: seats.aero. Needs a Pro account with API access. Results are ones it saw earlier, never live
+SEATS = os.environ.get("SEATS_URL", "https://seats.aero/partnerapi").rstrip("/")
+CABINS = {"economy": ("Y", "1"), "premium": ("W", "2"), "business": ("J", "3"), "first": ("F", "4")}      # seats.aero's letter, Google Flights' number
+
+
+def seats_get(key, params):
+    """One seats.aero search -> (rows, calls left today or None). The key goes in a header, and its own error text is never passed on."""
+    try:
+        code, headers, raw = travel_get(SEATS + "/search?" + urllib.parse.urlencode(params), "application/json", wait=45, extra={"Partner-Authorization": key})
+        d = json.loads(raw.decode("utf-8")) if code == 200 else {}
+    except (OSError, ValueError):
+        raise HTTPError(502, "Couldn't reach seats.aero from your server. Nothing was changed.") from None
+    left = str((headers.get("X-RateLimit-Remaining") if headers else "") or "")
+    if code in (401, 403):
+        raise HTTPError(409, "seats.aero didn't accept the key. Check it, and that your Pro account has an API tab in its settings. Not every account does.")
+    if code == 429:
+        raise HTTPError(429, "You've used today's seats.aero calls. They come back at midnight UTC.")
+    if code != 200 or not isinstance(d, dict) or not isinstance(d.get("data"), list):
+        raise HTTPError(502, "seats.aero answered with HTTP %d. Nothing was changed." % code)
+    return [x for x in d["data"] if isinstance(x, dict)], (int(left) if left.isdigit() else None)
+
+
+def _count(v):
+    """A count that arrives as 12500 or "12500". Anything else, or zero, is None: seats.aero uses 0 for "not known"."""
+    n = int(v) if isinstance(v, str) and v.isdigit() else v
+    return int(n) if _num(n) else None
+
+
+def _when(v):
+    try:
+        return int(datetime.datetime.fromisoformat(re.sub(r"(\.\d+)?Z$", "+00:00", str(v))).timestamp())
+    except ValueError:
+        return 0
+
+
+def seats_awards(key, q):
+    """-> (rows, calls left). One way, for one person. seats, tax and stops are None when the program doesn't say."""
+    found, left = seats_get(key, {"origin_airport": q["from"], "destination_airport": q["to"], "start_date": q["start"], "end_date": q["end"],
+                                  "cabins": q["cabin"], "order_by": "lowest_mileage", "take": "100", "include_trips": "true", "minify_trips": "true"})
+    c, out = CABINS[q["cabin"]][0], []
+    for x in found:
+        route = x.get("Route") if isinstance(x.get("Route"), dict) else {}
+        base = {"date": str(x.get("Date") or "")[:10], "program": str(x.get("Source") or route.get("Source") or "")[:30], "at": _when(x.get("UpdatedAt"))}
+        if x.get(c + "Available") is not True or not q["start"] <= base["date"] <= q["end"] or not base["program"] or not base["at"]:
+            continue
+        trips = [t for t in (x.get("AvailabilityTrips") if isinstance(x.get("AvailabilityTrips"), list) else [])
+                 if isinstance(t, dict) and str(t.get("Cabin") or "").startswith(q["cabin"]) and _count(t.get("MileageCost"))]
+        for t in sorted(trips, key=lambda t: _count(t["MileageCost"]))[:4]:
+            cur = str(t.get("TaxesCurrency") or "")
+            tax = _count(t.get("TotalTaxes")) if re.fullmatch(r"[A-Z]{3}", cur) else None        # no currency: the number can't be trusted
+            out.append({**base, "miles": _count(t["MileageCost"]), "seats": _count(t.get("RemainingSeats")), "stops": t["Stops"] if isinstance(t.get("Stops"), int) else None,
+                        "mins": _count(t.get("TotalDuration")), "by": str(t.get("Carriers") or x.get(c + "Airlines") or "")[:60], "tax": tax, "cur": cur if tax else ""})
+        if not trips and _count(x.get(c + "MileageCost")):
+            out.append({**base, "miles": _count(x[c + "MileageCost"]), "seats": _count(x.get(c + "RemainingSeats")), "stops": 0 if x.get(c + "Direct") is True else None,
+                        "mins": None, "by": str(x.get(c + "Airlines") or "")[:60], "tax": None, "cur": ""})
+    return sorted(out, key=lambda r: (r["miles"], -r["at"]))[:60], left
+
+
+def award_question(d):
+    try:
+        a, b = (datetime.date.fromisoformat(str(d.get(k) or "")) for k in ("start", "end"))
+    except ValueError:
+        raise HTTPError(400, "Set the trip's dates first.")
+    if a < datetime.date.today() - datetime.timedelta(days=1) or not 0 <= (b - a).days <= 7:
+        raise HTTPError(400, "Those dates don't work for an award search.")
+    f, t = str(d.get("from") or ""), str(d.get("to") or "")
+    if not re.fullmatch(r"[A-Z]{3}", f) or not re.fullmatch(r"[A-Z]{3}", t) or f == t:
+        raise HTTPError(400, "Pick two different airports first.")
+    if d.get("cabin") not in CABINS:
+        raise HTTPError(400, "Pick a cabin.")
+    return {"from": f, "to": t, "start": a.isoformat(), "end": b.isoformat(), "cabin": d["cabin"]}
+
+
+def saved_key(c, uid, table, name):
+    row = c.execute("SELECT enc FROM %s WHERE user_id=?" % table, (uid,)).fetchone()
+    if not row:
+        raise HTTPError(409, "Add a %s key in Travel's price settings first." % name)
+    try:
+        return unseal(row["enc"])
+    except Exception:
+        raise HTTPError(409, "The saved %s key can't be read (secret.key changed). Add it again." % name)
+
+
+def price_ask(c, uid, kind, q, fetch):
+    """The saved answer if the same question was asked in the last 6 hours, else a new one. -> (at, saved, rows)"""
+    k = kind + json.dumps(q, sort_keys=True)
+    with _relay_lock:
+        lock = _price_locks.setdefault(uid, threading.Lock())
+    with lock:                             # the same question asked twice at once uses one search
+        hit = c.execute("SELECT at, body FROM price_cache WHERE user_id=? AND k=?", (uid, k)).fetchone()
+        if hit and hit["at"] > now() - PRICE_REUSE:
+            return hit["at"], True, json.loads(hit["body"])
+        rows, at = fetch(), now()
+        if rows:
+            c.execute("INSERT INTO price_cache(user_id, k, at, body) VALUES(?,?,?,?) "
+                      "ON CONFLICT(user_id, k) DO UPDATE SET at=excluded.at, body=excluded.body", (uid, k, at, json.dumps(rows)))
+        c.execute("DELETE FROM price_cache WHERE at<?", (now() - PRICE_KEEP,))
+        c.commit()
+    return at, False, rows
+
+
+def award_ask(c, uid, q):
+    key = saved_key(c, uid, "award_links", "seats.aero")
+
+    def fetch():
+        rows, left = seats_awards(key, q)
+        c.execute("UPDATE award_links SET calls=?, calls_at=? WHERE user_id=?", (left, now(), uid))
+        return rows
+    return price_ask(c, uid, "awards", q, fetch)
+
+
+def award_view(c, uid):
+    r = c.execute("SELECT calls, calls_at FROM award_links WHERE user_id=?", (uid,)).fetchone()
+    today = now() // 86400 * 86400             # the daily allowance starts again at midnight UTC
+    return {"connected": bool(r), "left": r["calls"] if r and r["calls_at"] >= today else None}
+
+
+# ---- price alerts. The server checks them itself, so Travel doesn't have to be open. A hit shows in Travel and on Home
+ALERTS_MAX, ALERT_KEEP_SEARCHES, ALERT_FRESH = 20, 20, 3 * 86400       # searches never spent on alerts; oldest award result that counts
+ALERT_TICK = int(os.environ.get("ALERT_TICK", "300"))
+HOME_ALERTS = "home-travel-alerts"
+
+
+def alert_step(st, limit, val, say, t):
+    """What one check changes. Tells the person when the price first reaches the limit, and again only if it drops another 5%.
+    It can tell them afresh once the price has been more than 5% over the limit, so a price hovering at the limit isn't news every day."""
+    st = {**st, "at": t, "val": val, "say": say, "err": ""}
+    hit, told = st.get("hit"), st.get("told")
+    if val is None:
+        if hit:
+            st["hit"] = {**hit, "gone": True}
+    elif val <= limit:
+        if told is None or val <= told * .95:
+            st.update(told=val, hit={"at": t, "val": val, "say": say, "seen": False, "gone": False})
+        elif hit and not hit.get("seen"):
+            st["hit"] = {**hit, "val": val, "say": say, "gone": False}
+    elif val > limit * 1.05:
+        st.update(told=None, hit=None)
+    elif hit:
+        st["hit"] = {**hit, "gone": True}
+    return st
+
+
+def alert_price(c, uid, v):
+    """-> (price or points for one person's round trip, or None when nothing was found, and what it was)"""
+    if v["kind"] == "cash":
+        key, src = saved_key(c, uid, "price_links", "SerpApi"), PRICE_SOURCES["serpapi"]
+        left = src["account"](key)["left"]
+        if left is not None and left <= ALERT_KEEP_SEARCHES:
+            raise HTTPError(429, "Paused: you have %d searches left, and alerts don't use the last %d." % (left, ALERT_KEEP_SEARCHES))
+        kind, q = price_question({"a": "flights", **{k: v[k] for k in ("from", "to", "out", "back", "cabin")}})
+        rows = price_ask(c, uid, kind, q, lambda: src[kind](key, q))[2]
+        best = min(rows, key=lambda r: r["usd"]) if rows else None
+        return (best["usd"], best["name"]) if best else (None, "")
+    total, names = 0, []
+    for a, b, d in ((v["from"], v["to"], v["out"]), (v["to"], v["from"], v["back"])):
+        rows = award_ask(c, uid, award_question({"from": a, "to": b, "start": d, "end": d, "cabin": v["cabin"]}))[2]
+        ok = [r for r in rows if r["at"] > now() - ALERT_FRESH and (r["seats"] is None or r["seats"] >= v["people"])]
+        if not ok:
+            return None, ""
+        total, names = total + ok[0]["miles"], names + [ok[0]["program"]]
+    return total, " out, ".join(names) + " back" if names[0] != names[1] else names[0]
+
+
+def alert_clean(d):
+    kind, every, limit, off = d.get("kind"), d.get("every"), _num(d.get("max")), d.get("off")
+    if kind not in ("cash", "points") or every not in (1, 3, 7) or d.get("cabin") not in CABINS:
+        raise HTTPError(400, "That alert is missing something.")
+    if not limit or limit > (100000 if kind == "cash" else 10000000):
+        raise HTTPError(400, "Type the most you'd pay, above zero.")
+    q = price_question({**{k: d.get(k) for k in ("from", "to", "out", "back", "cabin")}, "a": "flights"})[1]
+    if "," in q["from"]:
+        raise HTTPError(400, "An alert watches one departure airport.")
+    return {"trip": str(d.get("trip") or "")[:40], "kind": kind, **q, "cabin": d["cabin"], "max": limit, "every": every,
+            "people": d["people"] if isinstance(d.get("people"), int) and 1 <= d["people"] <= 12 else 1,
+            "off": off if isinstance(off, int) and abs(off) <= 840 else 0}
+
+
+def alert_over(v, t=None):
+    return v["out"] < time.strftime("%Y-%m-%d", time.gmtime((t or now()) + v["off"] * 60))
+
+
+def alerts_home(c, uid):
+    """Puts hits nobody has dismissed on Home's to-do list, and takes the rest off."""
+    todos, page = [], None
+    for r in c.execute("SELECT id, page_id, v, st FROM price_alerts WHERE user_id=? ORDER BY id", (uid,)).fetchall():
+        v, hit = json.loads(r["v"]), json.loads(r["st"]).get("hit")
+        if hit and not hit["seen"] and not hit["gone"] and not alert_over(v):
+            n = ("$%s" if v["kind"] == "cash" else "%s points") % format(round(hit["val"]), ",")
+            todos.append({"id": "alert-" + r["id"], "title": "Flight alert: %s to %s is %s a person" % (v["from"], v["to"], n),
+                          "due": time.strftime("%Y-%m-%d", time.gmtime(hit["at"] + v["off"] * 60))})
+            page = r["page_id"]
+    if todos:
+        c.execute("INSERT INTO user_links(user_id, name, v, updated, from_page) VALUES(?,?,?,?,?) "
+                  "ON CONFLICT(user_id, name) DO UPDATE SET v=excluded.v, updated=excluded.updated, from_page=excluded.from_page",
+                  (uid, HOME_ALERTS, json.dumps({"kind": "home-summary", "v": 1, "items": [], "todos": todos}), now(), page))
+    else:
+        c.execute("DELETE FROM user_links WHERE user_id=? AND name=?", (uid, HOME_ALERTS))
+    c.commit()
+
+
+def alert_check(c, r):
+    """Checks one alert and saves what it found, unless the person changed or removed it meanwhile."""
+    v, st, t = json.loads(r["v"]), json.loads(r["st"]), now()
+    wait = v["every"] * 86400
+    try:
+        st = alert_step(st, v["max"], *alert_price(c, r["user_id"], v), t)
+    except HTTPError as e:
+        st, wait = {**st, "tried": t, "err": e.msg}, 43200 if e.code == 429 else 21600
+    fresh = c.execute("SELECT st FROM price_alerts WHERE id=? AND v=?", (r["id"], r["v"])).fetchone()
+    if fresh and st.get("hit") and (json.loads(fresh["st"]).get("hit") or {}).get("at") == st["hit"]["at"]:
+        st["hit"]["seen"] = json.loads(fresh["st"])["hit"]["seen"]              # dismissed while this check was running
+    c.execute("UPDATE price_alerts SET st=?, next=? WHERE id=? AND v=?", (json.dumps(st), t + wait, r["id"], r["v"]))
+    c.commit()
+    alerts_home(c, r["user_id"])
+
+
+def alerts_view(c, uid):
+    out = []
+    for r in c.execute("SELECT id, v, st, next FROM price_alerts WHERE user_id=? ORDER BY rowid", (uid,)).fetchall():
+        v, st = json.loads(r["v"]), json.loads(r["st"])
+        out.append({"id": r["id"], **v, "next": r["next"], "over": alert_over(v), **{k: st.get(k) for k in ("at", "val", "say", "err", "hit")}})
+    return {"alerts": out}
+
+
+def alerts_due(c):
+    for r in c.execute("SELECT * FROM price_alerts WHERE next<=? ORDER BY next LIMIT 20", (now(),)).fetchall():
+        v = json.loads(r["v"])
+        if alert_over(v, now() - 30 * 86400):
+            c.execute("DELETE FROM price_alerts WHERE id=?", (r["id"],))
+            c.commit()
+        elif alert_over(v):
+            c.execute("UPDATE price_alerts SET next=? WHERE id=?", (now() + 86400, r["id"]))
+            c.commit()
+            alerts_home(c, r["user_id"])
+        else:
+            alert_check(c, r)
+
+
+def alert_loop():
+    while True:
+        time.sleep(ALERT_TICK)
+        c = None
+        try:
+            c = db()
+            alerts_due(c)
+        except Exception as e:
+            print("Checking price alerts failed: %s" % type(e).__name__, flush=True)
+        finally:
+            if c:
+                c.close()
 
 
 def bank_split(access):
@@ -3262,6 +3525,56 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("DELETE FROM price_cache WHERE user_id=?", (uid,))
             c.commit()
             return self.send_json({"connected": False})
+        if a == "award-status":
+            return self.send_json(award_view(c, uid))
+        if a == "award-connect":
+            key = str(d.get("key") or "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{12,200}", key):
+                raise HTTPError(400, "That doesn't look like a seats.aero key. Copy the whole key from the API tab of your seats.aero settings.")
+            soon = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+            left = seats_get(key, {"origin_airport": "JFK", "destination_airport": "LHR", "start_date": soon, "end_date": soon, "take": "10"})[1]     # refuses a wrong key
+            c.execute("INSERT INTO award_links(user_id, enc, created, calls, calls_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
+                      "enc=excluded.enc, created=excluded.created, calls=excluded.calls, calls_at=excluded.calls_at", (uid, seal(key), now(), left, now()))
+            c.commit()
+            return self.send_json(award_view(c, uid))
+        if a == "award-disconnect":
+            c.execute("DELETE FROM award_links WHERE user_id=?", (uid,))
+            c.execute("DELETE FROM price_cache WHERE user_id=? AND k LIKE 'awards%'", (uid,))
+            c.commit()
+            return self.send_json(award_view(c, uid))
+        if a == "awards":
+            at, saved, rows = award_ask(c, uid, award_question(d))
+            return self.send_json({"at": at, "saved": saved, "source": "seats.aero", "rows": rows, **award_view(c, uid)})
+        if a == "alerts":
+            return self.send_json(alerts_view(c, uid))
+        if a in ("alert-save", "alert-remove", "alert-seen", "alert-check"):
+            aid = str(d.get("id") or "")
+            row = c.execute("SELECT * FROM price_alerts WHERE id=? AND user_id=?", (aid, uid)).fetchone()
+            if aid and not row:
+                raise HTTPError(404, "That alert isn't there any more.")
+            if a == "alert-save":
+                v = alert_clean(d)
+                saved_key(c, uid, *(("price_links", "SerpApi") if v["kind"] == "cash" else ("award_links", "seats.aero")))
+                if not row and c.execute("SELECT COUNT(*) FROM price_alerts WHERE user_id=?", (uid,)).fetchone()[0] >= ALERTS_MAX:
+                    raise HTTPError(400, "You have %d alerts, which is the most. Remove one first." % ALERTS_MAX)
+                aid = aid or secrets.token_hex(8)
+                c.execute("INSERT INTO price_alerts(id, user_id, page_id, v, st, next) VALUES(?,?,?,?,'{}',?) "
+                          "ON CONFLICT(id) DO UPDATE SET v=excluded.v, st='{}', next=excluded.next, page_id=excluded.page_id", (aid, uid, page["id"], json.dumps(v), now()))
+            elif not row:
+                raise HTTPError(404, "That alert isn't there any more.")
+            elif a == "alert-remove":
+                c.execute("DELETE FROM price_alerts WHERE id=?", (aid,))
+            elif a == "alert-seen":
+                st = json.loads(row["st"])
+                if st.get("hit"):
+                    st["hit"]["seen"] = True
+                    c.execute("UPDATE price_alerts SET st=? WHERE id=?", (json.dumps(st), aid))
+            c.commit()
+            if a in ("alert-save", "alert-check") and not alert_over(json.loads((row or {"v": '{"out":"9","off":0}'})["v"]) if a == "alert-check" else v):
+                alert_check(c, c.execute("SELECT * FROM price_alerts WHERE id=?", (aid,)).fetchone())
+            else:
+                alerts_home(c, uid)
+            return self.send_json({**alerts_view(c, uid), "id": aid})
         if a not in ("status", "flights", "hotels", "calendar", "explore"):
             raise HTTPError(400, "Unknown request")
         row = c.execute("SELECT enc FROM price_links WHERE user_id=?", (uid,)).fetchone()
@@ -3279,20 +3592,8 @@ class Handler(BaseHTTPRequestHandler):
             except HTTPError as e:
                 return self.send_json({"connected": True, "source": src["name"], "left": None, "limit": None, "renews": "", "error": e.msg})
         kind, q = price_question(d)
-        k = kind + json.dumps(q, sort_keys=True)
-        with _relay_lock:
-            lock = _price_locks.setdefault(uid, threading.Lock())
-        with lock:                             # the same question asked twice at once uses one search
-            hit = c.execute("SELECT at, body FROM price_cache WHERE user_id=? AND k=?", (uid, k)).fetchone()
-            if hit and hit["at"] > now() - PRICE_REUSE:
-                return self.send_json({"at": hit["at"], "saved": True, "source": src["name"], "rows": json.loads(hit["body"])})
-            rows, at = src[kind](key, q), now()
-            if rows:
-                c.execute("INSERT INTO price_cache(user_id, k, at, body) VALUES(?,?,?,?) "
-                          "ON CONFLICT(user_id, k) DO UPDATE SET at=excluded.at, body=excluded.body", (uid, k, at, json.dumps(rows)))
-            c.execute("DELETE FROM price_cache WHERE at<?", (now() - PRICE_KEEP,))
-            c.commit()
-        return self.send_json({"at": at, "saved": False, "source": src["name"], "rows": rows})
+        at, saved, rows = price_ask(c, uid, kind, q, lambda: src[kind](key, q))
+        return self.send_json({"at": at, "saved": saved, "source": src["name"], "rows": rows})
 
     def route_bank(self, method, tok):
         got = self.app_message(method, tok)
@@ -4469,6 +4770,7 @@ def main():
     httpd.daemon_threads = True
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=agent_loop, daemon=True).start()
+    threading.Thread(target=alert_loop, daemon=True).start()
     print("PageVault %s listening on http://%s:%d  (data in %s)" % (VERSION, HOST, PORT, DATA_DIR), flush=True)
     try:
         httpd.serve_forever()
