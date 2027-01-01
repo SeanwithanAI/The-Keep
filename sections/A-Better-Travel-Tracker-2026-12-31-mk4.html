@@ -49,6 +49,9 @@ dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
 .cands { margin-top: 8px; } .cands li + li { margin-top: 6px; } .cands button { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--field); border-radius: 8px; padding: 8px 11px; cursor: pointer; min-height: 44px; } .cands button:hover { border-color: var(--accent); } .cands b, .cands span { display: block; overflow-wrap: anywhere; } .cands b { font-weight: 600; } .cands span { font-size: 13px; }
 .tally { display: flex; flex-wrap: wrap; gap: 8px 30px; margin: 10px 0 0; } .tally dt { font-size: 13px; color: var(--muted); } .tally dd { margin: 0; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; } #tally details { margin-top: 8px; } #gForm textarea { margin: 12px 0 6px; } #gForm p { margin-bottom: 6px; } .where { display: block; margin-top: 14px; max-width: 460px; } .where input { margin-top: 4px; } .coords { display: block; margin-top: 10px; } .hid { position: absolute; opacity: 0; width: 1px !important; height: 1px; } label.btn { position: relative; } label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; } .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--warn); color: var(--bg); font-size: 11.5px; line-height: 18px; text-align: center; font-weight: 600; }
 .airs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 6px; } .airs label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; } .airs input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); } .form.in { margin-top: 0; } #fStart { margin-top: 12px; } #fErrs { min-height: 1.2em; } #ff .btn.pri { margin-top: 6px; } #fSort { width: auto; }
+.ychk { display: flex; align-items: center; gap: 9px; min-height: 40px; cursor: pointer; } .ychk input, .airs input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); } #yMore summary { cursor: pointer; min-height: 32px; font-weight: 500; } #yErrs { min-height: 1.2em; } #yOut { margin-top: 16px; }
+.strip { margin-top: 18px; } .bars { position: relative; height: 26px; border-radius: 7px; background: var(--field); border: 1px solid var(--line-soft); overflow: hidden; } .bars i { position: absolute; top: 4px; bottom: 4px; border-radius: 3px; } .bars b { position: absolute; bottom: 0; width: 2px; height: 7px; background: var(--muted); } i.got { background: var(--accent); } i.idea { border: 2px solid var(--accent); background: var(--accent-soft); } .bars i.win, .ykey i.win { background: var(--muted); opacity: .5; } .mon { display: grid; grid-template-columns: repeat(12, 1fr); font-size: 12px; color: var(--muted); text-align: center; margin-top: 3px; }
+.ykey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; } .ykey span { display: inline-flex; align-items: center; gap: 6px; } .ykey i { width: 16px; height: 10px; border-radius: 3px; } .ykey b { width: 2px; height: 10px; background: var(--muted); }
 .opts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 14px; } .opts > li { margin: 0; display: flex; flex-direction: column; } .opts > li > .row:last-child { margin-top: auto; padding-top: 12px; } .opt h3 { font-size: 18px; overflow-wrap: anywhere; } .opt .row.sp { align-items: start; } .amt { text-align: right; } .amt .big { display: block; } .fix, .good { margin-top: 8px; font-weight: 600; } .fix { color: var(--warn); } .good { color: var(--up); } .facts { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 10px 0 6px; } .facts dt { font-size: 13px; color: var(--muted); } .facts dd { margin: 0; font-weight: 600; }
 .gap { margin-top: 16px; } .trips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; } .trips > li { padding: 0; margin-bottom: 14px; } .tcard { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; padding: 16px 18px; border-radius: 12px; } .tcard:hover { background: var(--hover); } .tcard > * { display: block; overflow-wrap: anywhere; } .big { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; } .tcard .big { margin-top: 8px; }
 .sum { display: flex; flex-wrap: wrap; gap: 14px 44px; align-items: center; } .sum > div > * { display: block; } .sum .tally { margin: 0; } .sum .tally dd { font-size: 16px; } .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; } .ways button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 12px; text-align: left; cursor: pointer; min-height: 44px; } .ways button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); } .ways button > * { display: block; font-variant-numeric: tabular-nums; } .route { margin-top: 12px; } .route label { width: 150px; } .route label > span { display: block; } .route .link { margin-left: 6px; }
@@ -67,7 +70,7 @@ dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
   #toast { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); width: max-content; }
   .two { grid-template-columns: minmax(0, 1fr); gap: 0; } .form { grid-template-columns: 1fr 1fr; } .tools #find { flex-basis: 100%; } .tools select { flex: 1 1 28%; }
   .costs > li { grid-template-columns: minmax(0, 1fr) auto; } .costs .lt { grid-column: 1 / -1; } .la { padding-top: 26px; } .ways button { padding: 9px 9px; } .sum { gap: 12px; } .sum .tally { gap: 8px 22px; }
-  .leg { padding-left: 62px; } .pset .seg { display: flex; } .pset .seg button { flex: 1; } .btn, .seg button { min-height: 40px !important; } .maplibregl-ctrl-group button { width: 40px; height: 40px; } .srow { flex-wrap: wrap; } .sbody { flex: 1 1 calc(100% - 80px); } .srow .star { margin-left: auto; } .outs { flex-wrap: wrap; justify-content: flex-end; max-width: 104px; } .chip { min-height: 40px; }
+  .leg { padding-left: 62px; } .pset .seg { display: flex; } .pset .seg button { flex: 1; } .btn, .seg button, .form select { min-height: 40px !important; } .maplibregl-ctrl-group button { width: 40px; height: 40px; } .srow { flex-wrap: wrap; } .sbody { flex: 1 1 calc(100% - 80px); } .srow .star { margin-left: auto; } .outs { flex-wrap: wrap; justify-content: flex-end; max-width: 104px; } .chip { min-height: 40px; }
   .split { display: block; } .side { position: static; margin-bottom: 12px; } .mapslot { height: 46dvh; min-height: 260px; } .listcard { max-height: none; }
 }
 @media (pointer: coarse) { input:not([type=checkbox]), select, textarea { font-size: 16px !important; } }
@@ -93,7 +96,7 @@ dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
 <script>
 'use strict';
 document.documentElement.classList.add('js');
-const APP_NAME = 'A Better Travel Tracker', APP_VERSION = '2026-12-31 mk3';   // bump the version with every update
+const APP_NAME = 'A Better Travel Tracker', APP_VERSION = '2026-12-31 mk4';   // bump the version with every update
 /*
 Copyright (c) 2023, MapLibre contributors
 
@@ -446,7 +449,10 @@ const MONEY = {JP:'JPY', KR:'KRW', CN:'CNY', HK:'HKD', TH:'THB', SG:'SGD', MY:'M
 for(const c of 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES MC SM VA AD ME XK'.split(' ')) MONEY[c] = 'EUR';
 const STATES = {}; 'Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,District of Columbia DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,South Carolina SC,South Dakota SD,Tennessee TN,Texas TX,Utah UT,Vermont VT,Virginia VA,Washington WA,West Virginia WV,Wisconsin WI,Wyoming WY'.split(',').forEach(s => { STATES[plain(s.slice(0, -3))] = s.slice(-2); });
 const okDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
-const addDays = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const dayNums = new Map(), dayNames = new Map(), nf = new Intl.NumberFormat('en-US');      // planning a year asks for the same dates thousands of times, and parsing them was most of the wait
+const dayNum = s => { let n = dayNums.get(s); if(n === undefined){ n = Date.parse(s + 'T00:00:00Z') / 864e5; if(dayNums.size > 20000) dayNums.clear(); dayNums.set(s, n); } return n; };
+const dayOf = n => { let s = dayNames.get(n); if(s === undefined){ s = new Date(n * 864e5).toISOString().slice(0, 10); if(dayNames.size > 20000) dayNames.clear(); dayNames.set(n, s); } return s; };
+const addDays = (s, n) => dayOf(dayNum(s) + n), daysBetween = (a, b) => Math.round(dayNum(b) - dayNum(a));
 const price = v => { const n = typeof v === 'string' ? (v.trim() === '' ? NaN : Number(v.replace(/[$¥€£,\s]/g, ''))) : typeof v === 'number' ? v : NaN; return isFinite(n) && n >= 0 && n <= 1e8 ? n : null; };
 const whole = (v, a, b, d) => { const n = v === '' || v == null ? NaN : Math.round(Number(v)); return isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const r2 = n => Math.round(n * 100) / 100;
@@ -498,7 +504,7 @@ function rateFor(s, date, col){     // col 0 lodging per room, 1 meals per perso
 }
 
 /* ---- what a lookup asks, as one string. A looked-up price only counts while its question is still the trip's question ---- */
-const COUNTRY = c => { try{ return new Intl.DisplayNames(['en'], {type:'region'}).of(c); }catch(e){ return c; } };
+const landNames = new Map(), COUNTRY = c => { if(!landNames.has(c)){ let n = c; try{ n = new Intl.DisplayNames(['en'], {type:'region'}).of(c); }catch(e){} landNames.set(c, n); } return landNames.get(c); };
 const whereOf = s => [s.name, plain(s.region) !== plain(s.name) ? s.region : '', s.code ? COUNTRY(s.code) : ''].filter(Boolean).join(', '), perRoom = t => Math.min(6, Math.ceil(t.people / t.rooms));
 function askFor(t, key){
   if(key === 'fare') return t.from && t.to && t.from !== t.to && t.out && t.back ? {a:'flights', from:t.from, to:t.to, out:t.out, back:t.back} : null;
@@ -518,11 +524,11 @@ const secs = at => at * 1000, dayAt = ms => { const d = new Date(ms); return d.g
 function lookedUp(t, key, env){
   const l = t.lines[key] || {}, q = askFor(t, key), g = l.got; let old = ''; if(g){ if(q && g.q === sig(q)) return {usd:g.usd, kind:'live', src:g.src, at:dayAt(secs(g.at)), stale:env.now - secs(g.at) > 7 * 864e5, say:g.say}; old = 'The last lookup was for different dates, places or travelers.'; }
   const s = t.stops.find(x => key.endsWith(':' + x.id)), i = t.stops.indexOf(s);
-  if(key === 'fare'){ const a = AIRS.get(t.from), b = AIRS.get(t.to); if(!a || !b || a === b) return {none:!a ? 'Pick your home airport.' : 'Pick where you land.'}; const mi = milesApart(a, b); return {usd:Math.round(230 + .16 * mi), kind:'est', src:'Rough guess from distance', at:'', say:Math.round(mi).toLocaleString('en-US') + ' miles each way. ' + old}; }
+  if(key === 'fare'){ const a = AIRS.get(t.from), b = AIRS.get(t.to); if(!a || !b || a === b) return {none:!a ? 'Pick your home airport.' : 'Pick where you land.'}; const mi = milesApart(a, b); return {usd:Math.round(230 + .16 * mi), kind:'est', src:'Rough guess from distance', at:'', say:nf.format(Math.round(mi)) + ' miles each way. ' + old}; }
   const u = env.usual || {}, car = env.home.mpg && env.home.gas, usual = (v, n, say) => v == null ? {none:''} : {usd:r2(v * n), kind:'est', src:'Your usual cost', at:'', say:say || ''};
   if(key === 'airport'){ const a = AIRS.get(t.from), st = originOf(t, env.home); if(!a || !okSpot(st.lat, st.lon)) return {none:'Pick your departure airport.'}; if(!car) return {none:'Set your car’s mpg and gas price.'}; if(u.airpark == null) return {none:'Add airport parking to your usual costs. Type 0 if someone drops you off.'}; const mi = roadMiles(st, a) * 2, n = timing(t).days; return {usd:r2(mi / env.home.mpg * env.home.gas + u.airpark * n), kind:'est', src:'Rough distance, your gas and parking', at:'', say:Math.round(mi) + ' miles round trip and ' + n + (n === 1 ? ' day' : ' days') + ' of parking'}; }
   if(key === 'bags' || key === 'transfer' || key === 'local') return usual(u[key], t.people); if(key === 'between') return usual(u.between, t.people * t.stops.length, 'For ' + t.stops.length + ' moves, counting the one back to where you land'); if(key === 'parking') return usual(u.park, timing(t).days); if(key === 'tolls') return usual(u.tolls, 1);
-  if(key === 'fuel'){ const g1 = milesOf(t, env.home), est = g1 ? null : roughMiles(t, env.home), m = g1 || (est != null ? {mi:est, rough:true} : null); if(!m) return {none:originOf(t, env.home).name ? 'No driving distance yet.' : 'Set your home city.'}; if(!env.home.mpg || !env.home.gas) return {none:'Set your car’s mpg and gas price.'}; return {usd:r2(m.mi / env.home.mpg * env.home.gas), kind:'est', src:m.rough ? 'Rough distance, your mpg and gas price' : m.own ? 'Your miles, mpg and gas price' : 'OSRM distance, your mpg and gas price', at:m.at ? dayAt(secs(m.at)) : '', say:Math.round(m.mi).toLocaleString('en-US') + ' miles round trip'}; }
+  if(key === 'fuel'){ const g1 = milesOf(t, env.home), est = g1 ? null : roughMiles(t, env.home), m = g1 || (est != null ? {mi:est, rough:true} : null); if(!m) return {none:originOf(t, env.home).name ? 'No driving distance yet.' : 'Set your home city.'}; if(!env.home.mpg || !env.home.gas) return {none:'Set your car’s mpg and gas price.'}; return {usd:r2(m.mi / env.home.mpg * env.home.gas), kind:'est', src:m.rough ? 'Rough distance, your mpg and gas price' : m.own ? 'Your miles, mpg and gas price' : 'OSRM distance, your mpg and gas price', at:m.at ? dayAt(secs(m.at)) : '', say:nf.format(Math.round(m.mi)) + ' miles round trip'}; }
   if(s && /^(hotel|food):/.test(key)){ const col = key[0] === 'f' ? 1 : 0, r = rateFor(s, timing(t).stops[i].in, col), lv = u.level || 100; return r ? {usd:r2(r.usd * lv / 100), kind:'est', src:r.src, at:r.at, say:(lv === 100 ? 'For ' : 'Your ' + lv + '% of the rate for ') + r.where + '. ' + old} : {none:'No built-in rate for this place. ' + old}; } return {none:''};
 }
 
@@ -756,6 +762,134 @@ function dayCosts(t, c){
   c.groups[0][1].forEach(l => put(l, 'getting', [0])); for(const l of c.groups[1][1]) put(l, 'around', l.key === 'between' ? [...W.stops.slice(1).map(s => daysBetween(t.out, s.in)), n - 1].filter(d => d >= 0 && d < n) : every(() => true)); t.stops.forEach((s, i) => { const w = W.stops[i], h = c.all.find(l => l.key === 'hotel:' + s.id), f = c.all.find(l => l.key === 'food:' + s.id); if(h) put(h, 'hotel', every(d => date(d) >= w.in && date(d) < w.out)); if(f) put(f, 'food', every(d => date(d) >= w.in && date(d) < addDays(w.in, w.days))); });
   let run = 0, miss = 0; return D.map(x => { const day = x.getting + x.around + x.hotel + x.food; run += day; miss = miss || x.miss; return {...x, day, run, some:!!miss}; });
 }
+/* ---------- plan my year: no page, no network ----------
+   PTO replays the same rules as the PTO section: earning dates, slower rates, limits, what carries over on January 1, and bonuses. Taking days off can free room under a limit, so subtracting isn't enough. */
+const LEAD = 14;      // no trip is suggested sooner than this many days from now
+function tidyYear(y){
+  y = y && typeof y === 'object' ? y : {}; const min = whole(y.min, 1, 30, 3), start = tidyStart(y.start);
+  return {year:whole(y.year, 2020, 2100, 0), budget:price(y.budget), linked:y.linked === true, trips:whole(y.trips, 1, 8, 3), min, max:Math.max(min, whole(y.max, 1, 30, 9)), gap:whole(y.gap, 0, 180, 30), most:y.most === '' || y.most == null ? null : whole(y.most, 0, 200, null), keep:whole(y.keep, 0, 200, 0), people:whole(y.people, 1, 12, 1), rooms:whole(y.rooms, 1, 6, 1), by:y.by === 'n' ? 'n' : 'pto', banks:Array.isArray(y.banks) ? y.banks.filter(k => typeof k === 'string').slice(0, 8) : null, start, airs:start ? (Array.isArray(y.airs) ? y.airs : []).filter(c => AIRS.has(c)).slice(0, 4) : [], no:(Array.isArray(y.no) ? y.no : []).filter(x => typeof x === 'string').slice(-200)};
+}
+function tidyPto(j){      // from the PTO section. Anything odd means no PTO, never a made-up number
+  const num = x => typeof x === 'number' && isFinite(x), opt1 = x => num(x) ? x : null;
+  if(!j || j.kind !== 'travel-pto' || !okDay(j.at) || !okDay(j.end) || !Array.isArray(j.banks) || !(j.dayLen > 0)) return null;
+  const n = daysBetween(j.at, j.end); if(!(n > 0 && n < 1200)) return null;
+  const P = {at:j.at, end:j.end, n, unit:j.unit === 'days' ? 1 : j.dayLen, days:j.unit === 'days', dayLen:j.dayLen, date:[], need:new Float64Array(n + 1), sick:new Uint8Array(n + 1), ny:new Uint8Array(n + 1), hol:[], booked:new Float64Array(n + 1), banks:[], inc:[]}, off = j.off && typeof j.off === 'object' ? j.off : {}, hol = j.hol && typeof j.hol === 'object' ? j.hol : {};
+  for(let i = 0; i <= n; i++){
+    const d = P.date[i] = addDays(j.at, i), o = off[d] || {}, w = new Date(d + 'T00:00:00Z').getUTCDay(), had = ['v', 'c', 'p'].reduce((a, k) => a + (num(o[k]) ? o[k] : 0), 0);
+    P.ny[i] = d.slice(5) === '01-01' ? 1 : 0; P.hol[i] = typeof hol[d] === 'string' ? clean(hol[d]) : ''; P.sick[i] = o.s > 0 ? 1 : 0;
+    const work = w > 0 && w < 6 && !P.hol[i]; P.booked[i] = work ? Math.min(1, had) : 0; P.need[i] = work ? Math.max(0, 1 - had) : 0;
+  }
+  for(const b of j.banks){
+    if(!b || typeof b.k !== 'string' || !num(b.bal) || !num(b.accrual) || !Array.isArray(b.earn)) return null;
+    const earn = new Uint8Array(n + 1), o = new Float64Array(n + 1); for(const i of b.earn) if(Number.isInteger(i) && i > 0 && i <= n) earn[i] = 1;
+    for(let i = 0; i <= n; i++){ const x = (off[P.date[i]] || {})[b.k]; if(num(x)) o[i] = x * P.unit; }
+    P.banks.push({k:b.k, name:clean(b.name) || b.k, bal:b.bal, accrual:b.accrual, tierAt:opt1(b.tierAt), tierRate:opt1(b.tierRate), cap:opt1(b.cap), carry:opt1(b.carry), earn, off:o});
+  }
+  for(const I of Array.isArray(j.inc) ? j.inc : []) if(I && okDay(I.on) && num(I.used) && Array.isArray(I.tiers)) P.inc.push({i:daysBetween(j.at, I.on), from:I.from, to:I.to, used:I.used, tiers:I.tiers.filter(t => t && num(t.upTo) && num(t.earn)).sort((a, b) => a.upTo - b.upTo)});
+  return P.banks.length ? P : null;
+}
+function bonusOn(P, k, i, uses){
+  let h = 0; for(const I of P.inc) if(I.i === i && I.to === k){ let used = I.used; const y = P.date[i - 1].slice(0, 4); for(const [d, a] of Object.entries(uses[I.from] || {})) if(P.date[d].slice(0, 4) === y) used += a / P.unit * P.dayLen; const t = I.tiers.find(x => used <= x.upTo + 1e-9); h += t ? t.earn : 0; }
+  return P.days ? h / P.dayLen : h;
+}
+const walked = new WeakMap();
+function walkPto(P, k, uses){      // the balance at the end of every day, with these extra days off taken
+  let w = walked.get(uses); if(!w) walked.set(uses, w = {}); if(w[k]) return w[k];
+  const B = P.banks.find(b => b.k === k), x = uses[k] || {}, bal = new Float64Array(P.n + 1), lost = []; let b = bal[0] = B.bal;
+  for(let i = 1; i <= P.n; i++){
+    if(P.ny[i] && B.carry != null && b > B.carry){ lost.push([i, b - B.carry]); b = B.carry; }
+    if(B.earn[i]) b += B.tierAt != null && B.tierRate != null && b >= B.tierAt ? B.tierRate : B.accrual;
+    if(P.ny[i]) b += bonusOn(P, k, i, uses);
+    b -= B.off[i] + (x[i] || 0); if(B.cap != null && b > B.cap) b = B.cap; bal[i] = b;
+  }
+  return w[k] = {bal, lost};
+}
+const bankOrder = (P, Y) => P.banks.filter(b => Y.banks ? Y.banks.includes(b.k) : b.k !== 's').sort((a, b) => (a.carry == null ? 1e9 : a.carry) - (b.carry == null ? 1e9 : b.carry)).map(b => b.k);      // what runs out on January 1 goes first. Sick time only if you choose it
+function takePto(P, Y, uses, days){      // pay for each working day from the first bank that can, without leaving any later day short, including time already booked
+  const order = bankOrder(P, Y), keep = Y.keep * P.unit, took = [], sum = (u, j) => order.reduce((a, k) => a + walkPto(P, k, u).bal[j], 0); let short = 0;
+  for(const i of days){
+    if(i < 1 || i > P.n || !P.need[i]) continue; const amt = P.need[i] * P.unit; let hit = null;
+    for(const k of order){
+      const next = {...uses, [k]:{...uses[k], [i]:((uses[k] || {})[i] || 0) + amt}}, touched = [k, ...P.inc.filter(I => I.from === k && P.banks.some(b => b.k === I.to)).map(I => I.to)];
+      let ok = touched.every(q => { const a = walkPto(P, q, next).bal, b = walkPto(P, q, uses).bal; for(let j = i; j <= P.n; j++) if(a[j] < -1e-9 && a[j] < b[j] - 1e-9) return false; return true; });
+      if(ok && keep) for(let j = i; j <= P.n && ok; j++){ const a = sum(next, j); if(a < keep - 1e-9 && a < sum(uses, j) - 1e-9) ok = false; }
+      if(ok){ hit = {k, next}; break; }
+    }
+    if(hit){ uses = hit.next; took.push({i, k:hit.k, amt}); } else short += P.need[i];
+  }
+  return {uses, took, short};
+}
+const spanOf = (P, out, back) => { const a = daysBetween(P.at, out), b = daysBetween(P.at, back), L = []; for(let i = Math.max(1, a); i <= Math.min(P.n, b); i++) L.push(i); return L; }, needOf = (P, L) => L.reduce((a, i) => a + P.need[i], 0);
+
+/* ---- the best windows, wherever you go ---- */
+const usualLen = n => 7 * Math.floor(n / 5) + 2 + n % 5;      // what n days off next to a weekend buy in an ordinary week
+function bestBreaks(P, Y, today, fixed){
+  const a = Math.max(1, daysBetween(P.at, Y.year + '-01-01'), daysBetween(P.at, today) + 1), b = Math.min(P.n, daysBetween(P.at, Y.year + '-12-31')), busy = i => P.sick[i] || fixed.some(t => P.date[i] >= t.out && P.date[i] <= t.back), L = [];
+  for(let s = a; s <= b; s++){
+    if(busy(s) || s > a && !P.need[s - 1] && !busy(s - 1)) continue; let used = 0, e = s;
+    while(e <= P.n && !busy(e) && used + P.need[e] <= 10){
+      used += P.need[e]; e++; if(!(e > P.n || busy(e) || P.need[e] > 0)) continue;
+      const len = e - s, gain = len - usualLen(Math.ceil(used)); if(gain > 0) L.push({a:s, b:e - 1, out:P.date[s], back:P.date[e - 1], len, pto:used, gain, why:[...new Set(P.hol.slice(s, e).filter(Boolean).map(x => x.replace(/ \(observed\)/, '')))], booked:P.booked.slice(s, e).reduce((q, x) => q + x, 0)});
+    }
+  }
+  L.sort((x, y) => y.gain - x.gain || x.pto - y.pto || x.a - y.a); const out = []; for(const w of L) if(out.length < 8 && !out.some(o => w.a <= o.b && w.b >= o.a)) out.push(w); return out.sort((x, y) => x.a - y.a);
+}
+
+/* ---- every trip worth considering ---- */
+function yearTrips(trips, Y){ return trips.filter(t => t.out && t.back && t.out.slice(0, 4) === String(Y.year)).sort((a, b) => a.out.localeCompare(b.out)); }      // a trip belongs to the year it starts in
+function windowsIn(P, Y, today, fixed){
+  const a = Math.max(1, daysBetween(P.at, Y.year + '-01-01'), daysBetween(P.at, today) + LEAD), b = daysBetween(P.at, Y.year + '-12-31'), G = new Map();
+  for(let s = a; s <= b; s++) for(let n = Y.min; n <= Y.max; n++){
+    const e = s + n - 1; if(e > P.n) break; const out = P.date[s], back = P.date[e]; if(fixed.some(t => out <= addDays(t.back, Y.gap) && back >= addDays(t.out, -Y.gap))) continue;
+    let need = 0, sick = false; for(let i = s; i <= e; i++){ need += P.need[i]; if(P.sick[i]) sick = true; } if(sick || Y.most != null && need > Y.most) continue;
+    const k = out.slice(0, 7) + '|' + n, L = G.get(k) || []; L.push({s, n, out, back, need}); G.set(k, L);
+  }
+  return [...G.values()].flatMap(L => { L.sort((x, y) => x.need - y.need || x.s - y.s); const one = L[0], two = L.find(w => Math.abs(w.s - one.s) >= 7); return two ? [one, two] : [one]; });
+}
+function* yearOptions(P, Y, ask, places, names, env, fixed, today, money){
+  const stops = fixed.flatMap(t => t.stops).filter(s => okSpot(s.lat, s.lon)), B = basesOf(places, names).filter(b => milesApart(ask.start, b) >= NEAR && !stops.some(s => milesApart(s, b) < NEAR)), W = windowsIn(P, Y, today, fixed), sets = [...B.map(b => [b]), ...(Y.max >= 5 ? combosFor(B) : [])], out = [], seen = new Map();
+  let step = 0; for(const L of sets){
+    yield .85 * step++ / sets.length; const id = L.map(b => b.id).join('+'), ways = waysFor(ask, L, env), mine = new Map(); if(!ways.length) continue;
+    for(const w of W){
+      if(L.length > 1 && w.n < 5) continue; const month = w.out.slice(0, 7); if(Y.no.includes(id + '|' + month)) continue;
+      const b = ways.map(([way, o]) => cheapestDate({...ask, flex:false, out:w.out}, L, w.n, way, o, env)).filter(x => enough(x, w.n)).sort((x, y) => !!x.c.miss - !!y.c.miss || x.c.total - y.c.total)[0]; if(!b || b.c.total > money) continue;
+      const sk = id + '|' + Math.round(b.st.hours * 2); if(!seen.has(sk)) seen.set(sk, seeable(L, b.st.hours)); const see = seen.get(sk); if(!see.n) continue;
+      const o = {id, bases:L.map(x => x.id), key:id + '|' + month, name:b.t.name, t:b.t, out:w.out, back:w.back, days:w.n, usd:b.c.total, miss:b.c.miss, need:w.need, see, st:b.st, way:b.way, score:10 + see.must * 3 + (see.n - see.must) - (Y.by === 'n' ? 1 : 3) * w.need - b.c.total / 500};
+      if(!mine.has(month)) mine.set(month, []); mine.get(month).push(o);
+    }
+    for(const M of mine.values()){ const S1 = [...M].sort((x, y) => y.score - x.score || x.usd - y.usd), keep = new Set(S1.slice(0, 2)); keep.add([...M].sort((x, y) => x.usd - y.usd || x.need - y.need)[0]); keep.add([...M].sort((x, y) => x.need - y.need || y.score - x.score)[0]); out.push(...keep); }
+  }
+  const top = new Set([...out].sort((x, y) => y.score - x.score).slice(0, 160)); [...out].sort((x, y) => x.usd - y.usd).slice(0, 40).forEach(o => top.add(o)); [...out].sort((x, y) => x.need - y.need || y.score - x.score).slice(0, 40).forEach(o => top.add(o));
+  return {L:[...top].sort((x, y) => x.out.localeCompare(y.out) || x.id.localeCompare(y.id) || x.days - y.days), bases:B.length, windows:W.length};
+}
+
+/* ---- choosing the year. Walks forward in time and keeps the best few part-finished years at each step ---- */
+function planYear(...a){ const g = planSteps(...a); let r; do r = g.next(); while(!r.done); return r.value; }
+function* planSteps(P, Y, ask, places, names, env, trips, today){      // gives back how far along it is, so the page can stay usable while it works
+  const fixed = yearTrips(trips, Y), before = yearTally(P, Y, trips, [], env, today), money = Y.budget - before.spent, O = yield* yearOptions(P, Y, ask, places, names, env, fixed, today, money); let all = [{picks:[], usd:0, need:before.pto, uses:before.uses, score:0, ids:[]}];
+  let step = 0; for(const o of O.L){
+    yield .85 + .15 * step++ / O.L.length; const add = []; for(const s of all){
+      const last = s.picks[s.picks.length - 1]; if(s.picks.length >= Y.trips || last && o.out <= addDays(last.back, Y.gap) || s.usd + o.usd > money || Y.most != null && s.need + o.need > Y.most + 1e-9 || o.bases.some(b => s.ids.includes(b))) continue;
+      const got = o.need ? takePto(P, Y, s.uses, spanOf(P, o.out, o.back)) : {uses:s.uses, short:0}; if(got.short) continue;
+      add.push({picks:[...s.picks, o], usd:s.usd + o.usd, need:s.need + o.need, uses:got.uses, score:s.score + o.score, ids:[...s.ids, ...o.bases]});
+    }
+    if(!add.length) continue; const by = []; for(const s of all.concat(add)) (by[s.picks.length] = by[s.picks.length] || []).push(s);
+    all = by.filter(Boolean).flatMap(L => { if(L.length <= 40) return L; const keep = new Set([...L].sort((a, b) => b.score - a.score).slice(0, 26)); [...L].sort((a, b) => b.score / (b.usd + 300) - a.score / (a.usd + 300)).slice(0, 7).forEach(s => keep.add(s)); [...L].sort((a, b) => (b.score + 6) / (b.need + 1) - (a.score + 6) / (a.need + 1)).slice(0, 7).forEach(s => keep.add(s)); return [...keep]; });
+  }
+  all.sort((a, b) => b.score - a.score || a.usd - b.usd); for(const s of all){ const v = yearTally(P, Y, trips, s.picks, env, today); if(v.short <= before.short + 1e-9) return {picks:s.picks, O, money}; } return {picks:[], O, money};
+}
+
+/* ---- the running count: what each trip takes, and what's left after it ---- */
+function yearTally(P, Y, trips, picks, env, today){
+  const rows = [...yearTrips(trips, Y).map(t => { const c = costOf(t, env); return {t, name:t.name, out:t.out, back:t.back, usd:c.total, miss:c.miss, saved:true}; }), ...picks.map(o => ({t:o.t, o, name:o.name, out:o.out, back:o.back, usd:o.usd, miss:o.miss, saved:false}))].sort((a, b) => a.out.localeCompare(b.out)); let uses = {}, spent = 0, pto = 0, short = 0, miss = 0; const done = new Set();
+  for(const r of rows){
+    const L = spanOf(P, r.out, r.back).filter(i => !done.has(i)); L.forEach(i => done.add(i)); const g = takePto(P, Y, uses, L); uses = g.uses; r.took = g.took; r.short = g.short; r.pto = needOf(P, L); r.booked = L.reduce((a, i) => a + P.booked[i], 0);
+    r.hol = [...new Set(L.map(i => P.hol[i]).filter(Boolean).map(x => x.replace(/ \(observed\)/, '')))]; r.past = r.back < today; r.beyond = r.back > P.end; spent += r.usd; miss += r.miss ? 1 : 0; pto += r.pto; short += g.short; r.money = Y.budget == null ? null : Y.budget - spent; r.anyMiss = miss > 0;
+  }
+  const order = bankOrder(P, Y), nameOf = k => P.banks.find(b => b.k === k).name, at = d => Math.max(0, Math.min(P.n, daysBetween(P.at, d))), left = (i, u) => order.map(k => ({k, name:nameOf(k), n:walkPto(P, k, u).bal[i]})); for(const r of rows) r.left = left(at(r.back), uses);
+  const ny = at((Y.year + 1) + '-01-01'), loss = order.map(k => ({k, name:nameOf(k), n:(walkPto(P, k, uses).lost.find(x => x[0] === ny) || [0, 0])[1]})).filter(x => x.n > .004);
+  return {rows, spent, pto, short, miss, uses, end:left(at(Y.year + '-12-31'), uses), loss};
+}
 
 /* ---------- Trips: what each one costs ---------- */
 let tripId = '', PS = null, asking = '', lookErr = {}, curPick = {};        // PS: the price service's state, as the server last told us
@@ -765,9 +899,9 @@ const moneyOf = c => (c.miss ? 'At least ' : '') + dollars(c.total), codesFor = 
 
 /* ---- list ---- */
 function drawTrips(){
-  const t = tripOf(tripId); if(t) return drawTrip(t); if(finding) return drawFind(); const ask = '<button type="button" class="btn" data-find>Where can I go?</button>';
+  const t = tripOf(tripId); if(t) return drawTrip(t); if(finding) return drawFind(); if(yearing) return drawYear(); const ask = '<button type="button" class="btn" data-find>Where can I go?</button><button type="button" class="btn" data-year>Plan my year</button>';
   const L = [...S.trips].sort((a, b) => (a.out || '9').localeCompare(b.out || '9')); return (L.length ? `<div class="row sp tools"><h2>Trips</h2><span class="row">${ask}<button type="button" class="btn pri" data-newtrip>New trip</button></span></div><ul class="trips">${L.map(t => { const c = costOf(t, costEnv()); return `<li class="card"><button type="button" class="tcard" data-trip="${t.id}"><b>${esc(t.name)}</b><span class="muted">${span(t)}</span><span class="muted">${esc(t.stops.map(s => s.name).join(', ') || 'No stops yet')}</span><span class="big">${moneyOf(c)}</span><span class="${c.miss ? 'warn' : 'muted'} small">${c.miss ? many(c.miss, 'price') + ' missing' : t.people > 1 ? dollars(Math.round(c.total / t.people)) + ' each' : 'Every price filled in'}</span></button></li>`; }).join('')}</ul>`
-    : `<div class="card empty"><h2>Plan a trip</h2><p class="muted">Know where you’re going? Start a trip and add up what it costs. Not sure? Type a budget and your days off to see which of your saved places fit.</p><div class="row">${ask}<button type="button" class="btn pri" data-newtrip>New trip</button></div></div>`) + `<div id="priceSet">${priceSetHtml()}</div>`;
+    : `<div class="card empty"><h2>Plan a trip</h2><p class="muted">Know where you’re going? Start a trip and add up what it costs. Not sure? Type a budget and your days off to see which of your saved places fit, or plan a whole year around your PTO.</p><div class="row">${ask}<button type="button" class="btn pri" data-newtrip>New trip</button></div></div>`) + `<div id="priceSet">${priceSetHtml()}</div>`;
 }
 function quota(){ return !PS || !PS.connected ? '' : PS.left == null ? 'Searches left: not known right now' : many(PS.left, 'search').replace('searchs', 'searches') + ' left' + (PS.limit ? ' of ' + PS.limit.toLocaleString('en-US') : '') + (okDay(PS.renews) ? ', renews ' + day(PS.renews) : ''); }
 function priceSetHtml(){
@@ -802,7 +936,7 @@ function askHtml(t){
 }
 function drawTrip(t){
   const c = costOf(t, costEnv()), w = c.time, off = w.over ? `<p class="down">Your stops add up to ${many(w.inStops, 'night')}, but the dates only have ${w.nights}.</p>` : w.gap ? `<p class="muted small">${many(w.gap, 'night')} ${w.gap === 1 ? 'isn’t' : 'aren’t'} in any stop, so your first hotel starts ${day(w.stops[0].in)}. That fits an overnight flight. If not, add ${w.gap === 1 ? 'it' : 'them'} to a stop.</p>` : '';
-  return `<p><button type="button" class="link" data-trips>All trips</button></p><div class="card"><div class="row sp"><div class="grow"><h2>${esc(t.name)}</h2><p class="muted">${span(t)}${w.nights != null ? ' · ' + many(w.days, 'day') : ''} · ${many(t.people, 'traveler')}</p><p class="muted">${esc(t.stops.map(s => s.name + ' (' + many(s.nights, 'night') + ')').join(', '))}</p>${t.start ? `<p class="muted">Starts in ${esc(t.start.name)}</p>` : ''}</div><button type="button" class="btn" data-edittrip>Edit trip</button></div>${off}<div class="gap">${partSeg()}</div></div>
+  return `<p><button type="button" class="link" data-trips>${yearing ? 'Plan my year' : 'All trips'}</button></p><div class="card"><div class="row sp"><div class="grow"><h2>${esc(t.name)}</h2><p class="muted">${span(t)}${w.nights != null ? ' · ' + many(w.days, 'day') : ''} · ${many(t.people, 'traveler')}</p><p class="muted">${esc(t.stops.map(s => s.name + ' (' + many(s.nights, 'night') + ')').join(', '))}</p>${t.start ? `<p class="muted">Starts in ${esc(t.start.name)}</p>` : ''}</div><button type="button" class="btn" data-edittrip>Edit trip</button></div>${off}<div class="gap">${partSeg()}</div></div>
   ${part === 'days' ? drawPlan(t) : drawCosts(t, c)}`;
 }
 function drawCosts(t, c){
@@ -921,8 +1055,8 @@ function resultsHtml(){
 }
 function showFind(){ const b = $('fOut'); if(b && finding) b.innerHTML = resultsHtml(); }
 function rank(keep){ const k = JSON.stringify([{...FQ, sort:0}, S.usual, S.home, S.names]); if(!keep || k !== fKey){ LIVE = new Map(); fErr = {}; } fKey = k; FR = findTrips(FQ, S.places, S.names, costEnv()); showFind(); }
-async function namesFirst(){      // Apple gives Japanese city names. Rates and hotel searches need the English one
-  const L = [...new Map(S.places.filter(onMap).map(p => [cityKey(p), p]))].filter(([k]) => { const n = k.split('|')[0]; return n && !isLatin(n) && !(k in S.names); }).slice(0, 20); let i = 0; for(const [k, p] of L){ FR = {wait:'Looking up English city names, ' + ++i + ' of ' + L.length + '…'}; showFind(); const found = await cityFind(k.split('|')[0] + ' ' + p.region, {}); if(!finding) return false; if(!found) break; const hit = found.filter(x => isLatin(x.name) && milesApart(x, p) < 40); S.names[k] = hit.length ? hit[0].name : ''; save(); } return true;
+async function namesFirst(say = t => { FR = {wait:t}; showFind(); }, on = () => finding){      // Apple gives Japanese city names. Rates and hotel searches need the English one
+  const L = [...new Map(S.places.filter(onMap).map(p => [cityKey(p), p]))].filter(([k]) => { const n = k.split('|')[0]; return n && !isLatin(n) && !(k in S.names); }).slice(0, 20); let i = 0; for(const [k, p] of L){ say('Looking up English city names, ' + ++i + ' of ' + L.length + '…'); const found = await cityFind(k.split('|')[0] + ' ' + p.region, {}); if(!on()) return false; if(!found) break; const hit = found.filter(x => isLatin(x.name) && milesApart(x, p) < 40); S.names[k] = hit.length ? hit[0].name : ''; save(); } return true;
 }
 function readAsk(){ const E = $('ff').elements, v = k => E[k] ? E[k].value : FQ[k]; FQ = tidyAsk({...FQ, budget:v('budget'), days:v('days'), people:v('people'), rooms:v('rooms'), flex:v('flex') === '1', out:v('out'), w1:v('w1'), w2:v('w2')}); }
 async function submitFind(){
@@ -1110,6 +1244,89 @@ async function exportPlan(t, kind, btn){
   const say = btn.textContent; btn.disabled = true; btn.textContent = 'Drawing…'; try{ const v = viewOf(t), pic = await mapPicture(t, v), B = paperBlocks(t, v, pic), name = fileName(t.name + ' plan'); if(kind === 'pdf'){ const H = Math.round(PW * 11 / 8.5), K = sheets(B, H - PM * 2).map(L => sheetCanvas(L, H, 1.7)); download(name + '.pdf', await toPdf(K, t.name), 'application/pdf'); } else { const S1 = sheets(B, 5200); for(let i = 0; i < S1.length; i++){ const h = S1[i].reduce((n, b) => n + b.h, 0) + PM * 2; download(name + (S1.length > 1 ? ' ' + (i + 1) : '') + '.png', await toBlob(sheetCanvas(S1[i], h, Math.min(2, Math.sqrt(16e6 / (PW * h)))), 'image/png'), 'image/png'); if(i < S1.length - 1) await nap(600); } }
     toast(pic ? kind.toUpperCase() + ' saved' : kind.toUpperCase() + ' saved without the map, which couldn’t be drawn'); }catch(e){ toast('The ' + kind.toUpperCase() + ' couldn’t be made. Nothing was changed'); } btn.disabled = false; btn.textContent = say;
 }
+/* ---------- Plan my year ---------- */
+let yearing = false, YQ = null, YR = null, PTO = null, ptoSay = '', YB = null, yFound = [], yRun = 0;      // YQ: the question being typed. YR: the ideas. PTO: what Time off shared. YB: the one yearly amount Budget shared, read only when asked for
+const LINKS = () => PV && PV.links ? PV.links : null, half = n => String(Math.round(n * 100) / 100), ptoDays = n => half(n) + (Math.abs(n - 1) < .005 ? ' day' : ' days');
+const bankSay = n => PTO.days ? ptoDays(n) : half(n) + ' hr', ptoUse = n => n < .005 ? 'No PTO' : ptoDays(n) + ' of PTO', bankIn = (Y, k) => Y.banks ? Y.banks.includes(k) : k !== 's';
+const picksNow = () => YR && YR.picks ? YR.picks.filter(o => !o.tid || !tripOf(o.tid)) : [];      // an approved idea is a saved trip from then on. If that's undone, it's an idea again
+function yearStart(){ const h = S.home; return S.ask && S.ask.start ? S.ask.start : h.name ? tidyStart({name:h.name, lat:h.lat, lon:h.lon, code:landOf({lat:h.lat, lon:h.lon})}) : h.air && AIRS.get(h.air) ? tidyStart(startOf(AIRS.get(h.air))) : null; }
+async function openYear(){
+  const now = today(); YQ = tidyYear(S.year || {}); if(!YQ.year || YQ.year < +now.slice(0, 4)) YQ.year = +now.slice(0, 4) + (now.slice(5) >= '11-01' ? 1 : 0); if(!YQ.start) YQ.start = yearStart(); if(YQ.start && !YQ.airs.length) YQ.airs = (S.ask && S.ask.start && S.ask.start.name === YQ.start.name && S.ask.airs.length ? S.ask.airs : startAirs(YQ.start).map(a => a.code)).slice(0, 4);
+  tripId = ''; finding = false; yearing = true; YR = null; ptoSay = 'Checking Time off…'; draw(); scrollTo(0, 0); await readPto(); if(YQ.linked) await readMoney(); if(yearing && !tripId){ draw(); if(S.year && !yearWrong()) runYear(); }
+}
+async function readPto(){
+  PTO = null; if(!LINKS()){ ptoSay = 'This works when Travel is open inside The Keep, next to Time off.'; return; }
+  try{ const r = await LINKS().get('travel-pto'); if(!r || !r.value){ ptoSay = 'Open Time off once, then come back. If you still see this, check that Time off is version 2026-12-31 or later under Settings, Updates.'; return; } PTO = tidyPto(JSON.parse(r.value)); ptoSay = PTO ? '' : 'Time off shared something Travel can’t read. Open Time off once, then come back.'; }catch(e){ ptoSay = 'Your time off couldn’t be read. Check the connection and try again.'; }
+}
+async function readMoney(){ YB = null; if(!LINKS()) return; try{ const r = await LINKS().get('travel-budget'), j = r && r.value ? JSON.parse(r.value) : null; YB = j && j.kind === 'travel-budget' && j.years && typeof j.years === 'object' ? j.years : null; }catch(e){} }
+const moneyFor = Y => Y.linked ? YB && YB[Y.year] > 0 ? price(YB[Y.year]) : null : Y.budget;
+const yearNow = () => ({...YQ, budget:moneyFor(YQ)});
+function yearWrong(){
+  const Y = YQ; if(!PTO) return ptoSay; if(Y.linked && moneyFor(Y) == null) return 'Budget hasn’t shared an amount for ' + Y.year + '. Turn it on in Budget, under Settings, or type an amount here.'; if(!moneyFor(Y)) return 'Type a travel budget above zero.'; if(!Y.start) return 'Pick where you start: an airport or a town.';
+  if(!Y.start.air && startAirs(Y.start).length && !Y.airs.length) return 'Pick at least one airport.'; if(!bankOrder(PTO, Y).length) return 'Pick at least one kind of time off to use.'; if(PTO.end < Y.year + '-12-31') return 'Your time off is only worked out to ' + day(PTO.end) + '. Open Time off once, then come back.'; if(!S.places.some(onMap)) return 'Add places first. They need to be on the map.'; return '';
+}
+
+/* ---- the form. Every name that goes into the page is escaped with esc() first ---- */
+function yStartHtml(){ const s = YQ.start; if(!s) return '<p class="muted small">Type an airport or its code and pick it, or type a town and press Find town.</p>'; const L = s.air ? [] : startAirs(s); return `<p><b>Starting from ${esc(s.name)}</b></p>${L.length ? `<div class="airs">${L.map(a => `<label><input type="checkbox" data-yair="${a.code}" ${YQ.airs.includes(a.code) ? 'checked' : ''}> ${esc(airLabel(a))}, ${Math.round(a.mi * 1.25)} mi</label>`).join('')}</div>` : ''}`; }
+function moneyHtml(){ const Y = YQ, n = moneyFor(Y); return Y.linked ? `<p>${n ? '<b>' + dollars(n) + '</b> for ' + Y.year + ', from Budget' : '<span class="warn">Budget hasn’t shared an amount for ' + Y.year + '.</span> Turn on “Share my travel budget with Travel” in Budget, under Settings.'}</p>` : `<label><span>Travel budget for ${Y.year}, dollars</span><input name="budget" inputmode="decimal" placeholder="4000" value="${Y.budget == null ? '' : Y.budget}"></label>`; }
+function drawYear(){
+  const Y = YQ, y0 = +today().slice(0, 4), num = (k, l, lo, hi, v, hint) => `<label class="s2"><span>${l}</span><input name="${k}" type="number" inputmode="numeric" min="${lo}" max="${hi}" value="${v == null ? '' : v}"${hint ? ` placeholder="${hint}"` : ''}></label>`;
+  return `<p><button type="button" class="link" data-yback>All trips</button></p><form class="card" id="yf" novalidate><h2>Plan my year</h2><p class="muted small" style="margin-top:6px">Suggests trips to your saved places that fit your time off and your money. Nothing is saved until you approve it.</p>
+  <div class="form"><label class="s2"><span>Year</span><select name="year">${[y0, y0 + 1].map(y => opt(String(y), String(y), String(Y.year))).join('')}</select></label>${num('trips', 'New trips, at most', 1, 8, Y.trips)}<div class="s4" id="yMoney">${moneyHtml()}</div>${LINKS() ? `<label class="s4 ychk"><input type="checkbox" name="linked" ${Y.linked ? 'checked' : ''}> Use the travel amount from Budget</label>` : ''}${num('min', 'Shortest trip, days', 1, 30, Y.min)}${num('max', 'Longest trip, days', 1, 30, Y.max)}
+  <label class="s4"><span>Prefer</span><select name="by">${opt('pto', 'Trips that use the least PTO', Y.by) + opt('n', 'Trips that see more of my places', Y.by)}</select></label></div>
+  <h3 class="gap">Start from</h3><div class="row"><input id="ys" class="grow" autocomplete="off" aria-label="Airport or town you start from" placeholder="Airport, code or town"><button type="button" class="btn" id="ysGo">Find town</button></div><ul class="cands" id="ysRes"></ul><div id="yStart">${yStartHtml()}</div>
+  <details class="gap" id="yMore"><summary>More choices</summary><div class="form">${num('gap', 'Days between trips, at least', 0, 180, Y.gap)}${num('most', 'PTO days to use, at most', 0, 200, Y.most, 'No limit')}${num('keep', 'PTO days to always keep', 0, 200, Y.keep)}${num('people', 'Travelers', 1, 12, Y.people)}${num('rooms', 'Hotel rooms', 1, 6, Y.rooms)}</div>${PTO ? `<h3 class="gap">Time off to use</h3><div class="airs">${PTO.banks.map(b => `<label><input type="checkbox" data-ybank="${esc(b.k)}" ${bankIn(Y, b.k) ? 'checked' : ''}> ${esc(b.name)}</label>`).join('')}</div><p class="muted small">Time that runs out on January 1 is used first.</p>` : ''}</details>
+  <p class="muted small gap">${esc(usualSay())} <button type="button" class="link" data-usual>Change usual costs</button></p><p class="down small" id="yErrs" role="alert"></p><div class="row"><button class="btn pri">Suggest trips</button></div></form><div id="yOut" aria-live="polite">${yearHtml()}</div>`;
+}
+function readYear(){
+  const f = $('yf'); if(!f) return; const E = f.elements, v = k => E[k] ? E[k].value : YQ[k], B = [...f.querySelectorAll('[data-ybank]')], on = B.filter(x => x.checked).map(x => x.dataset.ybank);
+  YQ = tidyYear({...YQ, year:v('year'), budget:E.budget ? v('budget') : YQ.budget, linked:!!(E.linked && E.linked.checked), trips:v('trips'), min:v('min'), max:v('max'), by:v('by'), gap:v('gap'), most:v('most'), keep:v('keep'), people:v('people'), rooms:v('rooms'), banks:B.length ? on : YQ.banks});
+}
+
+/* ---- the year ---- */
+function stripHtml(Y, rows, best){      // the year on one line: what's saved, what's suggested, holidays
+  const a = Y.year + '-01-01', len = daysBetween(a, (Y.year + 1) + '-01-01'), x = d => Math.max(0, Math.min(100, daysBetween(a, d) / len * 100)), bar = (o, c, t) => `<i class="${c}" style="left:${x(o.out).toFixed(2)}%;width:${Math.max(.8, x(addDays(o.back, 1)) - x(o.out)).toFixed(2)}%" title="${esc(t)}"></i>`;
+  return `<div class="strip" aria-hidden="true"><div class="bars">${best.map(w => bar(w, 'win', 'Good window')).join('')}${rows.map(r => bar(r, r.saved ? 'got' : 'idea', r.name)).join('')}${PTO.hol.map((h, i) => h && PTO.date[i].slice(0, 4) === String(Y.year) ? `<b style="left:${x(PTO.date[i]).toFixed(2)}%" title="${esc(h)}"></b>` : '').join('')}</div><div class="mon">${'JFMAMJJASOND'.split('').map(m => `<span>${m}</span>`).join('')}</div></div><p class="ykey small muted">${rows.some(r => r.saved) ? '<span><i class="got"></i> Saved trip</span>' : ''}${rows.some(r => !r.saved) ? '<span><i class="idea"></i> Suggested</span>' : ''}${best.length ? '<span><i class="win"></i> Good window</span>' : ''}<span><b></b> Holiday</span></p>`;
+}
+function rowHtml(r){
+  const why = [r.hol.length ? 'Uses ' + r.hol.join(' and ') : '', r.booked ? ptoDays(r.booked) + ' already booked in Time off' : ''].filter(Boolean).join('. '), s = r.o && r.o.see, id = r.saved ? r.t.id : r.o.key;
+  return `<li class="card opt yrow${r.saved ? ' saved' : ''}" data-yrow="${esc(id)}"><div class="row sp"><div class="grow"><h3>${esc(r.name)}</h3><p class="muted small">${span(r.t)} · ${many(daysBetween(r.out, r.back) + 1, 'day')}</p></div><div class="amt"><strong class="big">${r.miss ? 'At least ' : ''}${dollars(r.usd)}</strong><span class="pill ${r.saved ? 'mine' : 'est'}">${r.past ? 'Past' : r.saved ? 'Saved' : 'Suggested'}</span></div></div>
+  <dl class="facts"><div><dt>Uses</dt><dd>${r.past ? 'Already taken' : ptoUse(r.pto)}</dd></div><div><dt>Money left after</dt><dd class="${r.money < 0 ? 'down' : ''}">${r.money == null ? 'No budget set' : (r.anyMiss ? 'At most ' : '') + dollars(r.money)}</dd></div><div><dt>PTO left after</dt><dd>${r.past ? 'Counted already' : r.left.map(b => esc(b.name) + ' ' + bankSay(b.n)).join(', ')}</dd></div>${s ? `<div><dt>Your places</dt><dd>about ${s.n} of ${s.of}${s.mustOf ? `, ${s.must} of ${s.mustOf} must-see` : ''}</dd></div>` : ''}</dl>
+  ${r.short > .005 ? `<p class="small down">You’d be ${ptoDays(r.short)} short of PTO for this trip.</p>` : ''}${r.beyond ? '<p class="small warn">This trip ends after the last day your time off is worked out to, so its PTO is incomplete.</p>' : ''}${why ? `<p class="small muted">${esc(why)}.</p>` : ''}
+  <div class="row">${r.saved ? `<button type="button" class="btn" data-yopen="${esc(id)}">Open trip</button>` : `<button type="button" class="btn pri" data-yes="${esc(id)}">Approve</button><button type="button" class="btn" data-no="${esc(id)}">Not this one</button>`}</div></li>`;
+}
+function bestHtml(Y, best){ return `<div class="card"><h2>Best windows in ${Y.year}</h2>${best.length ? `<p class="muted small" style="margin-top:6px">Where a few days of PTO buy the most days away, for any trip.</p><ul class="lines">${best.map(w => `<li><span class="t">${span(w)}<br><span class="muted small">${esc(w.why.join(' and ') || 'Joins days you’ve already booked')}</span></span><span class="n">${many(w.len, 'day')}<br><span class="muted small">${ptoUse(w.pto)}</span></span></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:6px">No holidays left this year that stretch a trip. Any weekend works as well as another.</p>'}</div>`; }
+function yearHtml(){
+  if(!PTO) return `<div class="card"><h2>Your time off</h2><p class="muted" style="margin-top:6px">${esc(ptoSay)}</p></div>`; if(YR && YR.wait) return `<div class="card"><p role="status">${esc(YR.wait)}</p></div>`; const Y = YR ? {...YR.Y, budget:YR.Y.linked ? moneyFor(YR.Y) : YR.Y.budget} : yearNow(), now = today(); if(PTO.end < Y.year + '-12-31') return '';
+  const picks = picksNow(), v = yearTally(PTO, Y, S.trips, picks, costEnv(), now), best = bestBreaks(PTO, Y, now, v.rows), n = YQ.no.length, back = n ? `<button type="button" class="link" data-yreset>Bring back ${many(n, 'idea')} you turned down</button>` : '';
+  const sum = `<div class="card"><div class="sum"><div><span class="muted">${Y.year} trips, all together</span><strong class="big">${v.miss ? 'At least ' : ''}${dollars(v.spent)}</strong><span class="small ${Y.budget != null && v.spent > Y.budget ? 'down' : 'muted'}">${Y.budget == null ? 'No budget set yet' : v.spent > Y.budget ? dollars(v.spent - Y.budget) + ' over your ' + dollars(Y.budget) : dollars(Y.budget - v.spent) + ' left of ' + dollars(Y.budget)}</span></div><dl class="tally"><div><dt>PTO used</dt><dd>${ptoDays(v.pto)}</dd></div>${v.end.map(b => `<div><dt>${esc(b.name)}, Dec 31</dt><dd>${bankSay(b.n)}</dd></div>`).join('')}</dl></div>${stripHtml(Y, v.rows, best)}${v.loss.map(b => `<p class="small warn">You’d lose ${bankSay(b.n)} of ${esc(b.name.toLowerCase())} on January 1, over what you can carry into ${Y.year + 1}.</p>`).join('')}${v.miss ? `<p class="small warn">${many(v.miss, 'trip')} ${v.miss === 1 ? 'has' : 'have'} missing prices, so the real total is higher.</p>` : ''}</div>`;
+  const none = YR && !picks.length && !YR.picks.length ? `<div class="card"><h2>No new trip fits</h2><p class="muted" style="margin-top:6px">${esc(!YR.O.bases ? 'Your saved places are all close to home or already in a trip this year.' : YR.money <= 0 ? 'The trips you’ve saved already use this year’s money.' : !YR.O.windows ? 'No dates are left that fit between your trips and the days you can take.' : !YR.O.L.length ? 'Every trip costs more than the ' + dollars(YR.money) + ' you have left, or is too short for the distance. Try a bigger budget or a longer trip.' : 'The trips that fit your money need more PTO than you’ll have.')}</p></div>` : '';
+  return sum + none + (v.rows.length ? `<ul class="opts">${v.rows.map(rowHtml).join('')}</ul>` : '') + (back ? `<p>${back}</p>` : '') + (YR && picks.length ? '<p class="muted small">PTO left counts what you’ll have earned by then, so it can go up between trips. Prices here are estimates, so planning uses no searches. Approve a trip, then look up its live prices. Approving doesn’t book the days: mark them in Time off yourself.</p>' : '') + bestHtml(Y, best);
+}
+function showYear(){ const b = $('yOut'); if(b && yearing) b.innerHTML = yearHtml(); }
+async function runYear(){
+  const me = ++yRun, Y = yearNow(), live = () => me === yRun && yearing && PTO; YR = {wait:'Working out your year…'}; showYear(); if(!await namesFirst(t => { if(live()){ YR = {wait:t}; showYear(); } }, live)){ if(me === yRun){ YR = null; showYear(); } return; }
+  const ask = tidyAsk({budget:Y.budget, days:Y.min, people:Y.people, rooms:Y.rooms, start:Y.start, airs:Y.airs}), g = planSteps(PTO, Y, ask, S.places, S.names, costEnv(), S.trips, today()); let r, at = 0;
+  for(;;){ const t = performance.now(); do r = g.next(); while(!r.done && performance.now() - t < 40); if(r.done) break; const pc = Math.round(r.value * 10) * 10; if(pc !== at){ at = pc; YR = {wait:'Working out your year, ' + pc + '%'}; showYear(); } await nap(0); if(!live()){ if(me === yRun) YR = null; return; } }
+  YR = {...r.value, Y}; showYear();
+}
+function submitYear(){ const E = $('yf').elements, lo = +E.min.value, hi = +E.max.value; readYear(); const bad = $('ys').value.trim() ? 'Pick your start from the list, or clear the box.' : lo > hi ? 'The longest trip is shorter than the shortest one.' : yearWrong(); $('yErrs').textContent = bad; if(bad) return; S.year = tidyYear(YQ); save(); runYear().then(() => { const o = $('yOut'); if(o && YR && YR.picks) o.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }); }
+function approve(k){ const o = picksNow().find(x => x.key === k); if(!o) return; const was = JSON.stringify(S), t = tidyTrip({...JSON.parse(JSON.stringify(o.t)), id:newId()}); S.trips.push(t); o.tid = t.id; save(); showYear(); undoable(o.name + ' is saved in Trips', was); if(!S.fx) loadFx(); const b = document.querySelector(`[data-yopen="${t.id}"]`); if(b) b.focus({preventScroll:true}); }
+function turnDown(k){ const o = picksNow().find(x => x.key === k); if(!o) return; YQ.no = tidyYear({no:[...YQ.no, k]}).no; S.year = tidyYear({...(S.year || YQ), no:YQ.no}); save(); runYear(); toast('Won’t suggest ' + o.name + ' for ' + new Date(o.out + 'T12:00:00').toLocaleDateString('en-US', {month:'long'}) + ' again'); }
+
+document.addEventListener('submit', e => { if(e.target.id === 'yf'){ e.preventDefault(); submitYear(); } });
+document.addEventListener('input', e => { if(e.target.id !== 'ys') return; yFound = []; $('ysRes').innerHTML = airFind(e.target.value).map(a => `<li><button type="button" data-ya="${a.code}"><b>${esc(airLabel(a))}</b><span class="muted">Airport, ${esc(COUNTRY(a.country))}</span></button></li>`).join(''); });
+document.addEventListener('keydown', e => { if(e.target.id === 'ys' && e.key === 'Enter'){ e.preventDefault(); $('ysGo').click(); } });
+document.addEventListener('change', async e => {
+  const i = e.target; if(!yearing || !i.form || i.form.id !== 'yf') return; if(i.dataset.yair){ YQ.airs = [...document.querySelectorAll('[data-yair]')].filter(x => x.checked).map(x => x.dataset.yair); return; }
+  if(i.name === 'linked' || i.name === 'year'){ readYear(); if(YQ.linked) await readMoney(); if($('yMoney')) $('yMoney').innerHTML = moneyHtml(); if(i.name === 'year'){ yRun++; YR = null; showYear(); } }
+});
+document.addEventListener('click', async e => {
+  const b = s => e.target.closest('#main ' + s); let x; if(b('[data-year]')) return openYear(); if(!yearing || tripOf(tripId)) return; const start = s => { YQ.start = tidyStart(s); YQ.airs = startAirs(YQ.start).map(a => a.code); $('ys').value = ''; $('ysRes').innerHTML = ''; $('yErrs').textContent = ''; $('yStart').innerHTML = yStartHtml(); };
+  if(b('[data-yback]')){ yearing = false; yRun++; draw(); return scrollTo(0, 0); } if((x = b('[data-ya]'))) return start(startOf(AIRS.get(x.dataset.ya))); if((x = b('#ysRes [data-c]'))){ const c = yFound[+x.dataset.c]; return start({...c, name:c.name + (c.region && c.region !== c.name ? ', ' + c.region : '')}); }
+  if((x = b('#ysGo'))){ const q = clean($('ys').value); if(!q) return; const L = await cityFind(q, x); if(L && $('ysRes')){ yFound = L; $('ysRes').innerHTML = cityRows(L); } return; } if((x = b('[data-yes]'))) return approve(x.dataset.yes); if((x = b('[data-no]'))) return turnDown(x.dataset.no);
+  if((x = b('[data-yopen]'))){ tripId = x.dataset.yopen; part = 'costs'; onlyDay = -1; draw(); return scrollTo(0, 0); } if(b('[data-yreset]')){ YQ.no = []; S.year = tidyYear({...(S.year || YQ), no:[]}); save(); const bad = yearWrong(); if(bad){ $('yErrs').textContent = bad; return showYear(); } return runYear(); }
+});
 
 /* ---------- page ---------- */
 const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -1117,7 +1334,7 @@ const KEY = 'abtv-data-v1', TKEY = 'abtv-theme', PV = window.PageStore && window
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const many = (n, w) => n.toLocaleString('en-US') + ' ' + w + (n === 1 ? '' : 's'), newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nap = ms => new Promise(r => setTimeout(r, ms));
 const day = s => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '';
-const shape = d => ({v:1, places:(Array.isArray(d.places) ? d.places : []).map(tidy).filter(p => p.id), trips:(Array.isArray(d.trips) ? d.trips : []).map(tidyTrip).filter(t => t.id), home:tidyHome(d.home), usual:tidyUsual(d.usual), ask:d.ask ? tidyAsk(d.ask) : null, names:Object.fromEntries(Object.entries(d.names && typeof d.names === 'object' ? d.names : {}).filter(([k, v]) => typeof v === 'string').map(([k, v]) => [k.slice(0, 300), clean(v).slice(0, 80)])), fx:tidyFx(d.fx), apple:d.apple === true, last:d.last && Array.isArray(d.last.ids) && Array.isArray(d.last.dups) ? {title:clean(d.last.title), at:clean(d.last.at), n:+d.last.n || 0, ids:d.last.ids.map(String), dups:d.last.dups.map(x => ({name:clean(x && x.name), of:clean(x && x.of)}))} : null});
+const shape = d => ({v:1, places:(Array.isArray(d.places) ? d.places : []).map(tidy).filter(p => p.id), trips:(Array.isArray(d.trips) ? d.trips : []).map(tidyTrip).filter(t => t.id), home:tidyHome(d.home), usual:tidyUsual(d.usual), ask:d.ask ? tidyAsk(d.ask) : null, year:d.year ? tidyYear(d.year) : null, names:Object.fromEntries(Object.entries(d.names && typeof d.names === 'object' ? d.names : {}).filter(([k, v]) => typeof v === 'string').map(([k, v]) => [k.slice(0, 300), clean(v).slice(0, 80)])), fx:tidyFx(d.fx), apple:d.apple === true, last:d.last && Array.isArray(d.last.ids) && Array.isArray(d.last.dups) ? {title:clean(d.last.title), at:clean(d.last.at), n:+d.last.n || 0, ids:d.last.ids.map(String), dups:d.last.dups.map(x => ({name:clean(x && x.name), of:clean(x && x.of)}))} : null});
 let S = shape({}), view = 'places', find = '', fCat = '', fPri = '', fReg = '', fList = '', sel = '', CSV = null, loadBad = false;
 try{ const t = localStorage.getItem(KEY); if(t) S = shape(JSON.parse(t)); }catch(e){ loadBad = true; }
 const byId = id => S.places.find(p => p.id === id), toFix = () => S.places.filter(p => !onMap(p));
@@ -1329,7 +1546,7 @@ function draw(soft){
   if(soft){ if(view === 'places' && $('list')) return relist(); if(view === 'import' || view === 'trips' || (f && m.contains(f) && /INPUT|SELECT|TEXTAREA/.test(f.tagName))) return progress(); }      // never redraw under someone's typing
   const keep = soft && f && f.closest && f.closest('[data-fix]') ? f.closest('[data-fix]').dataset.fix : ''; m.innerHTML = (loadBad ? '<div class="card"><h2 class="down">Your saved places couldn’t be read</h2><p>Nothing has been changed, and nothing will be saved until you restore a backup under Import.</p></div>' : '') + {places:drawPlaces, trips:drawTrips, fix:drawFix, import:drawImport}[view](); if(view === 'places') bigMap(); if(view === 'trips' && part === 'days') planMap(); else dropPlanMap(); if(keep){ const k = document.querySelector(`[data-fix="${keep}"] button, [data-fix="${keep}"] input`); if(k) k.focus({preventScroll:true}); }
 }
-function go(v){ if(v === 'trips'){ if(view === 'trips'){ tripId = ''; finding = false; } loadPS(); if(S.trips.length && (!S.fx || S.fx.at !== today())) loadFx(); } view = v; draw(); scrollTo(0, 0); refit(); }
+function go(v){ if(v === 'trips'){ if(view === 'trips'){ tripId = ''; finding = yearing = false; } loadPS(); if(S.trips.length && (!S.fx || S.fx.at !== today())) loadFx(); } view = v; draw(); scrollTo(0, 0); refit(); }
 document.addEventListener('click', e => {
   const b = s => e.target.closest(s); let x;
   if((x = b('nav.tabs [data-v]'))) return go(x.dataset.v); if((x = b('#main [data-go]'))) return go(x.dataset.go); if(b('#main [data-add]')) return placeDlg(); if(b('#main [data-export]')) return exportDlg(); if((x = b('#main [data-edit]'))) return placeDlg(x.dataset.edit); if((x = b('#main [data-pick]'))) return pick(x.dataset.pick, true); if(b('#main [data-fit]')) return fit();
