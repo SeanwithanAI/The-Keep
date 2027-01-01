@@ -30,7 +30,7 @@ The Keep used to be called **PageVault**. It's now one app with sections: **Hous
 - **AI usage** shows how much of your AI plan is left, what used it, and what to change so it lasts longer. It needs [one more script](#ai-usage-optional) next to the Hermes sync.
 - **Wishlist**, in Budget, lists what you want to buy by year and shows what each year leaves for it after bills, savings, travel and other goals. Finished months use what you really earned and spent. Import a list from Excel, CSV or text, and let Hermes [check prices each week](#weekly-wishlist-prices-optional).
 - **Coins** tracks what a coin collection cost and what it's worth, with metal prices, your own prices and graphs. It looks up metal prices and, if you turn it on, example pictures by coin name. Years, grades, prices and notes are never sent.
-- **Travel** keeps the places you want to see on a map. Import a shared Apple Maps guide link or a CSV file, then set each place's region, kind, priority and visit length. Anything it can't place for certain is listed for you to fix, never guessed. **Trips** adds up what each trip costs: flying, driving or the train, getting around, hotels, food and a buffer. Every price is labeled live, estimate, yours or missing, and a refresh never changes the ones you typed. Live flight and hotel prices need a [free SerpApi key](#live-travel-prices-optional).
+- **Travel** keeps the places you want to see on a map. Import a shared Apple Maps guide link or a CSV file, then set each place's region, kind, priority and visit length. Anything it can't place for certain is listed for you to fix, never guessed. **Trips** adds up what each trip costs: flying, driving or the train, getting around, hotels, food and a buffer. Every price is labeled live, estimate, yours or missing, and a refresh never changes the ones you typed. **Where can I go?** takes a budget and days off, starts from an airport or a town, and ranks your saved places by what fits and what nearly does. **Day by day** turns a trip into a schedule from real walking times, opening hours, your flight times and your pace, shows the cost as it adds up, and marks every nearby place as in, a stretch, or not fitting, with the reason. Save it as a PDF or PNG. Places keep the names of the lists they came from, and any list can go to Google My Maps, an Apple Maps guide link or a CSV file. Live flight and hotel prices need a [free SerpApi key](#live-travel-prices-optional).
 - **Settings** are in one place. Each section's own choices, imports and backups are under **Settings → Section settings**.
 - **Ask AI** sums up the sections you pick. Connect [Hermes](#answers-from-hermes-optional) to get answers right in The Keep, or copy the summary into any AI. Nothing is sent until you press the button.
 - **Your data stays on your server**, separately for each person who signs in.
@@ -263,19 +263,21 @@ const {accounts} = await PageStore.bank.fetch({start: unixSeconds}); // accounts
 | Photon (`photon.komoot.io`) | For Travel: finds a place by name or address in OpenStreetMap data |
 | OpenFreeMap (`tiles.openfreemap.org`) | For Travel: the map itself |
 | OSRM (`router.project-osrm.org`) | For Travel: driving distance between your home city and a trip's stops. Only coordinates are sent, rounded to about half a mile |
+| OpenStreetMap Germany's OSRM (`routing.openstreetmap.de`) | For Travel's day-by-day plans: walking and driving times between places, and the roads to draw. Only coordinates of places near your stops and of hotels you set are sent, when you press Plan and when you change a plan |
+| Overpass (`overpass-api.de`) | For Travel's day-by-day plans: opening hours in OpenStreetMap near a place's coordinates. No names are sent |
 | Frankfurter (`api.frankfurter.dev`) | For Travel: daily exchange rates |
 
 Only signed-in people can use it, only with GET, and it's limited to `RELAY_PER_MIN` requests a minute per person. Nothing is stored except pieces of the Travel map, kept in `mapcache` in the data folder (up to `MAP_CACHE_MB`, 150 by default; safe to delete). The address (which may contain an API key) isn't written to the log.
 
 ### Live travel prices (optional)
 
-Travel can look up flight and hotel prices through [SerpApi](https://serpapi.com), which reads Google Flights and Google Hotels. Its free plan has 250 searches a month, 50 an hour. A trip with one hotel stop uses two.
+Travel can look up flight and hotel prices through [SerpApi](https://serpapi.com), which reads Google Flights and Google Hotels. Its free plan has 250 searches a month, 50 an hour. A trip with one hotel stop uses two. **Where can I go?** ranks with estimates first, which uses none, and each button says how many searches it can use before you press it.
 
 1. Make a free account and copy the key from its API key page.
 2. In Travel, open **Trips → Price settings → Add key** and paste it.
 
 - **The key stays on your server.** It's encrypted with `secret.key`, belongs to the person who added it, and is never sent back to a browser. It isn't in Travel's own backup file.
-- **What's sent:** airports or a city, dates and the number of adults. Never your trip's name, notes or saved places.
+- **What's sent:** airports, a city or a country, dates and the number of adults. Never your budget, your trip's name, notes or saved places.
 - **Saved answers:** the same question within 6 hours reuses the last answer and uses no search. Removing the key deletes them.
 - SerpApi collects prices from Google's pages, so it can break or stop. Every price can still be typed by hand.
 
@@ -374,6 +376,8 @@ With Hermes connected, copy [`extras/keep_usage.py`](extras/keep_usage.py) into 
 
 | Version | Notes |
 |---|---|
+| **2026-12-31 mk3** | **Plan a trip day by day.** Open a trip, choose Day by day and press Plan my days. Travel groups nearby places, puts them in order and fits them around opening hours, lunch, your flights and a relaxed, normal or packed pace. Must-sees go in first. Each place left out says why, and which day it could stretch into. Drag places to change the plan, lock the ones that have to stay, and save it as a PDF or PNG with the map and the running cost. Transit times are estimates, with a link to check each route. **Lists.** Places can be in more than one list, and you can filter by list. Export any list to Google My Maps, an Apple Maps guide link or a CSV file. CSV files from Google Takeout now use the location in a link when it has one. |
+| **2026-12-31 mk2** | **Where can I go?** On Travel's Trips page, type a budget and your days off to see which saved places fit, and what would make the others work. Start from an airport, or from a town to compare the airports near it with gas and parking counted, and driving too. Dates can be fixed or anywhere in a window. Trips of 5 days or more can join nearby cities. Your usual costs, such as bags and airport parking, now fill in every trip until you type a price there. |
 | **2026-12-31 mk1** | **What a trip costs.** Travel has a Trips page. Add your dates and stops to see the full cost, and compare flying, driving and the train. Hotels and food start from US government travel rates for each city. Add a free SerpApi key to look up live flight and hotel prices. Type over any price in dollars or local currency: a refresh never changes it, and one button goes back to the looked-up price. Prices that are missing are named, never counted as $0. |
 | **2026-12-31** | **A Travel section.** Paste a shared Apple Maps guide link, or choose a CSV file, and see your places on a map. Set each one's region, kind, priority and visit length. Importing the same guide again skips what you have and keeps your edits. Places that can't be matched for certain go to Needs fixing. Add it in Settings → Updates. |
 | **2026-12-30 mk1** | **Safer sign-in.** Changing your password now signs out every other device, and keeps the one you're on signed in. The sign-in page no longer gives away which usernames exist by how fast it answers. |

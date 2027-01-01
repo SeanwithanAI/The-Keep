@@ -41,7 +41,7 @@ import zipfile
 import zoneinfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2026-12-31 mk1"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
+VERSION = "2026-12-31 mk3"   # bump with every update: the day, then mk1, mk2, mk3... for each update that day
 LINK_MAX = 1 << 20   # biggest value one app can share with the person's other apps (PageStore.links)
 
 # --------------------------------------------------------------------------- config
@@ -1889,6 +1889,7 @@ def record_fail(ip):
 # (Brave on iPhone) block an app's own requests. Apps can ask PageVault to fetch an allowed
 # address for them: PageStore.relay(url). Only these services and paths can be reached, only
 # by signed-in people, and only with GET. Nothing is stored; keys in the address aren't logged.
+_SPOT = r"-?\d{1,3}(\.\d{1,5})?,-?\d{1,2}(\.\d{1,5})?"      # a longitude and a latitude
 RELAY_RULES = {
     "api.steampowered.com": re.compile(
         r"/(IPlayerService/(GetOwnedGames|GetRecentlyPlayedGames)|ISteamUser/(ResolveVanityURL|GetPlayerSummaries))/v\d+/?"),
@@ -1928,6 +1929,10 @@ RELAY_RULES = {
     # Trip costs in the same section: driving distance between two points (OSRM) and exchange rates (Frankfurter)
     "router.project-osrm.org": re.compile(r"/route/v1/driving/-?\d{1,3}(\.\d{1,2})?,-?\d{1,2}(\.\d{1,2})?;-?\d{1,3}(\.\d{1,2})?,-?\d{1,2}(\.\d{1,2})?"),
     "api.frankfurter.dev": re.compile(r"/v1/latest"),
+    # Day-by-day plans there: walking and driving times between places (OSRM, run by OpenStreetMap Germany) and
+    # opening hours in OpenStreetMap (Overpass). Only coordinates are sent
+    "routing.openstreetmap.de": re.compile(r"/routed-(foot/(table|route)/v1/foot|car/(table|route)/v1/driving)/" + _SPOT + "(;" + _SPOT + "){1,89}"),
+    "overpass-api.de": re.compile(r"/api/interpreter"),
 }
 RELAY_IMAGE_HOSTS = {"upload.wikimedia.org", "thumb.wikimedia.org"}   # answered as {"type", "data"}, data in base64
 RELAY_AUTH_HOSTS = {"www.steamgriddb.com"}   # the only service that may receive a key in a header
@@ -1935,6 +1940,7 @@ RELAY_NO_QUERY = {"maps.apple", "tiles.openfreemap.org"}
 APPLE_PLACE = re.compile(r"place-id=I[0-9A-F]{16}")
 RELAY_ONE_QUERY = {"router.project-osrm.org": "overview=false", "api.frankfurter.dev": "base=USD"}
 RELAY_MAX_BYTES = 8 << 20
+OPEN_HOURS = re.compile(r"data=\[out:json\]\[timeout:25\];\((nwr\(around:150,-?\d{1,2}(\.\d{1,5})?,-?\d{1,3}(\.\d{1,5})?\)\[opening_hours\]\[name\];){1,25}\);out tags center 400;")
 RELAY_PER_MIN = int(os.environ.get("RELAY_PER_MIN", "600"))
 _relay_lock = threading.Lock()
 _relay_hits = {}
@@ -1952,6 +1958,10 @@ def relay_check_url(url):
     if u.hostname.lower() in RELAY_NO_QUERY and u.query:
         return None
     if u.query != RELAY_ONE_QUERY.get(u.hostname.lower(), u.query):
+        return None
+    if u.hostname.lower() == "routing.openstreetmap.de" and u.query != ("annotations=duration" if "/table/" in u.path else "overview=simplified&geometries=geojson"):
+        return None
+    if u.hostname.lower() == "overpass-api.de" and not OPEN_HOURS.fullmatch(urllib.parse.unquote(u.query)):
         return None
     if u.hostname.lower() == "maps.apple.com" and not APPLE_PLACE.fullmatch(u.query):
         return None
@@ -2108,7 +2118,8 @@ def travel_fetch(url):
         return 502, {"error": "Couldn't reach that service from your server."}
 
 
-TRAVEL_HOSTS = {"maps.apple", "maps.apple.com", "photon.komoot.io", "tiles.openfreemap.org", "router.project-osrm.org", "api.frankfurter.dev"}
+TRAVEL_HOSTS = {"maps.apple", "maps.apple.com", "photon.komoot.io", "tiles.openfreemap.org", "router.project-osrm.org", "api.frankfurter.dev",
+                "routing.openstreetmap.de", "overpass-api.de"}
 
 
 def relay_fetch(url, auth=None):
@@ -2231,9 +2242,11 @@ def unseal(blob):
 
 # --------------------------------------------------------------------------- flight and hotel prices (Travel)
 # Each person can save a key for a price service. It's encrypted with secret.key like the bank key and never goes back to
-# a browser. A service is three functions with the same answers, so another one can be added to PRICE_SOURCES later:
+# a browser. A service is five functions with the same answers, so another one can be added to PRICE_SOURCES later:
 #   account(key) -> {"left", "limit", "renews"}
-#   flights(key, {from, to, out, back}) -> [{"name", "usd", "stops", "mins", "leaves"}], round trip for one adult
+#   flights(key, {from, to, out, back}) -> [{"name", "usd", "stops", "mins", "leaves", "from"}], round trip for one adult; from can be "COU,STL"
+#   calendar(key, {from, to, start, end, nights}) -> [{"out", "back", "usd"}], the lowest fare for each day it could start
+#   explore(key, {from, country, out, back}) -> [{"name", "to", "usd", "stops", "mins", "out", "back"}], many cities in one search
 #   hotels(key, {where, in, out, adults}) -> [{"name", "usd", "stars", "score", "tax"}], one room for one night
 SERPAPI = os.environ.get("SERPAPI_URL", "https://serpapi.com").rstrip("/")
 PRICE_REUSE = 6 * 3600        # the same question within 6 hours gets the saved answer and uses no search
@@ -2284,8 +2297,39 @@ def serp_flights(key, q):
         if _num(x.get("price")) and legs:
             names = list(dict.fromkeys(str(f.get("airline") or "") for f in legs))
             out.append({"name": ", ".join(n for n in names if n)[:80] or "Airline not given", "usd": x["price"], "stops": len(legs) - 1,
-                        "mins": _num(x.get("total_duration")) or 0, "leaves": str((legs[0].get("departure_airport") or {}).get("time") or "")[:16]})
-    return sorted(out, key=lambda x: x["usd"])[:12]
+                        "mins": _num(x.get("total_duration")) or 0, "leaves": str((legs[0].get("departure_airport") or {}).get("time") or "")[:16],
+                        "from": str((legs[0].get("departure_airport") or {}).get("id") or "")[:3]})
+    out.sort(key=lambda x: x["usd"])
+    most, seen, keep = (12 if "," not in q["from"] else 5), {}, []       # with several airports, each one keeps its own cheapest flights
+    for x in out:
+        seen[x["from"]] = seen.get(x["from"], 0) + 1
+        if (seen[x["from"]] if "," in q["from"] else len(keep) + 1) <= most:
+            keep.append(x)
+    return keep
+
+
+def _iso(v):
+    return v if isinstance(v, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", v) else ""
+
+
+def serp_calendar(key, q):
+    d = serp_get("/search.json", {"engine": "google_flights_calendar", "type": "1", "departure_id": q["from"], "arrival_id": q["to"],
+                                  "date_range_start": q["start"], "date_range_end": q["end"], "round_trip_days": str(q["nights"]),
+                                  "adults": "1", "currency": "USD", "hl": "en", "gl": "us", "api_key": key})
+    return [{"out": _iso(x.get("outbound_date")), "back": _iso(x.get("return_date")), "usd": x["price"]} for x in serp_rows(d, ("prices",))
+            if _num(x.get("price")) and _iso(x.get("outbound_date")) and _iso(x.get("return_date"))][:200]
+
+
+def serp_explore(key, q):
+    d = serp_get("/search.json", {"engine": "google_travel_explore", "type": "1", "departure_id": q["from"], "arrival_area_id": COUNTRY_IDS[q["country"]],
+                                  "outbound_date": q["out"], "return_date": q["back"], "adults": "1", "currency": "USD", "hl": "en", "gl": "us", "api_key": key})
+    out = []
+    for x in serp_rows(d, ("destinations",)):
+        to = str((x.get("destination_airport") if isinstance(x.get("destination_airport"), dict) else {}).get("code") or "")
+        if _num(x.get("flight_price")) and re.fullmatch(r"[A-Z]{3}", to):
+            out.append({"name": str(x.get("airline") or "Airline not given")[:80], "to": to, "usd": x["flight_price"], "stops": _num(x.get("number_of_stops")) or 0,
+                        "mins": _num(x.get("flight_duration")) or 0, "out": _iso(x.get("start_date")), "back": _iso(x.get("end_date"))})
+    return out[:150]
 
 
 def serp_hotels(key, q):
@@ -2302,7 +2346,37 @@ def serp_hotels(key, q):
     return sorted(out, key=lambda x: x["usd"])[:20]
 
 
-PRICE_SOURCES = {"serpapi": {"name": "SerpApi", "account": serp_account, "flights": serp_flights, "hotels": serp_hotels}}
+PRICE_SOURCES = {"serpapi": {"name": "SerpApi", "account": serp_account, "flights": serp_flights, "hotels": serp_hotels,
+                             "calendar": serp_calendar, "explore": serp_explore}}
+# Google's own number for each country (Wikidata, public domain), which the explore search needs
+COUNTRY_IDS = {x[:2]: x[2:] for x in (
+    "AD/m/0hg5 AE/m/0j1z8 AF/m/0jdd AG/m/0l3h AI/m/0n3g AL/m/0jdx AM/m/0jgx AN/m/05byy AO/m/0j4b AQ/m/0jfx AR/m/0jgd "
+    "AS/m/0h8d AT/m/0h7x AU/m/0chghy AW/m/0j11 AX/m/014mxp AZ/m/0jhd BA/m/0166b BB/m/0162v BD/m/0162b BE/m/0154j BF/m/01699 "
+    "BG/m/015qh BH/m/0161c BI/m/0169t BJ/m/0164v BL/m/0h7f9 BM/m/0165b BN/m/0167v BO/m/0165v BQ/m/0bwhs8r BR/m/015fr "
+    "BS/m/0160w BT/m/07bxhl BV/m/0167b BW/m/0166v BY/m/0163v BZ/m/0164b CA/m/0d060g CC/m/01p6l CD/m/088xp CF/m/01nyl "
+    "CG/m/01rxw CH/m/06mzp CI/m/0fv4v CK/m/020p1 CL/m/01p1v CM/m/01nln CN/m/0d05w3 CO/m/01ls2 CP/m/01p62 CQ/m/0ms01 "
+    "CR/m/01p8s CU/m/0d04z6 CV/m/01nqj CW/m/0hbgh CX/m/01p5l CY/m/01ppq CZ/m/01mjq DD/m/03f2w DE/m/0345h DG/m/02ddv "
+    "DJ/m/027jk DK/m/0k6nt DM/m/027nb DO/m/027rn DZ/m/0h3y EC/m/02k1b EE/m/02kmm EG/m/02k54 EH/m/082qk ER/m/02khs "
+    "ES/m/06mkj ET/m/019pcs FI/m/02vzc FJ/m/02wt0 FK/m/02wmy FM/m/03188 FO/m/02w9s FR/m/0f8l9c GA/m/03548 GB/m/07ssc "
+    "GD/m/035yg GE/m/0d0kn GF/m/02x21 GH/m/035dk GI/m/035hm GL/m/035v3 GM/m/0hdx8 GN/m/03676 GP/m/037nm GQ/m/02kcz "
+    "GR/m/035qy GS/m/06tnn GT/m/0345_ GU/m/034tl GW/m/036b_ GY/m/034m8 HK/m/03h64 HM/m/03h1f HN/m/03h2c HR/m/01pj7 "
+    "HT/m/03gyl HU/m/03gj2 ID/m/03ryn IE/m/03rt9 IL/m/03spz IM/m/03t1s IN/m/03rk0 IO/m/0168b IQ/m/0d05q4 IR/m/03shp "
+    "IS/m/03rj0 IT/m/03rjj JE/m/03_xj JM/m/03_r3 JO/m/03__y JP/m/03_3d KE/m/019rg5 KG/m/0jt3tjf KH/m/01xbgx KI/m/047t_ "
+    "KM/m/01n6c KN/m/06ryl KP/m/05b7q KR/m/06qd3 KW/m/047yc KY/m/01nty KZ/m/047lj LA/m/04hhv LB/m/04hqz LC/m/06s0l "
+    "LI/m/04j53 LK/m/06m_5 LR/m/04hzj LS/m/04hvw LT/m/04gzd LU/m/04g61 LV/m/04g5k LY/m/04gqr MA/m/04wgh MC/m/04w58 "
+    "MD/m/04w4s ME/m/056vv MF/m/02phy_9 MG/m/04sj3 MH/m/04v6v MK/m/0bjv6 ML/m/04v09 MM/m/04xn_ MN/m/04w8f MO/m/04thp "
+    "MP/m/05cnr MQ/m/04vg8 MR/m/04vjh MS/m/04wcf MT/m/04v3q MU/m/04vs9 MV/m/04ty8 MW/m/04tr1 MX/m/0b90_r MY/m/09pmkv "
+    "MZ/m/04wlh NA/m/05bmq NC/m/05c17 NE/m/05cc1 NF/m/05cqm NG/m/05cgv NI/m/05c74 NL/m/049nq NO/m/05b4w NP/m/016zwt "
+    "NR/m/05br2 NU/m/05b2h NZ/m/0ctw_b OM/m/05l8y PA/m/05qx1 PC/m/07ndb PE/m/016wzw PF/m/02wzv PG/m/05qkp PH/m/05v8c "
+    "PK/m/05sb1 PL/m/05qhw PM/m/06s4c PN/m/05vd5 PR/m/05r7t PS/m/01k0p4 PT/m/05r4w PW/m/05tr7 PY/m/05v10 QA/m/0697s "
+    "RE/m/0lxhj RO/m/06c1y RS/m/077qn RU/m/06bnz RW/m/06dfg SA/m/01z215 SB/m/01n8qg SC/m/06sw9 SD/m/06tw8 SE/m/0d0vqn "
+    "SG/m/06t2t SH/m/080pfr5 SI/m/06t8v SJ/m/01glxj SK/m/06npd SL/m/06s_2 SM/m/06sff SN/m/06srk SO/m/06tgw SR/m/06nnj "
+    "SS/m/05rznz ST/m/0j681 SU/m/05vz3zq SV/m/02k8k SX/m/02phz12 SY/m/06vbd SZ/m/06v36 TC/m/07fr_ TD/m/01p1b TF/m/02x1k "
+    "TG/m/07f5x TH/m/07f1x TJ/m/07dvs TK/m/07f9q TL/m/02lx0 TM/m/01c4pv TN/m/07fj_ TO/m/07fb6 TR/m/01znc_ TT/m/09lxtg "
+    "TV/m/07fsv TW/m/06f32 TZ/m/07dzf UA/m/07t21 UG/m/07tp2 UM/m/07x4w US/m/09c7w0 UY/m/07twz UZ/m/07t_x VA/m/07ytt "
+    "VC/m/06s6l VE/m/07ylj VG/m/0168t VI/m/07ww5 VN/m/01crd5 VU/m/07z5n WF/m/082nw WS/m/06s9y XK/m/04fh3 YE/m/01z88t "
+    "YT/m/04vws YU/m/087vz ZA/m/0hzlz ZM/m/088vb ZW/m/088q4 "
+).split()}
 
 
 def price_question(d):
@@ -2312,15 +2386,27 @@ def price_question(d):
             return datetime.date.fromisoformat(str(d.get(k) or ""))
         except ValueError:
             raise HTTPError(400, "Set the trip's dates first.")
-    a, b = (day("out"), day("back")) if d.get("a") == "flights" else (day("in"), day("out"))
+    kind = d.get("a")
+    a, b = (day("out"), day("back")) if kind in ("flights", "explore") else (day("start"), day("end")) if kind == "calendar" else (day("in"), day("out"))
     if a < datetime.date.today() - datetime.timedelta(days=1):
         raise HTTPError(400, "The trip has to start today or later to look up prices.")
-    if not 0 <= (b - a).days <= 90 or (d.get("a") == "hotels" and b == a):
+    if not 0 <= (b - a).days <= (199 if kind == "calendar" else 90) or (d.get("a") == "hotels" and b == a):
         raise HTTPError(400, "Those dates don't work for a price search.")
-    if d.get("a") == "flights":
+    if kind == "explore":
+        src, land = str(d.get("from") or ""), str(d.get("country") or "")
+        if not re.fullmatch(r"[A-Z]{3}", src) or land not in COUNTRY_IDS:
+            raise HTTPError(400, "That search needs an airport and a country.")
+        return kind, {"from": src, "country": land, "out": a.isoformat(), "back": b.isoformat()}
+    if kind in ("flights", "calendar"):
         ends = [str(d.get(k) or "") for k in ("from", "to")]
-        if not all(re.fullmatch(r"[A-Z]{3}", x) for x in ends) or ends[0] == ends[1]:
+        many = r"[A-Z]{3}(,[A-Z]{3}){0,3}" if kind == "flights" else r"[A-Z]{3}"
+        if not re.fullmatch(many, ends[0]) or not re.fullmatch(r"[A-Z]{3}", ends[1]) or ends[1] in ends[0].split(","):
             raise HTTPError(400, "Pick two different airports first.")
+        if kind == "calendar":
+            n = d.get("nights")
+            if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n <= 60:
+                raise HTTPError(400, "Set how many days the trip is.")
+            return kind, {"from": ends[0], "to": ends[1], "start": a.isoformat(), "end": b.isoformat(), "nights": n}
         return "flights", {"from": ends[0], "to": ends[1], "out": a.isoformat(), "back": b.isoformat()}
     where = re.sub(r"\s+", " ", str(d.get("where") or "")).strip()[:120]
     if not where:
@@ -3176,7 +3262,7 @@ class Handler(BaseHTTPRequestHandler):
             c.execute("DELETE FROM price_cache WHERE user_id=?", (uid,))
             c.commit()
             return self.send_json({"connected": False})
-        if a not in ("status", "flights", "hotels"):
+        if a not in ("status", "flights", "hotels", "calendar", "explore"):
             raise HTTPError(400, "Unknown request")
         row = c.execute("SELECT enc FROM price_links WHERE user_id=?", (uid,)).fetchone()
         if not row:

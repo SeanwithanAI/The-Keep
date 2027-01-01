@@ -38,6 +38,7 @@
  *   PageStore.prices           -> flight and hotel prices for Travel; the price service's key stays on the server
  *       .status() / .connect(key) / .disconnect() -> {connected, source, left, limit, renews}
  *       .flights({from, to, out, back}) / .hotels({where, in, out, adults}) -> {at, saved, source, rows}
+ *       .calendar({from, to, start, end, nights}) / .explore({from, country, out, back}) -> the same
  *   PageStore.user             -> signed-in username (or null)
  *   PageStore.ready            -> already-resolved Promise (data is preloaded)
  */
@@ -352,6 +353,8 @@
         connect: function (key) { return rpc(cfg.prices, { a: "connect", key: key }, 30000); },
         disconnect: function () { return rpc(cfg.prices, { a: "disconnect" }); },
         flights: function (q) { return rpc(cfg.prices, { a: "flights", from: q.from, to: q.to, out: q.out, back: q.back }, 90000); },
+        calendar: function (q) { return rpc(cfg.prices, { a: "calendar", from: q.from, to: q.to, start: q.start, end: q.end, nights: q.nights }, 90000); },
+        explore: function (q) { return rpc(cfg.prices, { a: "explore", from: q.from, country: q.country, out: q.out, back: q.back }, 90000); },
         hotels: function (q) { return rpc(cfg.prices, { a: "hotels", where: q.where, "in": q["in"], out: q.out, adults: q.adults }, 90000); }
       } : null,
       user: cfg.user || null,
