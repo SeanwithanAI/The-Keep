@@ -210,7 +210,7 @@
   .up-row .py{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
   .up-row .py small{display:block;font-size:12px;font-weight:500;color:var(--ink-soft)}
   .up-row .am{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-  .up-row .acts{display:flex;gap:6px;justify-content:flex-end}
+  .up-row .acts{display:flex;gap:6px;justify-content:flex-end;min-width:230px}
   .compact .up-row{grid-template-columns:76px minmax(0,1fr) auto} .compact .up-row .ac,.compact .up-row > div:last-child:empty{display:none}
   .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--line-soft);color:var(--ink-soft)}
   .badge.late{background:var(--s-tint);color:var(--warn)} .badge.auto{background:var(--c-tint);color:var(--c)}
@@ -746,7 +746,7 @@ html.aqlock{overflow:hidden}
 <div id="nojs" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:40px 22px;line-height:1.6;color:#101828;background:#fff">
   <div style="width:56px;height:56px;margin-bottom:16px"><svg width="56" height="56" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg0)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg></div>
   <h1 style="font-size:28px;font-weight:800;margin:0 0 10px;letter-spacing:-.02em">A Better Ledger</h1>
-  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2026-12-31 · by SeanwithanAI</p>
+  <p style="margin:-6px 0 14px;color:#667085;font-weight:600">Budget and Planner · Version 2027-01-01 · by SeanwithanAI</p>
   <p style="margin:0 0 12px">This preview can’t run the app. Previews like the iPhone Files app show web pages without running them, so it stays blank here. To use it:</p>
   <p style="margin:0 0 12px"><b>Easiest, on any device:</b> use it online at <a href="https://seanwithanai.github.io/A-Better-Ledger/">seanwithanai.github.io/A-Better-Ledger</a>. Nothing to install, and your data stays in your browser on your device.</p>
   <p style="margin:0 0 12px"><b>On a computer:</b> double-click the file, or drag it onto Chrome, Edge, Firefox or Safari.</p>
@@ -756,7 +756,7 @@ html.aqlock{overflow:hidden}
 </div>
 <div class="app">
   <nav class="side" aria-label="Sections">
-    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2026-12-31</b></span></div>
+    <div class="brand"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="ablg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B3D2E"/><stop offset="1" stop-color="#15803D"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#ablg1)"/><path d="M8.5 21.5V50c8.5-1.6 17-1 23.5 2.6 6.5-3.6 15-4.2 23.5-2.6V21.5" fill="#0A3226" opacity=".55"/><path d="M32 21c-6.2-3.6-14.2-4.2-21-2.6V47c6.8-1.6 14.8-1 21 2.6z" fill="#FFFFFF"/><path d="M32 21c6.2-3.6 14.2-4.2 21-2.6V47c-6.8-1.6-14.8-1-21 2.6z" fill="#EEF5F1"/><path d="M32 21v28.6" stroke="#B7CCC2" stroke-width="1.2"/><g stroke="#A7C1B5" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M15 25.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 30.7c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 36.2c3.9-.5 8.3-.2 12.6 1.2"/><path d="M15 41.7c3.9-.5 8.3-.2 9 .6"/></g><g fill="none" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M36.5 41l4.6-5.6 3.6 2.8 4.8-7.4"/><path d="M45.8 30.6l3.8-.2.1 3.8"/></g><circle cx="49" cy="15.5" r="7.2" fill="#FBBF24" stroke="#0B3D2E" stroke-width="1.6"/><path d="M51.2 12.6c-.6-.7-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.8 0 2.4 4.8 1.4 4.8 3.9 0 1.1-1.1 1.9-2.5 1.9-1 0-1.9-.4-2.5-1.1M49 10.4v1.3M49 19.3v1.3" fill="none" stroke="#0B3D2E" stroke-width="1.5" stroke-linecap="round"/></svg><span class="bname">A Better Ledger<small>Budget and Planner</small><small class="by">by SeanwithanAI</small><b class="ver" id="appVer">2027-01-01</b></span></div>
     <div class="seg modeseg" role="group" aria-label="Mode"><button type="button" data-mode="budget">Budgeting</button><button type="button" data-mode="plan">Planning</button></div>
     <div class="navlabel" id="navLabel"></div>
     <div id="navLinks" class="navlinks"></div>
@@ -921,7 +921,7 @@ const ui = {
 
 function reindex(){
   IDX = {cat:new Map(S.cats.map(c => [c.id,c])), grp:new Map(S.groups.map(g => [g.id,g])), acct:new Map(S.accounts.map(a => [a.id,a])), hh:new Set(S.accounts.filter(a => a.hh).map(a => a.id)),
-    posted:new Set(S.tx.filter(t => t.s).map(t => t.s + '|' + t.d))};
+    posted:new Set(S.tx.filter(t => t.s).map(t => t.s + '|' + (t.so || t.d)))};
   S.tx.sort((a,b) => a.d < b.d ? 1 : a.d > b.d ? -1 : (a.id < b.id ? 1 : -1));
 }
 // what a transaction counts as in cash flow: 'in', 'out', or null (transfers, opening balances, off-budget)
@@ -989,8 +989,8 @@ function balances(){
 }
 
 /* ============ storage: your account, with this browser as a backup ============ */
-const pack = t => { const r = [t.id, t.d, t.a, t.p || '', t.c || '', t.acct || '', t.n || '', t.tr ? 1 : 0, t.sb ? 1 : 0]; const more = [t.s || '', t.x || '', t.pd || '', t.plan || '', t.att && t.att.length ? t.att : '', t.e || '', t.sp || '']; while(more.length && !more[more.length-1]) more.pop(); return r.concat(more); };
-const unpack = r => ({id:r[0], d:r[1], a:r[2], p:r[3], c:r[4] || null, acct:r[5], n:r[6], tr:!!r[7], sb:!!r[8], s:r[9] || null, x:r[10] || null, pd:r[11] || null, plan:r[12] || null, att:Array.isArray(r[13]) && r[13].length ? r[13] : null, e:r[14] || null, sp:r[15] || null});
+const pack = t => { const r = [t.id, t.d, t.a, t.p || '', t.c || '', t.acct || '', t.n || '', t.tr ? 1 : 0, t.sb ? 1 : 0]; const more = [t.s || '', t.x || '', t.pd || '', t.plan || '', t.att && t.att.length ? t.att : '', t.e || '', t.sp || '', t.so || '', t.ns || '']; while(more.length && !more[more.length-1]) more.pop(); return r.concat(more); };
+const unpack = r => ({id:r[0], d:r[1], a:r[2], p:r[3], c:r[4] || null, acct:r[5], n:r[6], tr:!!r[7], sb:!!r[8], s:r[9] || null, x:r[10] || null, pd:r[11] || null, plan:r[12] || null, att:Array.isArray(r[13]) && r[13].length ? r[13] : null, e:r[14] || null, sp:r[15] || null, so:r[16] || null, ns:r[17] || null});
 const store = {col:null, stored:new Set(), dirty:new Set(), metaDirty:false, budDirty:false, chain:Promise.resolve(), timer:null, busy:false};
 
 /* ---- backup reminders: when data lives only on this device, nudge an export every 7 days ---- */
@@ -1128,7 +1128,7 @@ const IDB = {
    page runs in Claude, otherwise in this browser ----
    t.att = [{id, n:name, ty:type, sz:bytes, w:'v' (The Keep) | 'a' (Claude) | 'l' (this browser), u:url}] */
 // version = the date of the update; a second update that day is "mk2", then "mk3"…
-const APP_NAME = 'A Better Ledger', APP_VERSION = '2026-12-31', APP_BY = 'SeanwithanAI';   // bump the version with every update
+const APP_NAME = 'A Better Ledger', APP_VERSION = '2027-01-01', APP_BY = 'SeanwithanAI';   // bump the version with every update
 let assetsNs;
 const getAssets = async () => { if(assetsNs !== undefined) return assetsNs; try{ assetsNs = window.claude && window.claude.use ? await window.claude.use('assets') : null; }catch(e){ assetsNs = null; } return assetsNs; };
 const IDBX = {
@@ -1989,7 +1989,7 @@ async function bankSync(quiet, retried){
     Object.keys(PE).forEach(k => { if(Date.now() - (PE[k].at || 0) > 21 * 864e5) delete PE[k]; });
     const inbox = S.settings.bankInbox = bankInbox(), seen = new Set(inbox.map(i => i.e).concat(B.skipped || []));
     S.tx.forEach(t => { if(t.e) seen.add(t.e); });
-    let added = 0; const auto = [];
+    let added = 0; const auto = [], bills = [];
     for(const a of r.accounts || []){
       const link = B.links[a.id];
       if(!link || link === 'skip' || !IDX.acct.has(link)) continue;
@@ -2003,6 +2003,7 @@ async function bankSync(quiet, retried){
         const du = txUnits(S.tx.filter(x => x.acct === link && !x.e)).find(u => u.a === item.a && daysApart(u.d, item.d) <= (u.tr ? 14 : 7));
         if(du) item.dup = du.ts[0].id;
         item.raw = item.p;
+        const was = adoptBill(item); if(was){ bills.push(was); continue; }      // already added from Recurring: the same one
         // it was pending and you named or categorized it then: keep your choices, even if the amount changed
         const pk = bankPendMatch(a.id, String(t.id), item);
         if(pk){
@@ -2024,11 +2025,13 @@ async function bankSync(quiet, retried){
       }
     }
     inbox.sort((x, y) => x.d < y.d ? 1 : -1);
-    touch([], true);
+    touch([], true); reindex();
+    const waited = bankInbox().length; bills.push(...settleBills(true)); added = Math.max(0, added - (waited - bankInbox().length));
     const unlinked = B.accts.filter(a => !B.links[a.id]).length;
     if(auto.length){ reindex(); B.lastAuto = {at:Date.now(), ids:auto.map(t => t.id)}; }
     const autoTxt = auto.length ? 'Added ' + auto.length + ' from your bank: ' + auto.slice(0, 5).map(t => t.p + ' ' + money(t.a) + ' (' + catName(t.c) + ')').join(', ') + (auto.length > 5 ? ' and ' + (auto.length - 5) + ' more' : '') + '. ' : '';
-    if(!quiet || added || auto.length) alertBox(autoTxt + (added ? added + ' new transaction' + (added === 1 ? '' : 's') + ' to review.' : auto.length ? '' : unlinked ? 'Match your bank accounts to start bringing in transactions.' : 'Nothing new from your bank.'));
+    const billTxt = bills.length ? 'Matched to Recurring: ' + [...new Set(bills.map(t => (ownSched(t.s) || t).p || t.p))].slice(0, 5).join(', ') + '. ' : '';
+    if(!quiet || added || auto.length || bills.length) alertBox(autoTxt + billTxt + (added ? added + ' new transaction' + (added === 1 ? '' : 's') + ' to review.' : auto.length || bills.length ? '' : unlinked ? 'Match your bank accounts to start bringing in transactions.' : 'Nothing new from your bank.'));
     if(unlinked && !quiet){ BK.busy = false; bankMatch(); return; }
   }catch(e){
     // the browser stopped waiting while SimpleFIN was still answering: ask once more (The Keep 2026-12-19 and later
@@ -2168,6 +2171,7 @@ function bankReview(){
     <div class="actions"><button class="btn" id="ibClose">Done</button><button class="btn primary" id="ibAll">Add all with a category</button></div>`, m => {
     const take = (k, how) => {
       const i = list[k], el = m.querySelector(`[data-ib="${k}"]`); if(!i || !el || el.dataset.done) return;
+      if(how !== 'skip' && S.tx.some(t => t.e === i.e)) how = 'have';      // matched to Recurring meanwhile
       const c = el.querySelector('[data-ibc]').value, p = el.querySelector('[data-ibp]').value.trim() || i.p;
       if(how === 'ok'){
         const t = {id:uid(), d:i.d, a:i.a, p, c:c === '__tr' ? null : (c || null), acct:i.acct, n:i.n || '', tr:c === '__tr', sb:false, e:i.e};
@@ -2178,9 +2182,9 @@ function bankReview(){
         S.tx.push(t); touch([ymOf(t.d)]);
         if(t.c){ const rk = payeeKey(i.raw || i.p); if(rk){ const R = B.rules || (B.rules = {}); R[rk] = {c:t.c, p}; } }
       } else if(how === 'same'){ const d = S.tx.find(x => x.id === i.dup); if(d){ txParts(d).forEach(x => x.e = i.e); if(!d.c && !d.sp && c && c !== '__tr') d.c = c; touch([ymOf(d.d)]); } }
-      else { B.skipped = (B.skipped || []).concat(i.e).slice(-3000); }
+      else if(how === 'skip'){ B.skipped = (B.skipped || []).concat(i.e).slice(-3000); }
       S.settings.bankInbox = (S.settings.bankInbox || []).filter(x => x.e !== i.e);
-      el.dataset.done = '1'; el.remove(); touch([], true); reindex();
+      el.dataset.done = '1'; el.remove(); touch([], true); reindex(); settleBills();
       const left = m.querySelectorAll('[data-ib]').length; $('ibN').textContent = left; if(!left){ closeModal(); render(); }
     };
     m.querySelectorAll('[data-ib]').forEach(el => { const k = +el.dataset.ib;
@@ -3341,6 +3345,7 @@ function editTx(id){
       <p class="status" id="eAttSt" role="status"></p></div>
     <label class="check"><input type="checkbox" id="eTr"${d.tr ? ' checked' : ''}><span>Transfer between my accounts<small>Left out of income, spending and cash flow. Transfers into a linked savings account count as saved in your budget.</small></span></label>
     <div id="eOtherWrap" style="display:${d.tr ? 'block' : 'none'}">${hidPair ? `<p class="hint" style="font-size:12.5px">The other side of this transfer is in ${esc(hhName(t.by))}’s own accounts.</p><input type="hidden" id="eOther" value="">` : `<label class="f"><span class="flabel" id="eOtherLbl">${sign === 'in' ? 'From account' : 'To account'}</span><select id="eOther"><option value="">Choose the other account</option>${S.accounts.filter(a => !a.closed || (t && counterpartAcct(t) === a.id)).map(a => `<option value="${esc(a.id)}"${t && counterpartAcct(t) === a.id ? ' selected' : ''}>${a.hh && hhOn() ? 'Shared · ' : ''}${esc(a.name)}</option>`).join('')}</select></label>`}</div>
+    ${t && t.so && ownSched(t.s) ? `<p class="hint" id="eBill" style="font-size:12.5px;margin-top:10px">Matched to <b>${esc(ownSched(t.s).p || 'a recurring item')}</b> in Recurring, due ${shortDate(t.so)}. <button type="button" class="linkbtn" id="eUnbill">Not this one</button></p>` : ''}
     <p class="status bad" id="eErr"></p>
     <div class="actions">${t ? '<button class="btn danger left" id="eDel">Delete</button><button class="btn" id="eRec">Make recurring</button>' : ''}<button class="btn" id="eCancel">Cancel</button><button class="btn primary" id="eSave">${t ? 'Save' : 'Add'}</button></div>`,
   m => {
@@ -3401,6 +3406,7 @@ function editTx(id){
       if(prev) $('eC').value = prev.c;
     });
     $('eCancel').onclick = closeModal;
+    if($('eUnbill')) $('eUnbill').onclick = () => { unlinkBill(t); closeModal(); render(); };
     if(t) $('eDel').onclick = () => { const u = t.x ? S.tx.find(z => z.id === t.x) : null; S.tx = S.tx.filter(x => x !== t && x !== u && !(t.sp && x.sp === t.sp));
       (t.att || []).concat(u && u.att || []).forEach(attDrop);
       const gone = new Set([t.id, u && u.id]); const ms = [ymOf(t.d)].concat(u ? [ymOf(u.d)] : []);
@@ -3463,7 +3469,7 @@ function editTx(id){
       } else if(u && !isTr){ S.tx = S.tx.filter(z => z !== u); target.x = null; }
       if(u && isTr && isFundKey(target.c)) u.c = target.c;            // a bills-fund transfer: both sides, so neither counts as savings
       if(isTr) months.push(...autoSavings([target].concat(u ? [u] : [])));
-      reindex(); touch(months); closeModal(); render();
+      reindex(); touch(months); settleBills(); closeModal(); render();
     };
   });
 }
@@ -4243,8 +4249,94 @@ function postOcc(s, date){
   S.tx.push({id, d:date, a:s.a, p:s.p, c:s.c || null, acct:s.acct, n:s.n || '', tr:!!s.tr, sb:false, s:s.id});
   return ymOf(date);
 }
+/* ---- recurring items and your bank's transactions ----
+   A bank transaction that pays a recurring item is linked to it (t.s = the item, t.so = the due date it covers), so that
+   date stops waiting in Coming up. One that was already added from Recurring takes the bank's id and amount instead of
+   being added twice. t.ns = the item you said it isn't. s.pk = bank names you matched to it by hand. */
+const ownSched = id => S.scheds.find(s => s.id === id) || null;
+// how many days early or late it can post: never so wide that two due dates could claim the same one
+function billWindow(s){
+  const p = s.end && s.end === s.start ? 30 : s.every * ({day:1, week:7, month:30, year:365}[s.unit] || 30), half = Math.max(0, Math.floor((p - 1) / 2));
+  return [Math.min(5, half), Math.min(10, half)];
+}
+// 0 = not this one; higher = surer. x = {acct, d, a, p, raw, c, tr}
+function billScore(s, x, due){
+  if(s.acct !== x.acct || !s.a || !x.a || (s.a > 0) !== (x.a > 0)) return 0;
+  const [early, late] = billWindow(s); if(x.d < addDays(due, -early) || x.d > addDays(due, late)) return 0;
+  const keys = [x.p, x.raw].map(payeeKey).filter(Boolean), mine = [payeeKey(s.p)].concat(s.pk || []).filter(Boolean), first = k => k.split(' ')[0];
+  const diff = Math.abs(x.a - s.a), big = Math.abs(s.a), near = 1 - Math.min(1, diff / big) - daysApart(x.d, due) / 100;
+  if(keys.some(k => mine.includes(k))){
+    if(diff <= big * 0.3 + 100) return 4 + near;
+    // a bill that changes a lot (electric, water): only when it's the one payment to them around then, not a store you shop at
+    const only = !S.tx.some(t => t.acct === x.acct && t.id !== x.id && (!x.e || t.e !== x.e) && !t.s && mine.includes(payeeKey(t.p)) && daysApart(t.d, x.d) <= 14);
+    return only && s.c && x.c === s.c && Math.abs(x.a) <= big * 4 && Math.abs(x.a) >= big / 4 ? 3 + near : 0;
+  }
+  if(keys.some(k => first(k).length >= 4 && mine.some(m => first(m) === first(k))) && diff <= big * 0.05) return 2 + near;
+  if(diff <= big * 0.01 && (s.c ? x.c === s.c : !!(s.tr && x.tr))) return 1 + near;      // another name, but the same amount and category
+  return 0;
+}
+// pair things with due dates, surest first, each used once
+function billPairs(things, dues){
+  const all = [];
+  things.forEach(x => dues.forEach(o => { if(x.ns === o.s.id) return; const n = billScore(o.s, x, o.d); if(n) all.push({x, o, n}); }));
+  const usedX = new Set(), usedO = new Set();
+  return all.sort((a, b) => b.n - a.n).filter(({x, o}) => { if(usedX.has(x) || usedO.has(o)) return false; usedX.add(x); usedO.add(o); return true; });
+}
+function schedForward(s){ const n = firstPending(s); if(n) s.next = n; else s.done = true; }     // its next unpaid date
+function linkBill(t, s, d){ t.s = s.id; t.so = d; delete t.ns; IDX.posted.add(s.id + '|' + d); schedForward(s); }
+// one already added from Recurring that this bank transaction is: keep your name and category, take the bank's amount
+function adoptBill(item){
+  const have = S.tx.filter(t => t.s && !t.e && !t.sp && ownSched(t.s) && (!t.x || t.a === item.a)).map(t => ({t, s:ownSched(t.s), d:t.so || t.d}));
+  const hit = billPairs([{...item, c:item.c || null}], have)[0]; if(!hit) return null;
+  const t = hit.o.t;
+  if(t.a !== item.a){ t.n = [t.n, 'Was ' + money(t.a) + ' in Recurring'].filter(Boolean).join(' · '); t.a = item.a; }
+  t.e = item.e; touch([ymOf(t.d)]); return t;
+}
+// inbox = also look through what's waiting for review (not while you're reviewing it)
+function settleBills(inbox){
+  const out = [], drop = new Set(), dues = () => pendingUntil(addDays(TODAY, 5)).filter(o => IDX.acct.has(o.s.acct));
+  if(inbox && S.scheds.length){
+    const list = bankInbox();
+    list.forEach(i => { const t = adoptBill(i); if(t){ drop.add(i.e); out.push(t); } });
+    if(bankAuto()) billPairs(list.filter(i => !drop.has(i.e) && !i.dup), dues().filter(o => !o.s.tr && o.s.c && IDX.cat.has(o.s.c))).forEach(({x:i, o}) => {
+      const t = {id:uid(), d:i.d, a:i.a, p:o.s.p || i.p, c:o.s.c, acct:i.acct, n:i.n || '', tr:false, sb:false, e:i.e};
+      S.tx.push(t); linkBill(t, o.s, o.d); drop.add(i.e); out.push(t); touch([ymOf(t.d)]);
+    });
+    if(drop.size) S.settings.bankInbox = (S.settings.bankInbox || []).filter(i => !drop.has(i.e));
+  }
+  const open = dues();
+  if(open.length){
+    const from = addDays(open[0].d, -5);
+    const free = txUnits(S.tx.filter(t => t.e && t.d >= from && !t.sb && !t.plan)).filter(u => !u.ts.some(t => t.s && ownSched(t.s)))
+      .map(u => ({id:u.ts[0].id, t:u.ts[0], e:u.ts[0].e, ns:u.ts[0].ns, acct:u.ts[0].acct, d:u.d, a:u.a, p:u.p, c:u.ts[0].c, tr:u.tr}));
+    billPairs(free, open).forEach(({x, o}) => { linkBill(x.t, o.s, o.d); out.push(x.t); touch([ymOf(x.t.d)]); });
+  }
+  if(out.length){ reindex(); touch([], true); }
+  return out;
+}
+// undo a match; its date waits in Coming up again if nothing after it has been dealt with
+function unlinkBill(t){
+  const s = ownSched(t.s), d = t.so; t.ns = t.s; t.s = null; t.so = null; reindex();
+  if(s && d < s.next || s && s.done){ const probe = {...s, next:d, done:false}; advance(probe); if(s.done || probe.next >= s.next){ s.next = d; s.done = false; } }
+  touch([ymOf(t.d)], true);
+}
+const canMatch = o => o.d <= addDays(TODAY, 5);
+function matchBill(s, due){
+  const near = txUnits(S.tx.filter(t => !(t.s && ownSched(t.s)) && !t.sb && (t.a > 0) === (s.a > 0) && daysApart(t.d, due) <= 21))
+    .sort((x, y) => Math.abs(x.a - s.a) - Math.abs(y.a - s.a) || daysApart(x.d, due) - daysApart(y.d, due)).slice(0, 12);
+  openModal(`<h3>Which one is ${esc(s.p || 'this')}?</h3><p class="hint" style="margin-top:4px">${money(s.a)} due ${shortDate(due)}. Pick the transaction that paid it. The next one from the same name is matched for you.</p>
+    <div class="planned" id="mbList">${near.map((u, i) => `<button type="button" class="pr" data-i="${i}"><span>${esc(u.p || '(no payee)')}<small>${esc([shortDate(u.d), acctName(u.ts[0].acct), u.tr ? 'Transfer' : catName(catKey(u.ts[0]))].join(' · '))}</small></span><span>${u.a > 0 ? '+' : ''}${money(u.a)}</span></button>`).join('') || '<div class="empty">No transactions within three weeks of that date.</div>'}</div>
+    <div class="actions"><button class="btn" id="mbX">Cancel</button></div>`, m => {
+    $('mbX').onclick = closeModal;
+    m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      const t = near[+b.dataset.i].ts[0], k = payeeKey(t.p);
+      if(k && k !== payeeKey(s.p) && !(s.pk || []).includes(k)) s.pk = (s.pk || []).concat(k).slice(-10);
+      linkBill(t, s, due); reindex(); touch([ymOf(t.d)], true); closeModal(); render();
+    });
+  });
+}
 function runDue(){
-  const months = []; let changed = false;
+  const months = []; let changed = settleBills(true).length > 0;      // what the bank already brought in comes first
   for(const s of S.scheds){
     if(!s.auto || s.done || s.paused || !IDX.acct.has(s.acct)) continue;
     const due = occurrences(s, '0000-01-01', TODAY).slice(0, 600);
@@ -4297,12 +4389,13 @@ function upRow(o, actions){
     <div class="py" data-sch="${esc(o.s.id)}">${esc(o.s.p || '(no payee)')}<small>${esc(o.s.tr && !o.s.c ? 'Transfer' : catName(o.s.c && IDX.cat.has(o.s.c) ? o.s.c : '_none'))}${o.s.auto ? ' · <span class="badge auto">Auto</span>' : ''}</small></div>
     <div class="ac muted" style="font-size:13px">${esc(acctName(o.s.acct))}</div>
     <div class="am ${o.s.a > 0 && k ? 'good' : ''}">${o.s.a > 0 ? '+' : ''}${money(o.s.a)}</div>
-    ${actions ? `<div class="acts"><button class="btn sm" data-add="${esc(o.s.id)}" data-d="${o.d}">Add now</button><button class="btn sm" data-skip="${esc(o.s.id)}" data-d="${o.d}">Skip</button></div>` : '<div></div>'}
+    ${actions ? `<div class="acts"><button class="btn sm" data-add="${esc(o.s.id)}" data-d="${o.d}">Add now</button>${canMatch(o) ? `<button class="btn sm" data-match="${esc(o.s.id)}" data-d="${o.d}" title="It’s already in Transactions">Match</button>` : ''}<button class="btn sm" data-skip="${esc(o.s.id)}" data-d="${o.d}">Skip</button></div>` : '<div></div>'}
   </div>`;
 }
 function wireUp(el){
   el.querySelectorAll('[data-sch]').forEach(b => b.onclick = e => { e.stopPropagation(); editSched(b.dataset.sch); });
   el.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const s = S.scheds.find(x => x.id === b.dataset.add); if(s){ addNow(s, b.dataset.d); render(); } });
+  el.querySelectorAll('[data-match]').forEach(b => b.onclick = () => { const s = ownSched(b.dataset.match); if(s) matchBill(s, b.dataset.d); });
   el.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => { const s = S.scheds.find(x => x.id === b.dataset.skip); if(s){ skipOcc(s, b.dataset.d); render(); } });
 }
 
@@ -5108,7 +5201,7 @@ function editSched(id, pre){
     <div class="row2" id="sCustom" style="display:${known ? 'none' : 'grid'}"><label class="f"><span class="flabel">Every</span><input type="number" min="1" step="1" id="sEvery" value="${d.every}"></label>
       <label class="f"><span class="flabel">Unit</span><select id="sUnit">${[['day','Days'],['week','Weeks'],['month','Months'],['year','Years']].map(u => `<option value="${u[0]}"${u[0] === d.unit ? ' selected' : ''}>${u[1]}</option>`).join('')}</select></label></div>
     <label class="f"><span class="flabel">Ends (optional)</span><input type="date" id="sEnd" value="${esc(d.end || '')}"></label>
-    <label class="check"><input type="checkbox" id="sAuto"${d.auto ? ' checked' : ''}><span>Add it automatically when it’s due<small>Otherwise it waits in Coming up for you to add or skip.</small></span></label>
+    <label class="check"><input type="checkbox" id="sAuto"${d.auto ? ' checked' : ''}><span>Add it automatically when it’s due<small>Otherwise it waits in Coming up. Either way, when your bank brings it in, it’s matched and not added twice.</small></span></label>
     <label class="check"><input type="checkbox" id="sTr"${d.tr ? ' checked' : ''}><span>Transfer between my accounts<small>Left out of income, spending and cash flow</small></span></label>
     <label class="check" id="sSuWrap"><input type="checkbox" id="sSu"${(s ? s.su : d.su !== false) ? ' checked' : ''}><span><span id="sSuLbl">Save up for it every month</span><small id="sSuNote"></small></span></label>
     ${s ? `<label class="check"><input type="checkbox" id="sPause"${s.paused ? ' checked' : ''}><span>Paused</span></label>` : ''}
